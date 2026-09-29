@@ -1,0 +1,291 @@
+<!-- 文件传输 — JPGU 帧协议（协议见 docs/JPGU_FILE_TRANSFER_PROTOCOL.md） -->
+<view class="page">
+  <!-- 顶部 Tab -->
+  <view class="tabs">
+    <view class="tab {{activeTab === 'scan' ? 'active' : ''}}" bind:tap="onTabTap" data-tab="scan">扫描</view>
+    <view class="tab {{activeTab === 'transfer' ? 'active' : ''}}" bind:tap="onTabTap" data-tab="transfer">传输</view>
+    <view class="tab {{activeTab === 'log' ? 'active' : ''}}" bind:tap="onTabTap" data-tab="log" wx:if="{{logEntries.length > 0}}">
+      日志<text class="log-badge">{{logEntries.length}}</text>
+    </view>
+  </view>
+
+  <!-- ====== 扫描 Tab ====== -->
+  <view class="tab-content" wx:if="{{activeTab === 'scan'}}">
+    <view class="scan-center" wx:if="{{isScanning}}">
+      <scan-animation active="{{true}}" />
+    </view>
+
+    <view class="scan-controls">
+      <view class="filter-row">
+        <input
+          class="input-field"
+          value="{{scanFilter}}"
+          bindinput="onFilterInput"
+          placeholder="设备名过滤 (可选)"
+          placeholder-class="input-placeholder"
+        />
+      </view>
+      <!-- 与其他卡片保持一致：开始/停止是两个独立按钮（primary / danger），
+           容器为纵向 flex，使 block 按钮撑满宽度 -->
+      <my-button primary block bind:action="onToggleScan" wx:if="{{!isScanning}}">开始扫描</my-button>
+      <my-button danger block bind:action="onToggleScan" wx:else>停止扫描</my-button>
+    </view>
+
+    <view class="device-list" wx:if="{{scanDevices.length > 0}}">
+      <view wx:for="{{scanDevices}}" wx:key="deviceId" class="scan-device">
+        <device-card
+          name="{{item.localName || item.name}}"
+          deviceId="{{item.deviceId}}"
+          rssi="{{item.RSSI}}"
+          extra="{{item.connectableText}} / {{item.RSSI}} dBm"
+          bind:action="onDeviceDetail"
+          data-index="{{index}}"
+        />
+        <view class="device-ad" wx:if="{{item.showDetail}}">
+          <view class="ad-row">
+            <text class="ad-label">LocalName:</text>
+            <text class="ad-value">{{item.localName || '(空)'}}</text>
+          </view>
+          <view class="ad-row">
+            <text class="ad-label">Services:</text>
+            <text class="ad-value">{{item.services || '(空)'}}</text>
+          </view>
+          <view class="ad-row">
+            <text class="ad-label">Last Seen:</text>
+            <text class="ad-value mono">{{item.lastSeen}} / {{item.adLength}} B</text>
+          </view>
+          <view class="ad-row">
+            <text class="ad-label">AD Data (hex):</text>
+            <text class="ad-value mono">{{item.adHex}}</text>
+          </view>
+          <view class="ad-actions">
+            <my-button size="small" bind:action="onConnectDevice" data-index="{{index}}">连接此设备</my-button>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="empty" wx:if="{{scanDevices.length === 0 && !isScanning}}">
+      <text class="empty-text">点击"开始扫描"发现附近 BLE 设备</text>
+    </view>
+  </view>
+
+  <!-- ====== 传输 Tab ====== -->
+  <view class="tab-content" wx:if="{{activeTab === 'transfer'}}">
+    <!-- 未连接状态 -->
+    <view class="empty" wx:if="{{!isConnected && !isConnecting}}">
+      <view class="empty-icon-plug">
+        <view class="plug-shape"></view>
+      </view>
+      <text class="empty-text">未连接设备</text>
+      <text class="empty-desc">在"扫描"页连接设备后开始文件传输</text>
+    </view>
+
+    <view class="empty" wx:if="{{isConnecting}}">
+      <view class="scan-center">
+        <scan-animation active="{{true}}" />
+      </view>
+      <text class="empty-text">连接中...</text>
+    </view>
+
+    <!-- 已连接 -->
+    <block wx:if="{{isConnected}}">
+      <!-- 设备信息 -->
+      <view class="section transfer-header">
+        <view class="device-header">
+          <view class="device-info">
+            <text class="conn-device-name">{{connectedName}}</text>
+            <text class="conn-device-id">{{connectedDeviceId}}</text>
+          </view>
+          <view class="conn-status">● 已连接</view>
+        </view>
+        <view class="conn-actions">
+          <!-- 破坏性操作保持中性色，让「断开」独占 danger，与 TPMS 的按钮分层一致 -->
+          <my-button
+            size="small"
+            loading="{{isFormatting}}"
+            disabled="{{isTransferring || isFormatting}}"
+            bind:action="onFormatStorage"
+          >清空存储</my-button>
+          <my-button size="small" danger bind:action="onDisconnectDevice">断开</my-button>
+        </view>
+
+        <!-- 链路参数：只列可读取到的真实值（微信无「连接间隔」API，故不显示该项） -->
+        <view class="link-info" wx:if="{{linkReady}}">
+          <view class="link-row">
+            <text class="link-label">MTU</text>
+            <text class="link-value highlight">{{linkMtu}}</text>
+          </view>
+          <view class="link-row">
+            <text class="link-label">单次写入上限</text>
+            <text class="link-value">{{linkWriteCap}} B</text>
+          </view>
+          <view class="link-row">
+            <text class="link-label">单帧载荷</text>
+            <text class="link-value">{{linkChunk}} B</text>
+          </view>
+          <view class="link-row">
+            <text class="link-label">单帧总长</text>
+            <text class="link-value">{{linkFrame}} B · {{linkWrites}} 次写入</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 文件选择 -->
+      <view class="section file-section" wx:if="{{!isTransferring}}">
+        <text class="section-title">文件 / 图片</text>
+
+        <!-- 图片选择区域 -->
+        <view class="image-select-area" wx:if="{{!fileSelected}}">
+          <view wx:if="{{!imageSelected}}" class="file-empty">
+            <view class="file-icon-hint">🖼️</view>
+            <text class="file-hint-text">选择图片或文件（按 JPGU 帧协议下发）</text>
+            <view class="btn-row-center">
+              <my-button size="small" primary bind:action="onChooseImage">选择图片</my-button>
+              <my-button size="small" bind:action="onChooseFile">选择文件</my-button>
+            </view>
+          </view>
+
+          <!-- 图片预览和处理 -->
+          <view wx:if="{{imageSelected}}" class="image-preview-card">
+            <!-- 图片预览 -->
+            <view class="image-preview-wrap">
+              <image
+                class="image-preview"
+                src="{{imagePreview}}"
+                mode="aspectFit"
+                show-menu-by-longpress="{{false}}"
+              />
+            </view>
+
+            <!-- 图片信息 -->
+            <view class="image-info">
+              <view class="info-row">
+                <text class="info-label">原始尺寸:</text>
+                <text class="info-value">{{imageWidth}} x {{imageHeight}}</text>
+              </view>
+              <view class="info-row">
+                <text class="info-label">原始大小:</text>
+                <text class="info-value">{{imageSizeText}}</text>
+              </view>
+              <view class="info-row" wx:if="{{processedImageSize > 0}}">
+                <text class="info-label">处理后:</text>
+                <text class="info-value highlight">{{processedImageSizeText}} / 60KB</text>
+              </view>
+              <view class="info-row" wx:if="{{encodeInfo}}">
+                <text class="info-label">编码参数:</text>
+                <text class="info-value">{{encodeInfo}}</text>
+              </view>
+              <view class="info-row" wx:if="{{isProcessingImage}}">
+                <text class="info-label">状态:</text>
+                <text class="info-value processing">处理中...</text>
+              </view>
+            </view>
+
+            <!-- 操作按钮 -->
+            <view class="image-actions">
+              <my-button size="small" bind:action="onChooseImage" disabled="{{isProcessingImage}}">重新选择</my-button>
+              <my-button size="small" bind:action="onClearImage" disabled="{{isProcessingImage}}">清除</my-button>
+            </view>
+
+            <!-- 处理完成提示 -->
+            <view class="process-status success" wx:if="{{imageReady && !isProcessingImage}}">
+              <text class="status-icon">✓</text>
+              <text class="status-text">图片已就绪 ({{encodeInfo}})</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 文件选择区域 -->
+        <view wx:if="{{fileSelected}}" class="file-info-card">
+          <view class="file-info-top">
+            <text class="file-name">{{fileName}}</text>
+            <text class="file-size">{{fileSizeText}}</text>
+          </view>
+          <view class="file-info-actions">
+            <my-button size="small" bind:action="onChooseFile">更换文件</my-button>
+            <my-button size="small" bind:action="onClearFile">清除</my-button>
+          </view>
+        </view>
+
+        <!-- 开始传输按钮 -->
+        <view class="transfer-start" wx:if="{{fileSelected || (imageSelected && imageReady)}}">
+          <my-button
+            primary
+            block
+            size="large"
+            bind:action="onStartTransfer"
+            disabled="{{isProcessingImage}}"
+          >
+            {{isProcessingImage ? '处理中...' : '开始传输'}}
+          </my-button>
+        </view>
+      </view>
+
+      <!-- 传输进度 -->
+      <view class="section transfer-progress-section" wx:if="{{isTransferring && transferProgress}}">
+        <text class="section-title">传输进度</text>
+
+        <view class="progress-bar-wrap">
+          <view class="progress-bar-track">
+            <view
+              class="progress-bar-fill {{transferResult === 'success' ? 'success' : transferResult === 'fail' ? 'fail' : ''}}"
+              style="width: {{transferProgress.totalPackets > 0 ? (transferProgress.acked / transferProgress.totalPackets) * 100 : 0}}%"
+            ></view>
+          </view>
+        </view>
+
+        <view class="progress-stats">
+          <view class="stat-item">
+            <text class="stat-value">{{transferProgress.acked}}</text>
+            <text class="stat-label">已确认</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{transferProgress.totalPackets}}</text>
+            <text class="stat-label">总包数</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{transferProgress.retransmissions}}</text>
+            <text class="stat-label">重传</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{transferProgress.phase === 'init' ? '初始化' : transferProgress.phase === 'ready' ? '就绪' : transferProgress.phase === 'transferring' ? '传输中' : transferProgress.phase === 'ending' ? '结束中' : '完成'}}</text>
+            <text class="stat-label">阶段</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 传输完成结果 -->
+      <view
+        class="section transfer-result"
+        wx:if="{{!isTransferring && transferResult}}"
+      >
+        <view class="result-card {{transferResult === 'success' ? 'success' : 'fail'}}">
+          <text class="result-icon">{{transferResult === 'success' ? '✓' : '✗'}}</text>
+          <text class="result-title">{{transferResult === 'success' ? '传输成功' : '传输失败'}}</text>
+          <text class="result-desc">
+            {{transferResult === 'success' ? '文件已完整发送至设备，CRC32 校验通过' : '请检查设备连接与文件后重试'}}
+          </text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- ====== 日志 Tab ====== -->
+  <view class="tab-content log-tab" wx:if="{{activeTab === 'log'}}">
+    <view class="log-bar">
+      <my-button size="small" bind:action="onClearLog">清空</my-button>
+    </view>
+    <scroll-view scroll-y="true" class="log-scroll">
+      <view wx:for="{{logEntries}}" wx:key="time" class="log-entry">
+        <text class="log-time">{{item.time}}</text>
+        <text class="log-type {{item.type}}">{{item.type}}</text>
+        <text class="log-msg">{{item.msg}}</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 隐藏的 Canvas：分步降采样需要两张画布轮换（改尺寸会清空内容） -->
+  <canvas type="2d" id="image-cropper" class="hidden-canvas"></canvas>
+  <canvas type="2d" id="image-cropper-b" class="hidden-canvas"></canvas>
+</view>

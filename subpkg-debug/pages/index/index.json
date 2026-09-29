@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "文件传输",
+  "usingComponents": {
+    "my-button": "/common/components/my-button/index",
+    "device-card": "/common/components/device-card/index",
+    "scan-animation": "/common/components/scan-animation/index"
+  }
+}
