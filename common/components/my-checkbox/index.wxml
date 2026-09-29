@@ -1,0 +1,7 @@
+<view class="checkbox-row" bind:tap="onTap">
+  <view class="checkbox-box {{value ? 'is-checked' : ''}}">
+    <text wx:if="{{value}}" class="check-mark">✓</text>
+  </view>
+  <text wx:if="{{label}}" class="checkbox-label">{{label}}</text>
+  <slot wx:else />
+</view>

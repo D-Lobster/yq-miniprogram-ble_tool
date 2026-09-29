@@ -1,0 +1,51 @@
+<!-- OTA 设备扫描页 -->
+<view class="page">
+  <scan-animation active="{{isScanning}}" />
+
+  <!-- 控制按钮 -->
+  <view class="controls">
+    <my-button primary block bind:action="onStartScan" wx:if="{{!isScanning}}">开始扫描</my-button>
+    <my-button danger block bind:action="onStopScan" wx:else>停止扫描</my-button>
+    <my-button block bind:action="onClickSettings">设置</my-button>
+  </view>
+
+  <!-- 设备列表 -->
+  <view class="devices" wx:if="{{devices.length > 0}}">
+    <view wx:for="{{devices}}" wx:key="deviceId">
+      <device-card
+        name="{{item.localName || item.name}}"
+        deviceId="{{item.deviceId}}"
+        rssi="{{item.RSSI}}"
+        extra="{{item.RSSI}} dBm"
+        bind:action="onDeviceTap"
+        data-id="{{item.deviceId}}"
+      />
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:elif="{{!isScanning}}">
+    <text class="empty-text">点击扫描发现 OTA 设备</text>
+  </view>
+
+  <!-- 设置弹窗 -->
+  <my-modal visible="{{modalSettingsVisible}}" title="设置" bind:close="onSettingsCancel">
+    <view class="settings-form">
+      <my-form-item label="过滤设备名称" help="仅显示名称匹配的设备，留空则不过滤">
+        <input class="input-field" value="{{settingsFilterName}}" placeholder="留空则不过滤" placeholder-class="input-placeholder" bindinput="onInputSettingsFilterName" />
+      </my-form-item>
+
+      <my-form-item label="过滤设备 ID" help="仅显示 ID 匹配的设备，留空则不过滤">
+        <input class="input-field" value="{{settingsFilterDeviceId}}" placeholder="留空则不过滤" placeholder-class="input-placeholder" bindinput="onInputSettingsFilterDeviceId" />
+      </my-form-item>
+
+      <my-form-item label="MTU 值" help="Android 有效，范围 22~512，默认 500">
+        <input class="input-field" value="{{settingsMtu}}" type="number" placeholder="500" placeholder-class="input-placeholder" bindinput="onInputSettingsMtu" />
+      </my-form-item>
+    </view>
+    <view class="settings-actions">
+      <my-button block primary bind:action="onSettingsSubmit">确定</my-button>
+      <my-button block bind:action="onSettingsCancel">取消</my-button>
+    </view>
+  </my-modal>
+</view>

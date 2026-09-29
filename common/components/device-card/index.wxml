@@ -1,0 +1,17 @@
+<view class="dev-card" bind:tap="onTap">
+  <view class="dev-signal">
+    <view class="signal-bar {{rssi > -80 ? 'on' : ''}}" style="height: 8rpx" />
+    <view class="signal-bar {{rssi > -70 ? 'on' : ''}}" style="height: 14rpx" />
+    <view class="signal-bar {{rssi > -60 ? 'on' : ''}}" style="height: 20rpx" />
+    <view class="signal-bar {{rssi > -50 ? 'on' : ''}}" style="height: 26rpx" />
+  </view>
+  <view class="dev-info">
+    <text class="dev-name">{{name || '未知设备'}}</text>
+    <text class="dev-id">{{deviceId}}</text>
+  </view>
+  <view class="dev-status">
+    <view wx:if="{{connected}}" class="led led--green"></view>
+    <text wx:elif="{{extra}}" class="dev-extra">{{extra}}</text>
+  </view>
+  <slot />
+</view>

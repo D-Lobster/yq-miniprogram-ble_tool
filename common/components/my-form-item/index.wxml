@@ -1,0 +1,5 @@
+<view class="form-item">
+  <view class="form-label" wx:if="{{label}}">{{label}}</view>
+  <view class="form-input"><slot /></view>
+  <view class="form-help" wx:if="{{help}}">{{help}}</view>
+</view>

@@ -1,0 +1,179 @@
+/**
+ * @file subpkg-tpms/pages/list/index.scss
+ * @brief TPMS 设备列表页 — 信号诗学
+ * @date 2026-07-06
+ */
+
+.page {
+  padding: calc(28rpx + var(--safe-top, 0px)) 24rpx 48rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: var(--color-bg);
+}
+
+/* ====== Empty ====== */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx 0 80rpx;
+}
+
+.empty-icon-circle {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: rgba(14, 165, 160, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20rpx;
+}
+
+.tire-icon {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 4rpx solid var(--color-primary);
+  position: relative;
+}
+
+.tire-icon::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: var(--color-text);
+  margin-bottom: 6rpx;
+}
+
+.empty-desc {
+  font-size: 24rpx;
+  color: var(--color-muted);
+}
+
+/* ====== Device List ====== */
+
+.device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+  margin-bottom: 28rpx;
+}
+
+.device-item {
+  position: relative;
+  background: var(--color-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 24rpx 26rpx;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3rpx;
+    border-radius: 2rpx;
+    background: var(--color-primary);
+    opacity: 0.5;
+  }
+
+  &:active {
+    border-color: rgba(14, 165, 160, 0.25);
+    background: rgba(14, 165, 160, 0.02);
+  }
+}
+
+.device-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6rpx;
+  padding-left: 10rpx;
+  padding-right: 52rpx;
+}
+
+.device-name {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.device-status {
+  font-size: 24rpx;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+
+  &.online { color: var(--color-success); }
+  &.offline { color: var(--color-muted); }
+}
+
+.device-info {
+  padding-left: 10rpx;
+  margin-bottom: 10rpx;
+}
+
+.device-mac {
+  font-size: 24rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.device-data {
+  display: flex;
+  gap: 56rpx;
+  padding-left: 10rpx;
+  margin-top: 6rpx;
+}
+
+.data-item {
+  display: flex;
+  flex-direction: column;
+}
+
+.data-label {
+  font-size: 22rpx;
+  color: var(--color-muted);
+  margin-bottom: 4rpx;
+}
+
+.data-value {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+}
+
+.device-delete {
+  position: absolute;
+  top: 12rpx;
+  right: 16rpx;
+  font-size: 26rpx;
+  color: var(--color-danger);
+  padding: 8rpx 12rpx;
+  border-radius: var(--radius-sm);
+  transition: background var(--transition-fast);
+
+  &:active {
+    background: rgba(220, 38, 38, 0.10);
+  }
+}
+
+/* ====== Footer ====== */
+
+.footer {
+  margin-top: 40rpx;
+  padding: 0 4rpx;
+}

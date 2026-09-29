@@ -1,0 +1,89 @@
+/**
+ * @file subpkg-ota/pages/flash/index.scss
+ * @brief OTA 烧录页 — 信号诗学
+ * @date 2026-07-06
+ */
+
+.page {
+  padding: calc(24rpx + var(--safe-top, 0px)) 24rpx 48rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* ====== Sections ====== */
+
+.section + .section {
+  margin-top: 22rpx;
+}
+.section {
+  background: var(--color-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 28rpx;
+}
+
+.section-title {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 18rpx;
+}
+
+/* ====== Info Rows ====== */
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10rpx 0;
+}
+
+.label {
+  font-size: 26rpx;
+  color: var(--color-muted);
+}
+
+.value {
+  font-size: 28rpx;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+}
+
+.small {
+  font-size: 24rpx;
+}
+
+/* ====== File Row ====== */
+
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 10rpx 0;
+}
+
+.file-name {
+  font-size: 26rpx;
+  color: var(--color-primary);
+}
+
+.file-size {
+  font-size: 24rpx;
+  color: var(--color-muted);
+}
+
+.file-clear {
+  font-size: 26rpx;
+  color: var(--color-danger);
+  padding: 8rpx 12rpx;
+}
+
+/* ====== Actions ====== */
+
+.actions {
+  margin-top: 22rpx;
+}

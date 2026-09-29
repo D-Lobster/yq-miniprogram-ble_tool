@@ -1,0 +1,522 @@
+/**
+ * @file custom-card-types.ts
+ * @brief 通用 BLE 自定义卡片的数据模型
+ * @date 2026-07-14
+ */
+
+export const CUSTOM_CARD_SCHEMA_VERSION = 3 as const
+
+export type CardStatus = 'draft' | 'verified'
+export type EndpointCapability = 'write' | 'writeNoResponse' | 'notify' | 'indicate' | 'read'
+export type CommandEncoding = 'hex' | 'utf8'
+export type NumericType = 'uint8' | 'int8' | 'uint16_le' | 'uint16_be' | 'int16_le' | 'int16_be'
+export type ChecksumAlgorithm =
+  | 'none'
+  | 'sum8'
+  | 'sum8_twos_complement'
+  | 'xor8'
+  | 'crc8_maxim'
+  | 'crc8_atm'
+  | 'crc16_modbus'
+  | 'crc16_ccitt_false'
+
+export interface ChecksumConfig {
+  algorithm: ChecksumAlgorithm
+  startOffset: number
+  excludeTail: number
+  placement: 'append' | 'insert'
+  insertOffset: number
+  byteOrder: 'little' | 'big'
+}
+
+export type FrameMode = 'raw' | 'single-notify-frame' | 'fixed-frame' | 'length-field-frame'
+export type FrameFieldKind = 'header' | 'length' | 'fixed' | 'value' | 'array' | 'checksum' | 'tail'
+
+export interface FrameEnumValue {
+  label: string
+  value: number
+}
+
+export interface FrameField {
+  id: string
+  name: string
+  kind: FrameFieldKind
+  byteLength: number
+  valueType?: NumericType
+  fixedBytes?: number[]
+  variableLength?: boolean
+  enumValues?: FrameEnumValue[]
+  mask?: number
+  bitShift?: number
+  scale: number
+  offset: number
+  unit?: string
+}
+
+export interface FrameSchema {
+  direction: 'rx'
+  mode: FrameMode
+  fields: FrameField[]
+  maxFrameLength: number
+  lengthFieldId?: string
+  lengthAdjustment: number
+  checksum: ChecksumConfig
+}
+
+export interface ProtocolConfig {
+  checksum: ChecksumConfig
+  receiveChecksum: ChecksumConfig
+  receiveFrame: FrameSchema
+  lengthAdjustment: number
+}
+
+export interface GattEndpoint {
+  serviceUuid: string
+  characteristicUuid: string
+  expected: EndpointCapability
+}
+
+export interface GattProfile {
+  write?: GattEndpoint
+  rx?: GattEndpoint
+  read?: GattEndpoint
+  mtu?: number
+}
+
+export interface BoundDeviceSnapshot {
+  deviceId: string
+  name: string
+  advertisedServiceUuids: string[]
+  lastSeenAt: number
+}
+
+export interface CommandTemplate {
+  encoding: CommandEncoding
+  template: string
+  valueType?: NumericType
+}
+
+interface BaseControl {
+  id: string
+  label: string
+  order: number
+  disabled?: boolean
+  feedback?: FeedbackBinding
+}
+
+export interface FeedbackBinding {
+  fieldName?: string
+  commandOffset: number
+  commandValue: number
+  byteOffset: number
+  valueType: NumericType
+  scale: number
+  offset: number
+}
+
+export interface ButtonControl extends BaseControl {
+  type: 'button'
+  command: CommandTemplate
+}
+
+export interface ToggleControl extends BaseControl {
+  type: 'toggle'
+  onCommand: CommandTemplate
+  offCommand: CommandTemplate
+  initialValue?: boolean
+}
+
+export interface SliderControl extends BaseControl {
+  type: 'slider'
+  min: number
+  max: number
+  step: number
+  unit?: string
+  protocolMin: number
+  protocolMax: number
+  sendMode: 'release' | 'realtime'
+  throttleMs: number
+  command: CommandTemplate
+}
+
+export interface ChoiceOption {
+  label: string
+  value: number
+}
+
+export interface ChoiceControl extends BaseControl {
+  type: 'choice'
+  options: ChoiceOption[]
+  command: CommandTemplate
+}
+
+export interface ColorControl extends BaseControl {
+  type: 'color'
+  initialValue: string
+  command: CommandTemplate
+}
+
+export interface TextInputControl extends BaseControl {
+  type: 'text'
+  placeholder?: string
+  maxLength: number
+  command: CommandTemplate
+}
+
+export interface DisplayControl extends BaseControl {
+  type: 'display'
+  unit?: string
+  fieldName?: string
+  commandOffset: number
+  commandValue: number
+  byteOffset: number
+  valueType: NumericType
+  scale: number
+  offset: number
+}
+
+export interface GroupControl extends BaseControl {
+  type: 'group'
+  description?: string
+}
+
+export type ControlConfig =
+  | ButtonControl
+  | ToggleControl
+  | SliderControl
+  | ChoiceControl
+  | ColorControl
+  | TextInputControl
+  | DisplayControl
+  | GroupControl
+
+export interface CustomBleCard {
+  schemaVersion: typeof CUSTOM_CARD_SCHEMA_VERSION
+  id: string
+  status: CardStatus
+  name: string
+  icon: string
+  color: string
+  description?: string
+  device?: BoundDeviceSnapshot
+  gatt: GattProfile
+  protocol: ProtocolConfig
+  controls: ControlConfig[]
+  pinned?: boolean
+  createdAt: number
+  updatedAt: number
+}
+
+export interface CardValidationResult {
+  valid: boolean
+  errors: string[]
+}
+
+export type ControlType = ControlConfig['type']
+
+export function createDefaultProtocol(): ProtocolConfig {
+  const checksum: ChecksumConfig = {
+    algorithm: 'none',
+    startOffset: 0,
+    excludeTail: 0,
+    placement: 'append',
+    insertOffset: 0,
+    byteOrder: 'little',
+  }
+  return {
+    checksum,
+    receiveChecksum: { ...checksum },
+    receiveFrame: createDefaultFrameSchema(checksum),
+    lengthAdjustment: 0,
+  }
+}
+
+export function createDefaultFrameSchema(checksum: ChecksumConfig): FrameSchema {
+  return {
+    direction: 'rx',
+    mode: 'single-notify-frame',
+    fields: [],
+    maxFrameLength: 512,
+    lengthAdjustment: 0,
+    checksum: { ...checksum },
+  }
+}
+
+export function createDefaultFrameField(kind: FrameFieldKind, order: number): FrameField {
+  const fixedKind = kind === 'header' || kind === 'fixed' || kind === 'tail'
+  return {
+    id: createId('field'),
+    name: `${kind}_${order + 1}`,
+    kind,
+    byteLength: 1,
+    valueType: kind === 'value' || kind === 'length' ? 'uint8' : undefined,
+    fixedBytes: fixedKind ? [0] : undefined,
+    scale: 1,
+    offset: 0,
+  }
+}
+
+export function createId(prefix: string): string {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function createEmptyCard(): CustomBleCard {
+  const now = Date.now()
+  return {
+    schemaVersion: CUSTOM_CARD_SCHEMA_VERSION,
+    id: createId('card'),
+    status: 'draft',
+    name: '新控制卡片',
+    icon: 'control',
+    color: '#0EA5A0',
+    description: '',
+    gatt: {},
+    protocol: createDefaultProtocol(),
+    controls: [],
+    createdAt: now,
+    updatedAt: now,
+  }
+}
+
+export function createDefaultControl(type: ControlType, order: number): ControlConfig {
+  const base = { id: createId('control'), label: '新控件', order }
+  if (type === 'button') {
+    return { ...base, type, label: '按钮', command: { encoding: 'hex', template: 'AA 01 01 55' } }
+  }
+  if (type === 'toggle') {
+    return {
+      ...base, type, label: '开关',
+      onCommand: { encoding: 'hex', template: 'AA 01 01 55' },
+      offCommand: { encoding: 'hex', template: 'AA 01 00 55' },
+    }
+  }
+  if (type === 'slider') {
+    return {
+      ...base, type, label: '滑条',
+      min: 0, max: 100, step: 1, unit: '%',
+      protocolMin: 0, protocolMax: 255,
+      sendMode: 'release', throttleMs: 100,
+      command: { encoding: 'hex', template: 'AA 02 {value} 55', valueType: 'uint8' },
+    }
+  }
+  if (type === 'choice') {
+    return {
+      ...base, type, label: '模式选择',
+      options: [{ label: '模式 1', value: 0 }, { label: '模式 2', value: 1 }],
+      command: { encoding: 'hex', template: 'AA 03 {value:uint8} 55', valueType: 'uint8' },
+    }
+  }
+  if (type === 'color') {
+    return {
+      ...base, type, label: '颜色', initialValue: '#FFFFFF',
+      command: { encoding: 'hex', template: 'AA 04 {r:uint8} {g:uint8} {b:uint8} 55' },
+    }
+  }
+  if (type === 'text') {
+    return {
+      ...base, type, label: '文本发送', placeholder: '输入内容', maxLength: 64,
+      command: { encoding: 'utf8', template: '{value}' },
+    }
+  }
+  if (type === 'display') {
+    return {
+      ...base, type, label: '数据显示',
+      commandOffset: -1, commandValue: 0,
+      byteOffset: 0, valueType: 'uint8', scale: 1, offset: 0,
+    }
+  }
+  return { ...base, type: 'group', label: '分组标题', description: '' }
+}
+
+export function cloneControl(control: ControlConfig): ControlConfig {
+  const feedback = control.feedback ? { ...control.feedback } : undefined
+  if (control.type === 'toggle') {
+    return {
+      ...control,
+      feedback,
+      onCommand: { ...control.onCommand },
+      offCommand: { ...control.offCommand },
+    }
+  }
+  if (control.type === 'button' || control.type === 'slider' || control.type === 'text' || control.type === 'color') {
+    return { ...control, feedback, command: { ...control.command } }
+  }
+  if (control.type === 'choice') {
+    return {
+      ...control,
+      feedback,
+      options: control.options.map(option => ({ ...option })),
+      command: { ...control.command },
+    }
+  }
+  return { ...control, feedback }
+}
+
+export function cloneCard(card: CustomBleCard): CustomBleCard {
+  return {
+    ...card,
+    device: card.device
+      ? { ...card.device, advertisedServiceUuids: [...card.device.advertisedServiceUuids] }
+      : undefined,
+    gatt: {
+      ...card.gatt,
+      write: card.gatt.write ? { ...card.gatt.write } : undefined,
+      rx: card.gatt.rx ? { ...card.gatt.rx } : undefined,
+      read: card.gatt.read ? { ...card.gatt.read } : undefined,
+    },
+    protocol: {
+      ...card.protocol,
+      checksum: { ...card.protocol.checksum },
+      receiveChecksum: { ...card.protocol.receiveChecksum },
+      receiveFrame: cloneFrameSchema(card.protocol.receiveFrame),
+    },
+    controls: card.controls.map(cloneControl),
+  }
+}
+
+export function cloneFrameSchema(schema: FrameSchema): FrameSchema {
+  return {
+    ...schema,
+    checksum: { ...schema.checksum },
+    fields: schema.fields.map(field => ({
+      ...field,
+      fixedBytes: field.fixedBytes ? [...field.fixedBytes] : undefined,
+      enumValues: field.enumValues?.map(option => ({ ...option })),
+    })),
+  }
+}
+
+export function normalizeUuid(value: string): string {
+  const compact = (value || '').trim().replace(/^0x/i, '').replace(/-/g, '').toUpperCase()
+  if (/^[0-9A-F]{4}$/.test(compact)) {
+    return `0000${compact}-0000-1000-8000-00805F9B34FB`
+  }
+  if (/^[0-9A-F]{8}$/.test(compact)) {
+    return `${compact}-0000-1000-8000-00805F9B34FB`
+  }
+  if (/^[0-9A-F]{32}$/.test(compact)) {
+    return `${compact.slice(0, 8)}-${compact.slice(8, 12)}-${compact.slice(12, 16)}-` +
+      `${compact.slice(16, 20)}-${compact.slice(20)}`
+  }
+  throw new Error(`UUID 格式无效：${value || '空值'}`)
+}
+
+function validateEndpoint(endpoint: GattEndpoint | undefined, label: string, errors: string[]): void {
+  if (!endpoint) return
+  try { normalizeUuid(endpoint.serviceUuid) } catch (e) {
+    errors.push(`${label} Service ${(e as Error).message}`)
+  }
+  try { normalizeUuid(endpoint.characteristicUuid) } catch (e) {
+    errors.push(`${label} Characteristic ${(e as Error).message}`)
+  }
+}
+
+const CHECKSUM_ALGORITHMS: ChecksumAlgorithm[] = [
+  'none', 'sum8', 'sum8_twos_complement', 'xor8',
+  'crc8_maxim', 'crc8_atm', 'crc16_modbus', 'crc16_ccitt_false',
+]
+
+function validateProtocol(protocol: ProtocolConfig | undefined, errors: string[]): void {
+  if (!protocol?.checksum || !protocol.receiveChecksum) {
+    errors.push('缺少协议校验配置')
+    return
+  }
+  for (const [label, config] of [
+    ['发送', protocol.checksum],
+    ['接收', protocol.receiveChecksum],
+  ] as const) {
+    if (!CHECKSUM_ALGORITHMS.includes(config.algorithm)) errors.push(`${label}不支持的校验算法`)
+    if (!Number.isInteger(config.startOffset) || config.startOffset < 0) {
+      errors.push(`${label}校验起始位置必须是非负整数`)
+    }
+    if (!Number.isInteger(config.excludeTail) || config.excludeTail < 0) {
+      errors.push(`${label}校验排除尾部字节数必须是非负整数`)
+    }
+    if (!Number.isInteger(config.insertOffset) || config.insertOffset < 0) {
+      errors.push(`${label}校验插入位置必须是非负整数`)
+    }
+    if (!['append', 'insert'].includes(config.placement)) errors.push(`${label}校验位置无效`)
+    if (!['little', 'big'].includes(config.byteOrder)) errors.push(`${label}CRC 字节序无效`)
+  }
+  if (!Number.isInteger(protocol.lengthAdjustment)) errors.push('长度修正值必须是整数')
+}
+
+function validateGatt(gatt: GattProfile | undefined, errors: string[]): void {
+  validateEndpoint(gatt?.write, '写入端点', errors)
+  validateEndpoint(gatt?.rx, '接收端点', errors)
+  validateEndpoint(gatt?.read, '读取端点', errors)
+  if (gatt?.write && !['write', 'writeNoResponse'].includes(gatt.write.expected)) {
+    errors.push('写入端点属性必须是 write 或 writeNoResponse')
+  }
+  if (gatt?.rx && !['notify', 'indicate'].includes(gatt.rx.expected)) {
+    errors.push('接收端点属性必须是 notify 或 indicate')
+  }
+  if (gatt?.read && gatt.read.expected !== 'read') errors.push('读取端点属性必须是 read')
+}
+
+function validateControl(control: ControlConfig, errors: string[]): void {
+  if (!control.label.trim()) errors.push('控件名称不能为空')
+  if (control.type === 'slider') {
+    if (!(control.min < control.max)) errors.push(`${control.label}：最小值必须小于最大值`)
+    if (!(control.step > 0)) errors.push(`${control.label}：步长必须大于 0`)
+    if (control.throttleMs < 50) errors.push(`${control.label}：实时发送间隔不能小于 50ms`)
+    const values = [control.min, control.max, control.step, control.protocolMin,
+      control.protocolMax, control.throttleMs]
+    if (!values.every(Number.isFinite)) errors.push(`${control.label}：滑条参数必须是有效数字`)
+  }
+  if (control.type === 'text' && (control.maxLength < 1 || control.maxLength > 512)) {
+    errors.push(`${control.label}：文本长度必须在 1~512`)
+  }
+  if (control.type === 'choice' && (control.options.length < 1 || control.options.length > 20 ||
+    control.options.some(option => !option.label.trim() || !Number.isInteger(option.value)) ||
+    new Set(control.options.map(option => option.value)).size !== control.options.length)) {
+    errors.push(`${control.label}：选项应为 1~20 个，名称不能为空且协议值必须是唯一整数`)
+  }
+  if (control.type === 'color' && !/^#[0-9A-F]{6}$/i.test(control.initialValue)) {
+    errors.push(`${control.label}：默认颜色必须是 #RRGGBB`)
+  }
+  if (control.type === 'display' && (!Number.isInteger(control.byteOffset) || control.byteOffset < 0 ||
+    !Number.isFinite(control.scale) || !Number.isFinite(control.offset))) {
+    errors.push(`${control.label}：显示解析参数无效`)
+  }
+  if (control.type === 'display' && (!Number.isInteger(control.commandOffset) ||
+    control.commandOffset < -1 || !Number.isInteger(control.commandValue) ||
+    control.commandValue < 0 || control.commandValue > 255)) {
+    errors.push(`${control.label}：接收命令筛选参数无效`)
+  }
+  const feedback = control.feedback
+  if (feedback && (!Number.isInteger(feedback.commandOffset) || feedback.commandOffset < -1 ||
+    !Number.isInteger(feedback.commandValue) || feedback.commandValue < 0 ||
+    feedback.commandValue > 255 || !Number.isInteger(feedback.byteOffset) ||
+    feedback.byteOffset < 0 || !Number.isFinite(feedback.scale) || !Number.isFinite(feedback.offset))) {
+    errors.push(`${control.label}：反馈同步参数无效`)
+  }
+}
+
+export function validateCard(card: CustomBleCard): CardValidationResult {
+  const errors: string[] = []
+  if (!card || card.schemaVersion !== CUSTOM_CARD_SCHEMA_VERSION) errors.push('配置版本不受支持')
+  if (!card?.id) errors.push('卡片 ID 不能为空')
+  if (!card?.name?.trim()) errors.push('卡片名称不能为空')
+  if ((card?.name || '').trim().length > 24) errors.push('卡片名称不能超过 24 个字符')
+  if (!/^#[0-9A-F]{6}$/i.test(card?.color || '')) errors.push('主题色必须是 #RRGGBB')
+  if ((card?.controls?.length || 0) > 20) errors.push('每张卡片最多 20 个控件')
+
+  validateProtocol(card?.protocol, errors)
+  validateGatt(card?.gatt, errors)
+
+  const ids = new Set<string>()
+  const receiveFieldNames = new Set((card?.protocol?.receiveFrame?.fields || [])
+    .filter(field => field.kind === 'value' || field.kind === 'length')
+    .map(field => field.name))
+  for (const control of card?.controls || []) {
+    if (!control.id || ids.has(control.id)) errors.push('控件 ID 不能为空或重复')
+    ids.add(control.id)
+    validateControl(control, errors)
+    const fieldName = control.type === 'display' ? control.fieldName : control.feedback?.fieldName
+    if (fieldName && !receiveFieldNames.has(fieldName)) {
+      errors.push(`${control.label}：绑定的接收字段 ${fieldName} 不存在或不是数值字段`)
+    }
+  }
+  return { valid: errors.length === 0, errors }
+}

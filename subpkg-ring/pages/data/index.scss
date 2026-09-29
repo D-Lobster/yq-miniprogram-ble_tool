@@ -1,0 +1,227 @@
+/**
+ * @file subpkg-ring/pages/data/index.scss
+ * @brief 智能戒指数据页 — 信号诗学
+ * @date 2026-07-06
+ */
+
+.page {
+  padding: calc(24rpx + var(--safe-top, 0px)) 24rpx 48rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: var(--color-bg);
+}
+
+/* ====== Status Bar ====== */
+
+.status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14rpx 0;
+  margin-bottom: 18rpx;
+}
+
+.status-row-inner {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.status-text {
+  font-size: 24rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+
+  &.online {
+    color: var(--color-success);
+    font-weight: 600;
+  }
+}
+
+/* ====== Sections ====== */
+
+.section + .section {
+  margin-top: 22rpx;
+}
+.section {
+  background: var(--color-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 28rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+.section-title {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 18rpx;
+}
+
+/* ====== Activity Ring ====== */
+
+.ring-section {
+  text-align: center;
+}
+
+.ring-container {
+  position: relative;
+  width: 220rpx;
+  height: 220rpx;
+  margin: 0 auto 14rpx;
+}
+
+.ring-canvas {
+  width: 220rpx;
+  height: 220rpx;
+}
+
+.ring-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.ring-steps {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: var(--color-text);
+  line-height: 1;
+  font-family: var(--font-mono);
+}
+
+.ring-label {
+  font-size: 20rpx;
+  color: var(--color-muted);
+  margin-top: 4rpx;
+}
+
+.ring-stats {
+  display: flex;
+  gap: 14rpx;
+}
+
+.stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18rpx 8rpx;
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.stat-value {
+  font-size: 28rpx;
+  font-weight: 700;
+  font-family: var(--font-mono);
+}
+
+.stat-label {
+  font-size: 20rpx;
+  color: var(--color-muted);
+  margin-top: 2rpx;
+}
+
+.stat-item.calories .stat-value { color: var(--color-warning); }
+.stat-item.stand .stat-value    { color: #60A5FA; }
+.stat-item.exercise .stat-value { color: var(--color-danger); }
+
+/* ====== Health Grid ====== */
+
+.empty-hint {
+  display: block;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--color-muted);
+  padding: 28rpx 0;
+}
+
+.health-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14rpx;
+}
+
+.health-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20rpx 14rpx;
+  background: var(--color-surface);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.health-label-icon {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: var(--color-desc);
+  margin-bottom: 8rpx;
+  letter-spacing: 0.04em;
+}
+
+.health-info {
+  display: flex;
+  align-items: baseline;
+  gap: 3rpx;
+}
+
+.health-value {
+  font-size: 40rpx;
+  font-weight: 700;
+  color: var(--color-text);
+  font-family: var(--font-mono);
+}
+
+.health-unit {
+  font-size: 22rpx;
+  color: var(--color-muted);
+}
+
+/* ====== PPG Controls ====== */
+
+.ppg-btns {
+  display: flex;
+  gap: 10rpx;
+}
+
+.ppg-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 22rpx 0;
+  border-radius: var(--radius-md);
+  border: 1rpx solid var(--color-border);
+  transition: all var(--transition-fast);
+
+  &.active {
+    border-color: var(--color-success);
+    background: rgba(82, 196, 26, 0.06);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
+
+.ppg-btn-label {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-desc);
+}
+
+.ppg-btn.active .ppg-btn-label {
+  color: var(--color-success);
+}

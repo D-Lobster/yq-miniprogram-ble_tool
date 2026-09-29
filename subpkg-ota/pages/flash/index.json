@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "固件烧录",
+  "usingComponents": {
+    "my-button": "/common/components/my-button/index",
+    "my-modal": "/common/components/my-modal/index",
+    "my-checkbox": "/common/components/my-checkbox/index",
+    "my-form-item": "/common/components/my-form-item/index",
+    "progress-bar": "/common/components/progress-bar/index"
+  }
+}

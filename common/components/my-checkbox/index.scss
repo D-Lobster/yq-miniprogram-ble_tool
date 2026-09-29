@@ -1,0 +1,15 @@
+/**
+ * @file my-checkbox — 复选框组件
+ * @brief 信号诗学
+ * @date 2026-07-06
+ */
+
+.checkbox-row { display: flex; align-items: center; gap: 16rpx; }
+.checkbox-box {
+  width: 44rpx; height: 44rpx; border: 2rpx solid var(--color-border);
+  border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center;
+  transition: all 150ms;
+  &.is-checked { background: var(--color-primary); border-color: var(--color-primary); }
+}
+.check-mark { color: #fff; font-size: 28rpx; font-weight: 700; }
+.checkbox-label { font-size: 28rpx; color: var(--color-text); }

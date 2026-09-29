@@ -1,0 +1,37 @@
+<view class="page">
+  <view class="status-row">
+    <text>{{connecting ? '正在连接并发现服务…' : stopping ? '正在停止扫描…' : scanning ? '正在扫描附近设备…' : '扫描已停止'}}</text>
+    <button wx:if="{{!connecting}}" loading="{{stopping}}" disabled="{{saving || stopping}}" bindtap="onScanAction">{{scanning ? '停止扫描' : '重新扫描'}}</button>
+  </view>
+
+  <view wx:if="{{!gattReady}}" class="device-list {{scanning ? 'scanning' : 'stopped'}}">
+    <view wx:for="{{devices}}" wx:key="deviceId" class="device" data-id="{{item.deviceId}}" bindtap="onSelectDevice">
+      <view>
+        <text class="name">{{item.localName || item.name}}</text>
+        <text class="id">{{item.deviceId}}</text>
+      </view>
+      <text class="rssi">{{item.RSSI}} dBm</text>
+    </view>
+    <text wx:if="{{scanning && devices.length > 0}}" class="scan-tip">列表仍在更新，请先点击“停止扫描”再选择设备。</text>
+    <text wx:if="{{devices.length === 0}}" class="empty">尚未发现设备，请靠近设备并确认其处于可连接状态。</text>
+  </view>
+
+  <view wx:else class="config">
+    <text class="title">{{selectedDevice.localName || selectedDevice.name}}</text>
+    <text class="label">写入特征（必选）</text>
+    <picker range="{{writeOptions}}" range-key="label" value="{{writeIndex}}" data-field="writeIndex" bindchange="onPickerChange">
+      <view class="picker">{{writeOptions[writeIndex].label}} ›</view>
+    </picker>
+    <view class="endpoint-head"><text class="label">Notify / Indicate（可选）</text><switch wx:if="{{rxOptions.length}}" checked="{{useRx}}" data-field="useRx" bindchange="onEndpointSwitch" /></view>
+    <picker wx:if="{{rxOptions.length}}" range="{{rxOptions}}" range-key="label" value="{{rxIndex}}" data-field="rxIndex" bindchange="onPickerChange">
+      <view class="picker">{{rxOptions[rxIndex].label}} ›</view>
+    </picker>
+    <text wx:else class="empty">没有可订阅特征</text>
+    <view class="endpoint-head"><text class="label">Read（可选）</text><switch wx:if="{{readOptions.length}}" checked="{{useRead}}" data-field="useRead" bindchange="onEndpointSwitch" /></view>
+    <picker wx:if="{{readOptions.length}}" range="{{readOptions}}" range-key="label" value="{{readIndex}}" data-field="readIndex" bindchange="onPickerChange">
+      <view class="picker">{{readOptions[readIndex].label}} ›</view>
+    </picker>
+    <text wx:else class="empty">没有可读特征</text>
+    <button class="confirm" loading="{{saving}}" disabled="{{saving}}" bindtap="onConfirmBind">确认绑定</button>
+  </view>
+</view>

@@ -1,0 +1,206 @@
+/**
+ * app.scss — YQ BLE 工具 全局设计系统
+ *
+ * 设计语言：澄明仪器（Lucid Instrument）
+ * 暖白精密测量台风格 — 适合办公室日光的清晰仪表美学
+ *
+ * 色谱：
+ *   暖白基底  #F5F5F0 — 如高质纸张，温润不刺眼
+ *   测量青绿  #0EA5A0 — 精确、冷静、有识别度
+ *   仪表灰分  #E4E2DC — 柔和分隔，不抢视线
+ *
+ * @date 2026-07-06
+ */
+
+page {
+  /* ====== 品牌色 ====== */
+  --color-primary:   #0EA5A0;   /* 测量青绿 — 核心交互色 */
+  --color-accent:    #D55D2C;   /* 烧陶橙 — OTA/强调动作 */
+  --color-success:   #059669;   /* 翠绿 — 连接/就绪 */
+  --color-warning:   #D97706;   /* 琥珀 — 阈值提醒 */
+  --color-danger:    #DC2626;   /* 朱红 — 告警/错误 */
+
+  /* ====== 扩展品牌色 ====== */
+  --color-purple:    #7C3AED;   /* 紫罗兰 — 辅助标识 */
+  --color-amber:     #D97706;   /* 琥珀 — 状态标记 */
+
+  /* ====== 中性色（暖白主题）====== */
+  --color-bg:        #F5F5F0;   /* 暖白基底 — 主背景 */
+  --color-surface:   #EEECE6;   /* 暖灰 — 次级面板 */
+  --color-card:      #FFFFFF;   /* 纯白 — 卡片表面 */
+  --color-text:      #1A1A2E;   /* 暖黑 — 主文本 */
+  --color-desc:      #787C8E;   /* 中灰 — 次要描述 */
+  --color-muted:     #A5A8B5;   /* 浅灰 — 静默/非活跃 */
+  --color-border:    #E4E2DC;   /* 暖灰 — 分界线/刻度 */
+
+  /* ====== 渐变 ====== */
+  --gradient-brand:    linear-gradient(135deg, #0EA5A0, #7C3AED);
+  --gradient-accent:   linear-gradient(135deg, #D55D2C, #D97706);
+  --gradient-card:     linear-gradient(180deg, #FFFFFF 0%, #FCFCF8 100%);
+  --gradient-glow:     radial-gradient(ellipse at 50% 0%, rgba(14,165,160,0.04) 0%, transparent 70%);
+
+  /* ====== 阴影（暖调轻阴影）====== */
+  --shadow-sm: 0 1rpx 3rpx rgba(26,26,46,0.04);
+  --shadow-md: 0 4rpx 12rpx rgba(26,26,46,0.06);
+  --shadow-lg: 0 8rpx 24rpx rgba(26,26,46,0.08);
+  --shadow-glow: 0 0 12rpx rgba(14,165,160,0.08);
+
+  /* ====== 圆角 ====== */
+  --radius-sm:   8rpx;
+  --radius-md:  12rpx;
+  --radius-lg:  16rpx;
+  --radius-xl:  20rpx;
+
+  /* ====== 安全区 ====== */
+  --safe-top:    constant(safe-area-inset-top);
+  --safe-top:    env(safe-area-inset-top);
+  --safe-bottom: constant(safe-area-inset-bottom);
+  --safe-bottom: env(safe-area-inset-bottom);
+
+  /* ====== 字体体系 ====== */
+  --font-body:    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono:    'SF Mono', 'Menlo', 'Consolas', 'Courier New', monospace;
+  --font-display: 'Georgia', 'Times New Roman', 'Songti SC', serif;
+
+  /* ====== 过渡 ====== */
+  --transition-fast:   150ms ease;
+  --transition-normal: 250ms ease;
+  --transition-slow:   400ms ease;
+
+  box-sizing: border-box;
+  font-family: var(--font-body);
+  font-size: 28rpx;
+  color: var(--color-text);
+  background-color: var(--color-bg, #F5F5F0);
+  min-height: 100vh;
+}
+
+/* ====== 工具类 ====== */
+.flex-row     { display: flex; flex-direction: row; align-items: center; }
+.flex-col     { display: flex; flex-direction: column; }
+.flex-1       { flex: 1; }
+.text-center  { text-align: center; }
+.text-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ====== 卡片容器（通用）====== */
+.card-section {
+  background: var(--color-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 28rpx;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ====== Section 标题（通用）====== */
+.section-title {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--color-desc);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 18rpx;
+}
+
+/* ====== 输入框通用 ====== */
+.input-field {
+  display: block;
+  width: 100%;
+  min-height: 72rpx;
+  line-height: 36rpx;
+  border: 1rpx solid var(--color-border, #E4E2DC);
+  border-radius: 10rpx;
+  padding: 18rpx 20rpx;
+  font-size: 28rpx;
+  font-family: var(--font-mono);
+  color: var(--color-text, #1A1A2E);
+  background: var(--color-card, #FFFFFF);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  box-sizing: border-box;
+}
+.input-field:focus {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2rpx rgba(14,165,160,0.08);
+  outline: none;
+}
+.input-field::placeholder {
+  color: var(--color-muted, #A5A8B5);
+}
+.input-placeholder {
+  color: var(--color-muted, #A5A8B5);
+}
+.input-field:disabled {
+  opacity: 0.5;
+  background: var(--color-bg);
+  pointer-events: none;
+}
+.input-field--right {
+  width: 200rpx;
+  text-align: right;
+}
+
+/* ====== LED 指示灯 ====== */
+.led {
+  display: inline-block;
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.led--green  { background: var(--color-success); }
+.led--orange { background: var(--color-warning); }
+.led--red    { background: var(--color-danger); }
+.led--gray   { background: var(--color-muted); }
+.led--teal   { background: var(--color-primary); }
+.led--purple { background: var(--color-purple); }
+
+/* ====== 状态标记点 ====== */
+.signal-dot {
+  display: inline-block;
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  margin-right: 6rpx;
+}
+.signal-dot--online  { background: var(--color-success); }
+.signal-dot--offline { background: var(--color-muted); }
+.signal-dot--alert   { background: var(--color-danger); animation: dot-pulse 1.2s ease-in-out infinite; }
+.signal-dot--active  { background: var(--color-primary); }
+
+@keyframes dot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.5; transform: scale(1.4); }
+}
+
+/* ====== 信号强度柱 ====== */
+.signal-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4rpx;
+  height: 24rpx;
+}
+.signal-bar {
+  width: 4rpx;
+  border-radius: 2rpx;
+  background: var(--color-border);
+  transition: background var(--transition-fast);
+}
+.signal-bar.on {
+  background: var(--color-primary);
+}
+
+/* ====== Glow 关键帧动画 ====== */
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 6rpx rgba(14,165,160,0.15); }
+  50%      { box-shadow: 0 0 14rpx rgba(14,165,160,0.30); }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(12rpx); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in-up {
+  animation: fade-in-up var(--transition-normal) ease forwards;
+}

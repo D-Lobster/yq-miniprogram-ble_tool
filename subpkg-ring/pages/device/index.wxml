@@ -1,0 +1,74 @@
+<!-- 智能戒指设备管理页 -->
+<view class="page">
+  <!-- 当前状态 -->
+  <view class="section status-section">
+    <view class="status-info">
+      <view class="led led--{{bindingStatus === '已连接' ? 'green' : (bindingStatus === '已绑定' ? 'teal' : 'gray')}} status-led"></view>
+      <view class="status-badge {{statusClass}}">{{bindingStatus}}</view>
+      <text class="status-mac" wx:if="{{boundDeviceMac}}">MAC: {{boundDeviceMac}}</text>
+      <text class="status-name" wx:if="{{boundDeviceName}}">{{boundDeviceName}}</text>
+    </view>
+
+    <!-- 操作按钮 -->
+    <view class="action-btn">
+      <my-button block primary bind:action="onActionTap">{{actionText}}</my-button>
+    </view>
+
+    <!-- 解绑按钮 -->
+    <view class="action-btn" wx:if="{{bindingStatus === '已绑定' || bindingStatus === '已连接'}}">
+      <my-button block danger bind:action="onUnbind">解除绑定</my-button>
+    </view>
+  </view>
+
+  <!-- 扫描结果 -->
+  <view class="section" wx:if="{{devices.length > 0 || scanning}}">
+    <text class="section-title">{{scanning ? '正在扫描...' : '发现的设备'}}</text>
+
+    <scan-animation active="{{scanning}}" wx:if="{{scanning && devices.length === 0}}" />
+
+    <view class="device-list" wx:if="{{devices.length > 0}}">
+      <view wx:for="{{devices}}" wx:key="deviceId" class="device-row" bind:tap="onConnectDevice" data-device="{{item}}">
+        <view class="device-left">
+          <text class="device-name">{{item.name}}</text>
+          <text class="device-mac">{{item.deviceId}}</text>
+        </view>
+        <view class="device-right">
+          <text class="device-rssi">{{item.rssi}} dBm</text>
+          <my-button size="small">连接</my-button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- PPG 快捷控制 -->
+  <view class="section" wx:if="{{bindingStatus === '已连接'}}">
+    <text class="section-title">测量控制</text>
+    <view class="ppg-btns">
+      <view class="ppg-btn {{ppgMode === 0 && ppgEnabled ? 'active' : ''}}" bind:tap="onHeartRate">
+        <text>心率</text>
+      </view>
+      <view class="ppg-btn {{ppgMode === 1 && ppgEnabled ? 'active' : ''}}" bind:tap="onSpO2">
+        <text>血氧</text>
+      </view>
+      <view class="ppg-btn {{ppgMode === 2 && ppgEnabled ? 'active' : ''}}" bind:tap="onHRV">
+        <text>HRV</text>
+      </view>
+    </view>
+    <view style="margin-top: 16rpx">
+      <my-checkbox value="{{ppgEnabled}}" label="测量中" bind:input="onPPGToggle" />
+    </view>
+  </view>
+
+  <!-- 更多操作 -->
+  <view class="section">
+    <text class="section-title">更多</text>
+    <view class="more-actions">
+      <view class="more-item" bind:tap="onMoreTap" data-action="help">
+        <text>帮助</text>
+      </view>
+      <view class="more-item" bind:tap="onMoreTap" data-action="about">
+        <text>关于</text>
+      </view>
+    </view>
+  </view>
+</view>

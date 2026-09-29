@@ -1,0 +1,17 @@
+.page { padding: 24rpx; min-height: 100vh; }
+.status-row, .device, .config { background: var(--color-card); border: 1rpx solid var(--color-border); border-radius: var(--radius-lg); }
+.status-row { display: flex; align-items: center; justify-content: space-between; padding: 20rpx 24rpx; color: var(--color-desc); }
+.status-row button { margin: 0; font-size: 21rpx; color: var(--color-primary); background: transparent; }
+.device-list { margin-top: 20rpx; }
+.device-list.scanning .device { opacity: .58; }
+.scan-tip { display: block; padding: 12rpx 8rpx 24rpx; text-align: center; color: var(--color-primary); font-size: 20rpx; }
+.device { display: flex; justify-content: space-between; align-items: center; padding: 24rpx; margin-bottom: 14rpx; }
+.name, .id { display: block; }
+.name { color: var(--color-text); font-size: 27rpx; }
+.id, .rssi, .empty { color: var(--color-muted); font-family: var(--font-mono); font-size: 19rpx; margin-top: 8rpx; }
+.config { margin-top: 20rpx; padding: 28rpx; }
+.title { color: var(--color-text); font-size: 30rpx; font-weight: 600; }
+.label { display: block; color: var(--color-desc); font-size: 22rpx; margin: 28rpx 0 10rpx; }
+.endpoint-head { display: flex; align-items: flex-end; justify-content: space-between; }
+.picker { padding: 20rpx; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text); font-family: var(--font-mono); font-size: 20rpx; }
+.confirm { margin-top: 36rpx; background: var(--color-primary); color: #fff; }

@@ -1,0 +1,7 @@
+<view
+  class="btn {{block ? 'is-block' : ''}} {{rounded ? 'is-rounded' : ''}} {{primary ? 'is-primary' : ''}} {{danger ? 'is-danger' : ''}} {{disabled ? 'is-disabled' : ''}} {{loading ? 'is-loading' : ''}} {{size === 'small' ? 'is-small' : ''}}"
+  bindtap="onTap"
+>
+  <text wx:if="{{loading}}" class="btn-spinner">⟳</text>
+  <slot />
+</view>

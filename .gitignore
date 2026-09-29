@@ -1,0 +1,8 @@
+node_modules/
+tmp/
+debug/
+*.py
+*.md
+*.png
+package.json
+package-lock.json

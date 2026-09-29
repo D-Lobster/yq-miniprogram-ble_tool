@@ -1,0 +1,27 @@
+/**
+ * @file my-form-item — 表单字段组件
+ * @brief 信号诗学
+ * @date 2026-07-06
+ */
+
+.form-item {
+  margin-bottom: 28rpx;
+}
+
+.form-label {
+  font-size: 28rpx;
+  color: var(--color-text, #1A1A2E);
+  margin-bottom: 10rpx;
+  font-weight: 500;
+}
+
+.form-input {
+  width: 100%;
+  min-height: 72rpx;
+}
+
+.form-help {
+  font-size: 24rpx;
+  color: var(--color-desc, #787C8E);
+  margin-top: 8rpx;
+}

@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "设备管理",
+  "usingComponents": {
+    "my-button": "/common/components/my-button/index",
+    "my-checkbox": "/common/components/my-checkbox/index",
+    "scan-animation": "/common/components/scan-animation/index"
+  }
+}

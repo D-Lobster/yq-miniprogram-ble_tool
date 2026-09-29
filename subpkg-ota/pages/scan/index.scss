@@ -1,0 +1,56 @@
+/**
+ * @file subpkg-ota/pages/scan/index.scss
+ * @brief OTA 设备扫描页 — 信号诗学
+ * @date 2026-07-06
+ */
+
+.page {
+  padding: calc(28rpx + var(--safe-top, 0px)) 24rpx 48rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+/* ====== Controls ====== */
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin: 36rpx 0 20rpx;
+}
+
+/* ====== Devices ====== */
+
+.devices {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-bottom: 28rpx;
+}
+
+/* ====== Empty ====== */
+
+.empty {
+  padding: 64rpx 0;
+  text-align: center;
+}
+
+.empty-text {
+  font-size: 28rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* ====== Settings Modal ====== */
+
+.settings-form {
+  padding: 8rpx 0;
+}
+
+.settings-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin-top: 32rpx;
+}

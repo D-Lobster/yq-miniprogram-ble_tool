@@ -1,0 +1,70 @@
+{
+  "pages": [
+    "pages/home/index"
+  ],
+  "entryPagePath": "pages/home/index",
+  "subpackages": [
+    {
+      "root": "subpkg-tpms",
+      "name": "tpms",
+      "pages": [
+        "pages/list/index",
+        "pages/scan/index",
+        "pages/control/index",
+        "pages/settings/index"
+      ]
+    },
+    {
+      "root": "subpkg-ring",
+      "name": "ring",
+      "pages": [
+        "pages/data/index",
+        "pages/device/index",
+        "pages/profile/index"
+      ]
+    },
+    {
+      "root": "subpkg-ota",
+      "name": "ota",
+      "pages": [
+        "pages/scan/index",
+        "pages/flash/index"
+      ]
+    },
+    {
+      "root": "subpkg-debug",
+      "name": "debug",
+      "pages": [
+        "pages/index/index"
+      ]
+    },
+    {
+      "root": "subpkg-custom",
+      "name": "custom",
+      "pages": [
+        "pages/editor/index",
+        "pages/device-bind/index",
+        "pages/control/index"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/home/index": {
+      "network": "all",
+      "packages": ["custom"]
+    }
+  },
+  "window": {
+    "navigationBarTitleText": "YQ BLE 工具",
+    "navigationBarBackgroundColor": "#0A0F1A",
+    "navigationBarTextStyle": "white"
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "Android 设备需要通过位置权限扫描蓝牙设备"
+    }
+  },
+  "requiredPrivateInfos": ["getLocation", "startLocationUpdateBackground"],
+  "componentFramework": "glass-easel",
+  "lazyCodeLoading": "requiredComponents"
+}

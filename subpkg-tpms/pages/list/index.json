@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "胎压监测",
+  "usingComponents": {
+    "my-button": "/common/components/my-button/index"
+  }
+}

@@ -1,0 +1,99 @@
+/**
+ * @file subpkg-ring/pages/profile/index.scss
+ * @brief 智能戒指个人页 — 信号诗学
+ * @date 2026-07-06
+ */
+
+.page {
+  padding: calc(24rpx + var(--safe-top, 0px)) 24rpx 48rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: var(--color-bg);
+}
+
+/* ====== Header ====== */
+
+.header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48rpx 0 36rpx;
+}
+
+.header-icon-ring {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  background: rgba(82, 196, 26, 0.10);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16rpx;
+}
+
+.ring-icon-shape {
+  position: relative;
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 4rpx solid var(--color-success);
+}
+
+.ring-icon-shape::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 10rpx; height: 10rpx;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 2rpx solid var(--color-success);
+}
+
+.header-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.header-version {
+  font-size: 20rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  margin-top: 3rpx;
+}
+
+/* ====== Menu Section ====== */
+
+.section {
+  background: var(--color-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 26rpx 26rpx;
+  border-bottom: 1rpx solid var(--color-border);
+  font-size: 28rpx;
+  color: var(--color-text);
+  transition: background var(--transition-fast);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:active {
+    background: rgba(14, 165, 160, 0.06);
+  }
+}
+
+.arrow {
+  font-size: 28rpx;
+  color: var(--color-muted);
+}

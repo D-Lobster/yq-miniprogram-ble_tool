@@ -1,0 +1,98 @@
+<!-- 智能戒指数据页 -->
+<view class="page">
+  <!-- 设备状态栏 -->
+  <view class="status-bar">
+    <view class="status-row-inner">
+      <view class="led led--{{bindingStatus === '已连接' ? 'green' : (bindingStatus === '已绑定' ? 'orange' : 'gray')}}"></view>
+      <text class="status-text {{bindingStatus === '已连接' ? 'online' : ''}}">
+        {{bindingStatus === '已连接' ? '已连接' : (bindingStatus === '已绑定' ? '已绑定' : '未绑定')}}
+      </text>
+    </view>
+    <my-button size="small" wx:if="{{bindingStatus !== '已绑定' && bindingStatus !== '已连接'}}" bind:action="onGoDevice">去绑定</my-button>
+    <my-button size="small" wx:if="{{bindingStatus === '已绑定'}}" bind:action="onConnect">连接</my-button>
+    <my-button size="small" danger wx:if="{{bindingStatus === '已连接'}}" bind:action="onDisconnect">断开</my-button>
+  </view>
+
+  <!-- 活动环 -->
+  <view class="section ring-section">
+    <text class="section-title">今日活动</text>
+    <view class="ring-container">
+      <canvas type="2d" id="activityRing" class="ring-canvas" style="width:440rpx;height:440rpx"></canvas>
+      <view class="ring-center">
+        <text class="ring-steps">{{steps}}</text>
+        <text class="ring-label">步数</text>
+      </view>
+    </view>
+    <view class="ring-stats">
+      <view class="stat-item calories">
+        <text class="stat-value">{{activeCalories}}</text>
+        <text class="stat-label">千卡</text>
+      </view>
+      <view class="stat-item stand">
+        <text class="stat-value">{{standHours}}h</text>
+        <text class="stat-label">站立</text>
+      </view>
+      <view class="stat-item exercise">
+        <text class="stat-value">{{exerciseMinutes}}</text>
+        <text class="stat-label">分钟</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 健康数据网格 -->
+  <view class="section">
+    <text class="section-title">健康数据</text>
+    <text class="empty-hint" wx:if="{{bindingStatus !== '已连接'}}">连接设备以查看健康数据</text>
+    <view class="health-grid" wx:else>
+      <view class="health-item">
+        <text class="health-label-icon">心率</text>
+        <view class="health-info">
+          <text class="health-value">{{heartRate > 0 ? heartRate : '--'}}</text>
+          <text class="health-unit">BPM</text>
+        </view>
+      </view>
+      <view class="health-item">
+        <text class="health-label-icon">血氧</text>
+        <view class="health-info">
+          <text class="health-value">{{spo2 > 0 ? spo2 : '--'}}</text>
+          <text class="health-unit">%</text>
+        </view>
+      </view>
+      <view class="health-item">
+        <text class="health-label-icon">HRV</text>
+        <view class="health-info">
+          <text class="health-value">{{hrv > 0 ? hrv : '--'}}</text>
+          <text class="health-unit">ms</text>
+        </view>
+      </view>
+      <view class="health-item">
+        <text class="health-label-icon">电量</text>
+        <view class="health-info">
+          <text class="health-value">{{battery > 0 ? battery : '--'}}</text>
+          <text class="health-unit">%</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- PPG 控制 -->
+  <view class="section" wx:if="{{bindingStatus === '已连接'}}">
+    <text class="section-title">测量控制</text>
+    <view class="ppg-btns">
+      <view class="ppg-btn {{ppgMode === 0 ? 'active' : ''}}" bind:tap="onHeartRate">
+        <text class="ppg-btn-label">心率</text>
+      </view>
+      <view class="ppg-btn {{ppgMode === 1 ? 'active' : ''}}" bind:tap="onSpO2">
+        <text class="ppg-btn-label">血氧</text>
+      </view>
+      <view class="ppg-btn {{ppgMode === 2 ? 'active' : ''}}" bind:tap="onHRV">
+        <text class="ppg-btn-label">HRV</text>
+      </view>
+    </view>
+    <view style="margin-top: 16rpx">
+      <my-button block size="small" bind:action="onPPGToggle">
+        {{ppgEnabled ? '关闭测量' : '开启测量'}}
+      </my-button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,63 @@
+<!-- OTA 烧录页 — thin UI -->
+<view class="page">
+  <!-- 设备信息 -->
+  <view class="section">
+    <text class="section-title">设备</text>
+    <view class="info-row">
+      <text class="label">设备 ID</text>
+      <text class="value small">{{deviceId || '未选择'}}</text>
+    </view>
+  </view>
+
+  <!-- 烧录配置 -->
+  <view class="section">
+    <text class="section-title">配置</text>
+
+    <my-form-item label="OTA 更新地址" help="固件写入目标地址">
+      <input class="input-field" value="{{otaAddr}}" bindinput="onInputOtaAddr" placeholder="0x10002000" placeholder-class="input-placeholder" />
+    </my-form-item>
+
+    <my-form-item label="OTA 备份地址" help="备份存储地址">
+      <input class="input-field" value="{{backupAddr}}" bindinput="onInputBackupAddr" placeholder="0x10020000" placeholder-class="input-placeholder" />
+    </my-form-item>
+
+    <my-form-item label="Boot 地址" help="引导程序地址">
+      <input class="input-field" value="{{bootAddr}}" bindinput="onInputBootAddr" placeholder="0x10000000" placeholder-class="input-placeholder" />
+    </my-form-item>
+
+    <!-- 固件文件 -->
+    <my-form-item label="固件文件 (.bin)">
+      <view wx:if="{{firmwareFile}}" class="file-row">
+        <text class="file-name">{{firmwareFile.name}}</text>
+        <text class="file-size">({{firmwareFile.size}} B)</text>
+        <text class="file-clear" bind:tap="onClearFirmware">✕</text>
+      </view>
+      <my-button block wx:else bind:action="onSelectFirmware">选择固件 .bin 文件</my-button>
+    </my-form-item>
+
+    <!-- 签名文件（可选） -->
+    <my-form-item label="签名文件 (可选)" help="64 字节签名">
+      <view wx:if="{{signatureFile}}" class="file-row">
+        <text class="file-name">{{signatureFile.name}}</text>
+        <text class="file-clear" bind:tap="onClearSignature">✕</text>
+      </view>
+      <my-button block wx:else bind:action="onSelectSignature">选择签名 .bin 文件</my-button>
+    </my-form-item>
+
+    <my-checkbox value="{{autoReboot}}" label="烧录完成后自动重启" bind:input="onToggleAutoReboot" />
+  </view>
+
+  <!-- 进度条 -->
+  <view class="section" wx:if="{{isFlashing}}">
+    <progress-bar percent="{{progress}}" statusText="{{statusText}}" />
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="actions">
+    <my-button primary block disabled="{{isFlashing || !firmwareFile}}" bind:action="onStartFlash">
+      {{isFlashing ? '烧录中...' : '开始烧录'}}
+    </my-button>
+    <view style="height: 16rpx" />
+    <my-button block bind:action="onBack">返回扫描</my-button>
+  </view>
+</view>

@@ -1,0 +1,7 @@
+<view wx:if="{{visible}}" class="modal is-visible">
+  <view class="modal-bg" bind:tap="onClose" />
+  <view class="modal-fg">
+    <view class="modal-title" wx:if="{{title}}">{{title}}</view>
+    <view class="modal-body"><slot /></view>
+  </view>
+</view>

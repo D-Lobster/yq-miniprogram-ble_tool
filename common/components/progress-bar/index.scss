@@ -1,0 +1,34 @@
+/**
+ * @file progress-bar — 进度条组件
+ * @brief 信号诗学 — 烧录/传输进度
+ * @date 2026-07-06
+ */
+
+.pbar-wrap { padding: 0; }
+.pbar-track {
+  height: 16rpx;
+  background: var(--color-border);
+  border-radius: 8rpx;
+  overflow: hidden;
+}
+.pbar-fill {
+  height: 100%;
+  border-radius: 8rpx;
+  transition: width 200ms ease;
+  background: var(--color-primary);
+}
+.pbar-text {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+.pbar-pct {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+}
+.pbar-msg {
+  font-size: 24rpx;
+  color: var(--color-desc);
+}

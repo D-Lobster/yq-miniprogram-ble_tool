@@ -1,0 +1,122 @@
+<!-- TPMS 实时监测页 — GATT 连接 + FFA2 Notify -->
+<view class="page">
+  <!-- 告警条 -->
+  <view class="alarm-bar" wx:if="{{alarmVisible}}" bind:tap="onDismissAlarm">
+    <view class="alarm-icon">!</view>
+    <text class="alarm-msg">{{alarmMessage}}</text>
+    <text class="alarm-close">关闭</text>
+  </view>
+
+  <!-- 设备信息 -->
+  <view class="section device-section">
+    <text class="device-name">{{deviceName || '胎压传感器'}}</text>
+    <text class="device-mac">{{mac}}</text>
+    <view class="status-row">
+      <text class="status-text {{connState === 'connected' ? 'online' : ''}}">{{connStateText}}</text>
+    </view>
+    <view class="meta-row" wx:if="{{connState === 'connected'}}">
+      <text class="meta-item">轮位: {{wheelLabel}}{{vehicleLabel ? ' · ' + vehicleLabel : ''}}</text>
+      <text class="meta-item" wx:if="{{lastUpdateStr}}">上次上报 {{lastUpdateStr}} ({{sinceLastReport}}s 前)</text>
+    </view>
+  </view>
+
+  <!-- 胎压显示 -->
+  <view class="section pressure-section {{pressureStatus}}">
+    <text class="section-label">胎压</text>
+    <view class="pressure-main">
+      <text class="pressure-value">{{pressure}}</text>
+      <text class="pressure-unit">bar</text>
+    </view>
+    <view class="pressure-aux">
+      <text class="aux-item">{{pressureKpa}} kPa</text>
+      <text class="aux-item">{{pressurePsi}} psi</text>
+    </view>
+    <text class="pressure-status-text">{{pressureText}}</text>
+  </view>
+
+  <!-- 温度显示 -->
+  <view class="section temp-section {{tempStatus}}">
+    <text class="section-label">温度</text>
+    <view class="temp-main">
+      <text class="temp-value">{{temperature}}</text>
+      <text class="temp-unit">°C</text>
+    </view>
+    <text class="temp-status-text">{{tempText}}</text>
+  </view>
+
+  <!-- 电池电压 -->
+  <view class="section">
+    <text class="section-label">电池电压</text>
+    <view class="temp-main">
+      <text class="temp-value">{{voltage}}</text>
+      <text class="temp-unit">V</text>
+    </view>
+  </view>
+
+  <!-- 产线参数配置（连接后可见，自动回读当前值） -->
+  <view class="section cfg-section" wx:if="{{connState === 'connected'}}">
+    <view class="cfg-header" bind:tap="onToggleCfgPanel">
+      <text class="section-label">产线参数配置</text>
+      <text class="cfg-arrow {{cfgPanelVisible ? 'open' : ''}}">›</text>
+    </view>
+    <block wx:if="{{cfgPanelVisible}}">
+      <view class="cfg-cur-row">
+        <text class="cfg-cur">轮胎：{{cfgCurTireText}}</text>
+        <text class="cfg-cur">上报周期：{{cfgCurPeriodText}}</text>
+      </view>
+
+      <view class="cfg-row">
+        <text class="cfg-label">轮胎编号</text>
+        <picker mode="selector" range="{{cfgWheelOptions}}" value="{{cfgWheelIndex}}" bindchange="onWheelChange" disabled="{{!cfgAvailable || cfgBusy}}">
+          <view class="cfg-picker {{cfgAvailable ? '' : 'disabled'}}">{{cfgWheelOptions[cfgWheelIndex]}}</view>
+        </picker>
+      </view>
+
+      <view class="cfg-row">
+        <text class="cfg-label">车辆类型</text>
+        <picker mode="selector" range="{{cfgTypeOptions}}" value="{{cfgTypeIndex}}" bindchange="onTypeChange" disabled="{{!cfgAvailable || cfgBusy}}">
+          <view class="cfg-picker {{cfgAvailable ? '' : 'disabled'}}">{{cfgTypeOptions[cfgTypeIndex]}}</view>
+        </picker>
+      </view>
+
+      <view class="cfg-row">
+        <text class="cfg-label">上报周期(s)</text>
+        <input class="cfg-input" type="number" value="{{cfgPeriodInput}}" bindinput="onPeriodInput" disabled="{{!cfgAvailable || cfgBusy}}" placeholder="5~120" />
+      </view>
+
+      <view class="cfg-btns">
+        <my-button block primary disabled="{{!cfgAvailable || cfgBusy}}" bind:action="onSaveTire">写入轮胎参数</my-button>
+        <my-button block disabled="{{!cfgAvailable || cfgBusy}}" bind:action="onReadTire">读取轮胎参数</my-button>
+        <my-button block primary disabled="{{!cfgAvailable || cfgBusy}}" bind:action="onSavePeriod">写入上报周期</my-button>
+        <my-button block disabled="{{!cfgAvailable || cfgBusy}}" bind:action="onReadPeriod">读取上报周期</my-button>
+      </view>
+      <text class="cfg-status">{{cfgStatusText}}</text>
+    </block>
+  </view>
+
+  <!-- 连接中提示 -->
+  <view class="section" wx:if="{{connState === 'connecting'}}">
+    <text class="section-label">正在连接设备，请稍候...</text>
+  </view>
+
+  <!-- 历史数据 -->
+  <view class="section" wx:if="{{historyData.length > 0}}">
+    <text class="section-label">最近记录</text>
+    <scroll-view scroll-y="true" class="history-scroll">
+      <view wx:for="{{historyData}}" wx:key="time" class="history-row">
+        <text class="history-time">{{item.timeStr}}</text>
+        <text class="history-pressure">{{item.pressure}} bar</text>
+        <text class="history-temp">{{item.temp}} °C</text>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 操作 -->
+  <view class="actions">
+    <my-button primary="{{connState === 'disconnected'}}" danger="{{connState === 'connected'}}" block disabled="{{connState === 'connecting'}}" bind:action="onToggleConnection">
+      {{connState === 'connected' ? '断开连接' : '连接设备'}}
+    </my-button>
+    <view style="height: 16rpx"></view>
+    <my-button block bind:action="onSettings">预警设置</my-button>
+  </view>
+</view>

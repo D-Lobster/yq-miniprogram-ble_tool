@@ -1,0 +1,177 @@
+/**
+ * @file subpkg-tpms/pages/scan/index.scss
+ * @brief TPMS 扫描页 — 信号诗学
+ * @date 2026-07-06
+ */
+
+.page {
+  padding: calc(28rpx + var(--safe-top, 0px)) 24rpx 48rpx;
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: var(--color-bg);
+}
+
+/* ====== Scan Area ====== */
+
+.scan-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48rpx 0 36rpx;
+}
+
+.scan-tip {
+  margin-top: 24rpx;
+  font-family: var(--font-mono);
+  font-size: 28rpx;
+  color: var(--color-muted);
+  letter-spacing: 0.06em;
+}
+
+.scan-hint {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: var(--color-muted);
+  opacity: 0.75;
+}
+
+/* ====== Device List ====== */
+
+.device-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-bottom: 28rpx;
+}
+
+.device-item {
+  display: flex;
+  align-items: center;
+  background: var(--color-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 22rpx 24rpx;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3rpx;
+    border-radius: 2rpx;
+    background: var(--color-primary);
+    opacity: 0.6;
+  }
+
+  &:active {
+    border-color: rgba(14, 165, 160, 0.25);
+    background: rgba(14, 165, 160, 0.02);
+  }
+}
+
+.device-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3rpx;
+  padding-left: 12rpx;
+}
+
+.device-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.device-mac {
+  font-size: 24rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.device-wheel {
+  font-size: 22rpx;
+  color: var(--color-desc);
+  margin-top: 2rpx;
+}
+
+.device-rssi {
+  margin-left: 10rpx;
+  font-size: 20rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+}
+
+.device-item--pressed {
+  border-color: rgba(14, 165, 160, 0.35);
+  background: rgba(14, 165, 160, 0.04);
+}
+
+/* Signal bars */
+.device-signal {
+  display: flex;
+  align-items: flex-end;
+  gap: 4rpx;
+  height: 30rpx;
+  margin-top: 8rpx;
+}
+
+.signal-bar {
+  width: 4rpx;
+  border-radius: 2rpx;
+  background: rgba(74, 93, 120, 0.35);
+}
+
+.signal-bar.active {
+  background: var(--color-primary);
+  box-shadow: 0 0 3rpx rgba(14, 165, 160, 0.3);
+}
+
+/* TPMS Data */
+.device-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-right: 16rpx;
+  gap: 4rpx;
+}
+
+.device-pressure {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: var(--color-primary);
+  font-family: var(--font-mono);
+}
+
+.device-temp {
+  font-size: 24rpx;
+  color: var(--color-desc);
+}
+
+.device-bind-btn {
+  flex-shrink: 0;
+}
+
+/* ====== Empty ====== */
+
+.empty {
+  padding: 72rpx 0;
+  text-align: center;
+}
+
+.empty-text {
+  font-size: 26rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* ====== Actions ====== */
+
+.actions {
+  margin-top: 28rpx;
+  padding: 0 4rpx;
+}

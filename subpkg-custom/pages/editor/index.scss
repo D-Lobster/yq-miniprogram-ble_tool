@@ -1,0 +1,64 @@
+.page { padding: 24rpx; min-height: 100vh; }
+.section { background: var(--color-card); border: 1rpx solid var(--color-border); border-radius: var(--radius-lg); padding: 28rpx; margin-bottom: 24rpx; }
+.section-head { display: flex; align-items: center; justify-content: space-between; }
+.section-title { display: block; color: var(--color-text); font-size: 30rpx; font-weight: 600; margin-bottom: 20rpx; }
+.label, .endpoint-title { display: block; color: var(--color-desc); font-size: 22rpx; margin: 18rpx 0 8rpx; }
+.endpoint-title { color: var(--color-primary); margin-top: 28rpx; }
+.protocol-head { display: flex; align-items: center; justify-content: space-between; }
+.advanced-link { color: var(--color-primary); font-size: 21rpx; padding: 16rpx 0; }
+.advanced-panel { margin-top: 12rpx; padding: 18rpx; border: 1rpx dashed var(--color-border); border-radius: var(--radius-md); }
+.frame-designer { margin-top: 24rpx; padding-top: 8rpx; border-top: 1rpx solid var(--color-border); }
+.frame-add-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10rpx; margin: 14rpx 0; }
+.frame-add-row button { margin: 0; padding: 0 6rpx; color: var(--color-text); background: var(--color-surface); font-size: 20rpx; }
+.frame-field { margin-top: 14rpx; padding: 16rpx; background: rgba(14, 165, 160, .04); border: 1rpx solid var(--color-border); border-radius: var(--radius-md); }
+.frame-field-head, .frame-actions { display: flex; align-items: center; justify-content: space-between; }
+.frame-actions { gap: 18rpx; color: var(--color-primary); font-size: 26rpx; }
+.frame-actions .remove { padding: 8rpx 0; font-size: 20rpx; }
+.length-select { margin: 4rpx 0; color: var(--color-desc); background: var(--color-surface); font-size: 20rpx; }
+.length-select.selected { color: #fff; background: var(--color-primary); }
+.frame-preview { margin-top: 20rpx; padding-top: 18rpx; border-top: 1rpx dashed var(--color-border); }
+.frame-preview-input { min-height: 130rpx; }
+.frame-preview-result { white-space: pre-wrap; line-height: 1.6; }
+.frame-error { display: block; margin-top: 10rpx; color: var(--color-danger); font-size: 20rpx; }
+.config-guide { margin: 12rpx 0 16rpx; padding: 16rpx; color: var(--color-desc); background: rgba(14, 165, 160, .06); border-left: 4rpx solid var(--color-primary); border-radius: var(--radius-sm); font-size: 20rpx; line-height: 1.6; }
+.config-guide-title, .config-label { display: block; margin-bottom: 8rpx; color: var(--color-text); font-size: 20rpx; font-weight: 600; }
+.config-guide-title { color: var(--color-primary); }
+.config-field { min-width: 0; }
+.display-simple-config, .display-legacy-config { padding-top: 4rpx; }
+.display-advanced-link { display: block; text-align: right; }
+.display-advanced-panel { padding: 16rpx; background: var(--color-surface); border: 1rpx dashed var(--color-border); border-radius: var(--radius-md); }
+.display-preview-panel { margin-top: 18rpx; padding-top: 16rpx; border-top: 1rpx solid var(--color-border); }
+.display-preview-result { display: block; margin-top: 12rpx; color: var(--color-primary); font-family: var(--font-mono); font-size: 20rpx; word-break: break-all; }
+.help-text { display: block; color: var(--color-muted); font-size: 19rpx; line-height: 1.5; }
+.input { box-sizing: border-box; width: 100%; min-height: 74rpx; color: var(--color-text); background: var(--color-surface); border: 1rpx solid var(--color-border); border-radius: var(--radius-md); padding: 16rpx 20rpx; margin-bottom: 12rpx; }
+.mono { font-family: var(--font-mono); font-size: 21rpx; }
+.small-button, .preview-button { margin: 0; background: rgba(14,165,160,.12); color: var(--color-primary); font-size: 22rpx; line-height: 54rpx; }
+.device-text, .preview { color: var(--color-desc); font-size: 22rpx; }
+.add-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12rpx; }
+.add-row button { margin: 0; padding: 0; font-size: 21rpx; color: var(--color-text); background: var(--color-surface); }
+.control-editor { border-top: 1rpx solid var(--color-border); padding-top: 22rpx; margin-top: 24rpx; }
+.control-type { color: var(--color-primary); font-family: var(--font-mono); font-size: 21rpx; }
+.color-preview-row { display: flex; align-items: center; justify-content: space-between; }
+.color-preview-row .label { margin-top: 0; }
+.color-dot { width: 42rpx; height: 42rpx; border: 2rpx solid var(--color-border); border-radius: 50%; }
+.color-strip { box-sizing: border-box; margin-bottom: 10rpx; padding: 0 28rpx; border-radius: 20rpx; background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+.color-strip slider { margin: 0; }
+.color-presets { display: flex; align-items: center; gap: 14rpx; margin-bottom: 16rpx; color: var(--color-muted); font-size: 19rpx; }
+.color-preset-option { display: flex; align-items: center; gap: 6rpx; padding: 5rpx 10rpx; border: 1rpx solid transparent; border-radius: 20rpx; }
+.color-preset-option.selected { color: var(--color-primary); border-color: var(--color-primary); }
+.color-preset { width: 34rpx; height: 34rpx; border: 2rpx solid var(--color-border); border-radius: 50%; }
+.preset-white { background: #fff; }
+.preset-off { background: #000; }
+.option-row { display: flex; gap: 10rpx; align-items: center; }
+.option-row .input { flex: 1; }
+.option-row .option-value { width: 150rpx; flex: none; }
+.option-remove { flex: none; }
+.feedback-panel { margin-top: 18rpx; padding: 18rpx; background: rgba(14, 165, 160, .04); border-radius: var(--radius-md); }
+.feedback-head { display: flex; align-items: center; justify-content: space-between; }
+.feedback-head .label { margin: 0; }
+.remove { color: var(--color-danger); font-size: 22rpx; padding: 12rpx; }
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10rpx; }
+.preview-button { margin: 8rpx 0; }
+.picker-field { box-sizing: border-box; width: 100%; min-height: 68rpx; color: var(--color-desc); background: var(--color-surface); border: 1rpx solid var(--color-border); border-radius: var(--radius-md); padding: 16rpx 20rpx; margin-bottom: 12rpx; font-size: 22rpx; }
+.preview { display: block; margin-top: 18rpx; font-family: var(--font-mono); }
+.save-button { position: sticky; bottom: 20rpx; z-index: 5; background: var(--color-primary); color: #fff; margin: 28rpx 0 60rpx; box-shadow: 0 8rpx 30rpx rgba(0, 0, 0, .35); }

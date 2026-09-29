@@ -1,0 +1,74 @@
+<view class="page" wx:if="{{card}}">
+  <view class="device-head">
+    <view>
+      <text class="card-name">{{card.name}}</text>
+      <text class="device-name">{{card.device ? card.device.name : '未绑定设备'}}</text>
+    </view>
+    <view class="head-actions">
+      <button bindtap="onEditTap">编辑</button>
+      <button class="connect {{state === 'ready' ? 'online' : ''}}" bindtap="onConnectTap" loading="{{state === 'connecting' || state === 'discovering'}}">{{state === 'ready' ? '断开' : '连接'}}</button>
+    </view>
+  </view>
+  <view class="state-row state-{{state}}"><view class="dot"></view><text>{{statusText}}</text></view>
+
+  <view class="controls">
+    <block wx:for="{{card.controls}}" wx:key="id">
+      <view wx:if="{{item.type === 'group'}}" class="group-title">
+        <text>{{item.label}}</text><text class="group-desc">{{item.description}}</text>
+      </view>
+      <view wx:elif="{{item.type === 'button'}}" class="control-row">
+        <text>{{item.label}}</text>
+        <button disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindtap="onButtonTap">发送</button>
+      </view>
+      <view wx:elif="{{item.type === 'toggle'}}" class="control-row">
+        <text>{{item.label}}</text>
+        <switch checked="{{controlValues[item.id]}}" disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindchange="onToggleChange" color="{{card.color}}" />
+      </view>
+      <view wx:elif="{{item.type === 'slider'}}" class="control-block">
+        <view class="control-row"><text>{{item.label}}</text><text class="value">{{controlValues[item.id]}}{{item.unit}}</text></view>
+        <slider min="{{item.min}}" max="{{item.max}}" step="{{item.step}}" value="{{controlValues[item.id]}}" disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindchanging="onSliderChanging" bindchange="onSliderChange" activeColor="{{card.color}}" />
+      </view>
+      <view wx:elif="{{item.type === 'choice'}}" class="control-row">
+        <text>{{item.label}}</text>
+        <picker range="{{item.options}}" range-key="label" value="{{choiceIndexes[item.id]}}" disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindchange="onChoiceChange">
+          <view class="choice-field">{{item.options[choiceIndexes[item.id]].label}} ›</view>
+        </picker>
+      </view>
+      <view wx:elif="{{item.type === 'color'}}" class="control-block">
+        <view class="control-row"><text>{{item.label}}</text><view class="color-dot" style="background: {{colorValues[item.id]}}"></view></view>
+        <view class="color-picker-row">
+          <view class="color-strip">
+            <slider min="0" max="359" step="1" value="{{colorHues[item.id]}}" data-id="{{item.id}}" bindchanging="onColorHueChange" bindchange="onColorHueChange" activeColor="transparent" backgroundColor="transparent" block-color="{{colorValues[item.id]}}" block-size="24" />
+          </view>
+          <button disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindtap="onColorSend">发送</button>
+        </view>
+        <view class="color-presets">
+          <text>常用颜色</text>
+          <view class="color-preset-option {{colorValues[item.id] === '#FFFFFF' ? 'selected' : ''}}" data-id="{{item.id}}" data-color="#FFFFFF" bindtap="onColorPreset"><view class="color-preset preset-white"></view><text>白色</text></view>
+          <view class="color-preset-option {{colorValues[item.id] === '#000000' ? 'selected' : ''}}" data-id="{{item.id}}" data-color="#000000" bindtap="onColorPreset"><view class="color-preset preset-off"></view><text>关闭</text></view>
+        </view>
+      </view>
+      <view wx:elif="{{item.type === 'text'}}" class="control-block">
+        <text>{{item.label}}</text>
+        <view class="text-send"><input value="{{textValues[item.id]}}" maxlength="{{item.maxLength}}" placeholder="{{item.placeholder}}" data-id="{{item.id}}" bindinput="onTextInput" /><button disabled="{{state !== 'ready'}}" data-id="{{item.id}}" bindtap="onTextSend">发送</button></view>
+      </view>
+      <view wx:elif="{{item.type === 'display'}}" class="display-row">
+        <text>{{item.label}}</text><text class="display-value">{{controlValues[item.id]}}{{item.unit}}</text>
+      </view>
+    </block>
+    <text wx:if="{{card.controls.length === 0}}" class="empty">还没有控件，请点击“编辑”添加按钮或滑条。</text>
+  </view>
+
+  <button wx:if="{{card.gatt.read}}" class="read-button" disabled="{{state !== 'ready'}}" bindtap="onReadTap">主动读取</button>
+
+  <view class="log-panel">
+    <view class="log-head" bindtap="onToggleLogs"><text>收发日志（{{logs.length}}）</text><text>{{logExpanded ? '收起' : '展开'}}</text></view>
+    <block wx:if="{{logExpanded}}">
+      <scroll-view scroll-y class="logs" scroll-into-view="{{lastLogId}}">
+        <view wx:for="{{logs}}" wx:key="id" id="log-{{item.id}}" class="log log-{{item.type}}"><text>{{item.time}} {{item.type}}</text><text>{{item.text}}</text></view>
+        <text wx:if="{{logs.length === 0}}" class="empty">暂无数据</text>
+      </scroll-view>
+      <text class="clear" bindtap="onClearLogs">清空日志</text>
+    </block>
+  </view>
+</view>

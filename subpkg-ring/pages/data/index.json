@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "智能戒指",
+  "usingComponents": {
+    "my-button": "/common/components/my-button/index"
+  }
+}

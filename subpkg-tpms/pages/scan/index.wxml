@@ -1,0 +1,42 @@
+<!-- TPMS 扫描添加设备页 — 识别 YQ-BLETY / FY-BLETY 广播 -->
+<view class="page">
+  <!-- 扫描动画 -->
+  <view class="scan-area">
+    <scan-animation active="{{isScanning}}" />
+    <text class="scan-tip">{{isScanning ? '正在扫描胎压传感器设备...' : (errorMsg || '点击开始扫描')}}</text>
+    <text class="scan-hint" wx:if="{{isScanning}}">设备每 2 秒广播一次，请稍候</text>
+  </view>
+
+  <!-- 设备列表 -->
+  <view class="device-list" wx:if="{{!isEmpty}}">
+    <view wx:for="{{foundDevices}}" wx:key="deviceId" class="device-item" bind:tap="onBindDevice" data-deviceid="{{item.deviceId}}" hover-class="device-item--pressed">
+      <view class="device-left">
+        <text class="device-name">{{item.name}}</text>
+        <text class="device-mac" wx:if="{{item.mac}}">{{item.mac}}</text>
+        <text class="device-wheel">{{item.wheelText}}</text>
+        <view class="device-signal">
+          <view wx:for="{{item.signalBars}}" wx:for-item="bar" wx:key="*this" class="signal-bar active" style="height: {{bar}}rpx"></view>
+          <text class="device-rssi">{{item.RSSI}} dBm</text>
+        </view>
+      </view>
+      <view class="device-bind-btn">
+        <my-button primary size="small">{{item.bound ? '已绑定' : '绑定'}}</my-button>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty" wx:if="{{isEmpty && !isScanning}}">
+    <text class="empty-text">暂未发现胎压设备</text>
+    <text class="empty-desc">请确认传感器已装电池并靠近手机</text>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="actions">
+    <my-button primary block loading="{{isScanning}}" bind:action="onStartScan">
+      {{isScanning ? '扫描中...' : '开始扫描'}}
+    </my-button>
+    <view style="height: 16rpx"></view>
+    <my-button block disabled="{{!isScanning}}" bind:action="onStopScan">停止扫描</my-button>
+  </view>
+</view>

@@ -1,0 +1,102 @@
+/**
+ * @file device-card — 设备卡片组件
+ * @brief 信号诗学 — BLE 设备信号卡片
+ * @date 2026-07-06
+ */
+
+.dev-card {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  background: var(--color-card);
+  border: 1rpx solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 24rpx 24rpx;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4rpx;
+    border-radius: 2rpx;
+    background: var(--color-primary);
+    opacity: 0.5;
+  }
+
+  &:active {
+    border-color: rgba(14, 165, 160, 0.25);
+    background: rgba(14, 165, 160, 0.02);
+    transform: scale(0.99);
+  }
+}
+
+.dev-signal {
+  display: flex;
+  align-items: flex-end;
+  gap: 4rpx;
+  width: 36rpx;
+  margin-left: 10rpx;
+}
+
+.signal-bar {
+  flex: 1;
+  background: rgba(74, 93, 120, 0.35);
+  border-radius: 2rpx;
+  transition: background var(--transition-fast), box-shadow var(--transition-fast);
+
+  &.on {
+    background: var(--color-primary);
+    box-shadow: 0 0 3rpx rgba(14, 165, 160, 0.25);
+  }
+}
+
+.dev-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dev-name {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.dev-id {
+  display: block;
+  font-size: 22rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 4rpx;
+}
+
+.dev-status {
+  flex-shrink: 0;
+}
+
+.dev-extra {
+  font-size: 24rpx;
+  color: var(--color-desc);
+  font-family: var(--font-mono);
+}
+
+.tag {
+  font-size: 22rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 24rpx;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.tag-ok {
+  background: rgba(82, 196, 26, 0.10);
+  color: var(--color-success);
+  border: 1rpx solid rgba(82, 196, 26, 0.18);
+}

@@ -1,0 +1,8 @@
+<view class="radar {{active ? 'is-scanning' : ''}}">
+  <view class="radar-center">
+    <view class="radar-dot"></view>
+  </view>
+  <view class="radar-ring ring-1" />
+  <view class="radar-ring ring-2" />
+  <view class="radar-ring ring-3" />
+</view>

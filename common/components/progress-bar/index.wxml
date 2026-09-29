@@ -1,0 +1,9 @@
+<view class="pbar-wrap">
+  <view class="pbar-track">
+    <view class="pbar-fill" style="width: {{percent}}%; background: {{color}}" />
+  </view>
+  <view class="pbar-text" wx:if="{{statusText}}">
+    <text class="pbar-pct">{{percent}}%</text>
+    <text class="pbar-msg">{{statusText}}</text>
+  </view>
+</view>

@@ -1,0 +1,155 @@
+{
+  "description": "YQ BLE 工具平台",
+  "packOptions": {
+    "ignore": [
+      {
+        "value": "node_modules",
+        "type": "folder"
+      },
+      {
+        "value": "tmp",
+        "type": "folder"
+      },
+      {
+        "value": ".git",
+        "type": "folder"
+      },
+      {
+        "value": "debug",
+        "type": "folder"
+      },
+      {
+        "value": ".agents",
+        "type": "folder"
+      },
+      {
+        "value": "signal-poetics.png",
+        "type": "file"
+      },
+      {
+        "value": "spectral-precision.png",
+        "type": "file"
+      },
+      {
+        "value": "yq-signal-poetics.png",
+        "type": "file"
+      },
+      {
+        "value": "图片异常",
+        "type": "folder"
+      },
+      {
+        "value": "signal-poetics.md",
+        "type": "file"
+      },
+      {
+        "value": "ARCHITECTURE_SCALING_PLAN.md",
+        "type": "file"
+      },
+      {
+        "value": "FRAMEWORK_STATUS_AND_CARD_GUIDE.md",
+        "type": "file"
+      },
+      {
+        "value": "USER_EXPERIENCE_REVIEW.md",
+        "type": "file"
+      },
+      {
+        "value": "REVIEW_CLAUDE_CODE.md",
+        "type": "file"
+      },
+      {
+        "value": "DESIGN.md",
+        "type": "file"
+      },
+      {
+        "value": "README.md",
+        "type": "file"
+      },
+      {
+        "value": "README.en.md",
+        "type": "file"
+      },
+      {
+        "value": "OTA小程序异常归纳.md",
+        "type": "file"
+      },
+      {
+        "value": "PROGRESS.md",
+        "type": "file"
+      },
+      {
+        "value": "generate_canvas.py",
+        "type": "file"
+      },
+      {
+        "value": "package.json",
+        "type": "file"
+      },
+      {
+        "value": "package-lock.json",
+        "type": "file"
+      }
+    ],
+    "include": []
+  },
+  "setting": {
+    "bundle": false,
+    "userConfirmedBundleSwitch": false,
+    "urlCheck": true,
+    "scopeDataCheck": false,
+    "coverView": true,
+    "es6": false,
+    "postcss": false,
+    "compileHotReLoad": false,
+    "lazyloadPlaceholderEnable": false,
+    "preloadBackgroundData": false,
+    "minified": true,
+    "autoAudits": false,
+    "newFeature": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "useIsolateContext": true,
+    "nodeModules": false,
+    "enhance": true,
+    "useMultiFrameRuntime": true,
+    "useApiHook": true,
+    "useApiHostProcess": true,
+    "showShadowRootInWxmlPanel": true,
+    "packNpmManually": false,
+    "enableEngineng": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "showES6CompileOption": false,
+    "minifyWXML": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "condition": false,
+    "compileWorklet": false,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": [
+      "typescript",
+      "sass"
+    ],
+    "disableSWC": true,
+    "swc": false,
+    "sassSetting": {
+      "sassCommonUseFilePath": "global.sass",
+      "scssCommonUseFilePath": "global.scss"
+    }
+  },
+  "compileType": "miniprogram",
+  "libVersion": "3.6.6",
+  "appid": "wx7028ea7c8d550662",
+  "projectname": "yq-miniprogram-ble_tool",
+  "condition": {},
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  },
+  "simulatorPluginLibVersion": {}
+}

@@ -1,0 +1,50 @@
+<!-- TPMS 设备列表页 -->
+<view class="page">
+  <!-- 空状态 -->
+  <view class="empty" wx:if="{{isEmpty}}">
+    <view class="empty-icon-circle">
+      <view class="tire-icon"></view>
+    </view>
+    <text class="empty-text">暂无已绑定胎压传感器</text>
+    <text class="empty-desc">点击下方按钮扫描添加</text>
+  </view>
+
+  <!-- 设备列表 -->
+  <view class="device-list" wx:else>
+    <view wx:for="{{devices}}" wx:key="deviceId" class="device-item" bind:tap="onDeviceTap" data-deviceid="{{item.deviceId}}">
+      <view class="device-header">
+        <text class="device-name">{{item.name || '胎压传感器'}}</text>
+        <text class="device-status {{item.onlineStatus}}">{{item.onlineStatus === 'online' ? '● 在线' : '○ 离线'}}</text>
+      </view>
+      <view class="device-info">
+        <text class="device-mac">{{item.mac}}</text>
+      </view>
+      <view class="device-data" wx:if="{{item.onlineStatus === 'online'}}">
+        <view class="data-item">
+          <text class="data-label">压力</text>
+          <text class="data-value">{{item.pressureText}}</text>
+        </view>
+        <view class="data-item">
+          <text class="data-label">温度</text>
+          <text class="data-value">{{item.tempText}}</text>
+        </view>
+        <view class="data-item">
+          <text class="data-label">轮位</text>
+          <text class="data-value">{{item.wheelLabel}}{{item.vehicleLabel ? ' · ' + item.vehicleLabel : ''}}</text>
+        </view>
+        <view class="data-item">
+          <text class="data-label">电压</text>
+          <text class="data-value">{{item.voltageText}}</text>
+        </view>
+      </view>
+      <view class="device-delete" catch:tap="onDeleteDevice" data-deviceid="{{item.deviceId}}">✕</view>
+    </view>
+  </view>
+
+  <!-- 底部操作 -->
+  <view class="footer">
+    <my-button primary block bind:action="onScan">扫描添加设备</my-button>
+    <view style="height: 16rpx"></view>
+    <my-button block bind:action="onSettings">预警设置</my-button>
+  </view>
+</view>

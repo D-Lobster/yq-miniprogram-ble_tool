@@ -1,0 +1,267 @@
+const assert = require('assert')
+
+const types = require('../tmp/framework-test/custom-card-types.js')
+const codec = require('../tmp/framework-test/command-codec.js')
+const parser = require('../tmp/framework-test/frame-parser.js')
+const colors = require('../tmp/framework-test/color-utils.js')
+
+function checksumConfig(algorithm = 'sum8_twos_complement') {
+  return {
+    algorithm,
+    startOffset: 0,
+    excludeTail: 0,
+    placement: 'append',
+    insertOffset: 0,
+    byteOrder: 'little',
+  }
+}
+
+function field(name, kind, options = {}) {
+  return {
+    id: `field_${name}`,
+    name,
+    kind,
+    byteLength: 1,
+    scale: 1,
+    offset: 0,
+    ...options,
+  }
+}
+
+function heatSchema() {
+  return {
+    direction: 'rx',
+    mode: 'fixed-frame',
+    maxFrameLength: 64,
+    lengthAdjustment: 0,
+    checksum: checksumConfig(),
+    fields: [
+      field('header', 'header', { byteLength: 2, fixedBytes: [0x55, 0xAA] }),
+      field('power', 'value', { valueType: 'uint8', enumValues: [
+        { label: '关闭', value: 0 }, { label: '开启', value: 1 }, { label: '充电', value: 0x80 },
+      ] }),
+      field('reserved1', 'fixed', { fixedBytes: [0] }),
+      field('timerState', 'value', { valueType: 'uint8' }),
+      field('timerValue', 'value', { byteLength: 2, valueType: 'uint16_be' }),
+      field('heatLevel', 'value', { valueType: 'uint8' }),
+      field('temperature', 'value', { valueType: 'uint8' }),
+      field('targetTemperature', 'value', { valueType: 'uint8' }),
+      field('vibrationLevel', 'value', { valueType: 'uint8' }),
+      field('battery', 'value', { valueType: 'uint8', unit: '%' }),
+      field('reserved2', 'fixed', { fixedBytes: [0] }),
+      field('checksum', 'checksum'),
+    ],
+  }
+}
+
+function withComplement(bytes) {
+  const sum = bytes.reduce((result, byte) => (result + byte) & 0xFF, 0)
+  return Uint8Array.from([...bytes, (-sum) & 0xFF])
+}
+
+function withSum8(bytes) {
+  return Uint8Array.from([...bytes, bytes.reduce((sum, byte) => (sum + byte) & 0xFF, 0)])
+}
+
+function testCommandCodec() {
+  const protocol = types.createDefaultProtocol()
+  protocol.checksum = checksumConfig()
+  const cases = [
+    ['AA 55 00 03 00 00 00', 'AA 55 00 03 00 00 00 FE'],
+    ['AA 55 00 03 01 00 00', 'AA 55 00 03 01 00 00 FD'],
+    ['AA 55 03 03 02 58 00', 'AA 55 03 03 02 58 00 A1'],
+  ]
+  for (const [template, expected] of cases) {
+    const actual = codec.bufferToHex(codec.compileCommand({ encoding: 'hex', template }, undefined, protocol))
+    assert.strictEqual(actual, expected)
+  }
+  assert.strictEqual(codec.bufferToHex(codec.parseHexBuffer('55, AA 01')), '55 AA 01')
+  assert.throws(() => codec.parseHexBuffer('55 GG'), /HEX/)
+}
+
+function testColorConversion() {
+  const hueCases = [
+    [0, '#FF0000'], [60, '#FFFF00'], [120, '#00FF00'],
+    [180, '#00FFFF'], [240, '#0000FF'], [300, '#FF00FF'],
+  ]
+  for (const [hue, hex] of hueCases) {
+    assert.strictEqual(colors.hueToHex(hue), hex)
+    assert.strictEqual(colors.hexToHue(hex), hue)
+  }
+  assert.deepStrictEqual(colors.hexToRgb('#12A0FF'), { r: 0x12, g: 0xA0, b: 0xFF })
+  assert.strictEqual(colors.hexToHue('#FFFFFF'), 0)
+  assert.throws(() => colors.hexToRgb('red'), /颜色格式无效/)
+}
+
+function testFixedFrameParser() {
+  const schema = heatSchema()
+  const payload = [0x55, 0xAA, 0x80, 0, 1, 0x02, 0x58, 3, 41, 55, 2, 86, 0]
+  const frame = withComplement(payload)
+  const result = parser.parseFrame(frame.buffer, schema)
+  assert.strictEqual(result.fields.power.value, 0x80)
+  assert.strictEqual(result.fields.power.label, '充电')
+  assert.strictEqual(result.fields.timerValue.value, 600)
+  assert.strictEqual(result.fields.temperature.value, 41)
+  assert.strictEqual(result.fields.battery.unit, '%')
+
+  const wrongHeader = new Uint8Array(frame)
+  wrongHeader[0] = 0x54
+  const corrected = withComplement(Array.from(wrongHeader.slice(0, -1)))
+  wrongHeader[wrongHeader.length - 1] = corrected[corrected.length - 1]
+  assert.throws(() => parser.parseFrame(wrongHeader.buffer, schema), /header 不匹配/)
+
+  const wrongChecksum = new Uint8Array(frame)
+  wrongChecksum[wrongChecksum.length - 1] ^= 0x01
+  assert.throws(() => parser.parseFrame(wrongChecksum.buffer, schema), /接收校验失败/)
+  assert.throws(() => parser.parseFrame(frame.buffer.slice(0, -1), schema), /帧长度错误/)
+
+  const decoder = new parser.FrameStreamDecoder(schema)
+  let decoded = decoder.push(frame.slice(0, 5).buffer)
+  assert.strictEqual(decoded.frames.length, 0)
+  decoded = decoder.push(Uint8Array.from([...frame.slice(5), ...frame]).buffer)
+  assert.strictEqual(decoded.frames.length, 2)
+  assert.strictEqual(decoded.frames[0].parsed.fields.timerValue.value, 600)
+}
+
+function testSchemaValidation() {
+  const schema = heatSchema()
+  assert.deepStrictEqual(parser.validateFrameSchema(schema), [])
+  schema.fields[2].name = 'power'
+  assert(parser.validateFrameSchema(schema).some(error => error.includes('字段名重复')))
+
+  const misplacedChecksum = heatSchema()
+  const checksum = misplacedChecksum.fields.pop()
+  misplacedChecksum.fields.splice(1, 0, checksum)
+  assert(parser.validateFrameSchema(misplacedChecksum).some(error => error.includes('必须位于帧尾')))
+
+  const invalidBits = heatSchema()
+  invalidBits.fields[1].mask = 0x100
+  invalidBits.fields[1].bitShift = 8
+  const bitErrors = parser.validateFrameSchema(invalidBits)
+  assert(bitErrors.some(error => error.includes('位掩码超出字段位宽')))
+  assert(bitErrors.some(error => error.includes('位移超出字段位宽')))
+
+  const raw = types.createDefaultFrameSchema(checksumConfig('sum8'))
+  raw.mode = 'raw'
+  assert.deepStrictEqual(parser.validateFrameSchema(raw), [])
+
+  const legacyNotify = types.createDefaultFrameSchema(checksumConfig('sum8'))
+  assert.deepStrictEqual(parser.validateFrameSchema(legacyNotify), [])
+}
+
+function lengthSchema() {
+  return {
+    direction: 'rx',
+    mode: 'length-field-frame',
+    maxFrameLength: 32,
+    lengthFieldId: 'field_length',
+    lengthAdjustment: 0,
+    checksum: checksumConfig('sum8'),
+    fields: [
+      field('header', 'header', { byteLength: 2, fixedBytes: [0xAA, 0x55] }),
+      { ...field('length', 'length', { valueType: 'uint8' }), id: 'field_length' },
+      field('command', 'value', { valueType: 'uint8' }),
+      field('payload', 'array', { byteLength: 0, variableLength: true }),
+      field('checksum', 'checksum'),
+    ],
+  }
+}
+
+function testLengthFrameStream() {
+  const schema = lengthSchema()
+  const first = withSum8([0xAA, 0x55, 7, 1, 0x10, 0x11])
+  const second = withSum8([0xAA, 0x55, 6, 2, 0x20])
+  const parsed = parser.parseFrame(first.buffer, schema)
+  assert.deepStrictEqual(parsed.fields.payload.value, [0x10, 0x11])
+
+  const decoder = new parser.FrameStreamDecoder(schema)
+  let result = decoder.push(first.slice(0, 3).buffer)
+  assert.strictEqual(result.frames.length, 0)
+  result = decoder.push(Uint8Array.from([...first.slice(3), ...second]).buffer)
+  assert.strictEqual(result.frames.length, 2)
+  assert.strictEqual(result.frames[1].parsed.fields.command.value, 2)
+
+  const damaged = new Uint8Array(first)
+  damaged[damaged.length - 1] ^= 1
+  result = decoder.push(Uint8Array.from([0, 1, ...damaged, ...second]).buffer)
+  assert.strictEqual(result.frames.length, 1)
+  assert(result.errors.some(error => error.includes('丢弃帧头前')))
+  assert(result.errors.some(error => error.includes('校验失败')))
+
+  const badLength = Uint8Array.from([0xAA, 0x55, 0xFF, ...second])
+  result = decoder.push(badLength.buffer)
+  assert.strictEqual(result.frames.length, 1)
+  assert(result.errors.some(error => error.includes('帧长 255 无效')))
+
+  const inserted = lengthSchema()
+  inserted.checksum = { ...checksumConfig('sum8'), placement: 'insert', insertOffset: 4 }
+  inserted.fields.push(field('tail', 'tail', { fixedBytes: [0xEE] }))
+  const insertedPayload = [0xAA, 0x55, 8, 3, 0x30, 0x31, 0xEE]
+  const checksum = insertedPayload.reduce((sum, byte) => (sum + byte) & 0xFF, 0)
+  const insertedFrame = Uint8Array.from([...insertedPayload.slice(0, 6), checksum, 0xEE])
+  insertedFrame[2] = insertedFrame.length
+  const correctedChecksum = Array.from(insertedFrame)
+    .filter((_byte, index) => index !== 6)
+    .reduce((sum, byte) => (sum + byte) & 0xFF, 0)
+  insertedFrame[6] = correctedChecksum
+  assert.deepStrictEqual(parser.parseFrame(insertedFrame.buffer, inserted).fields.payload.value, [0x30, 0x31])
+}
+
+function testFieldBindingValidation() {
+  const card = types.createEmptyCard()
+  card.protocol.receiveFrame = heatSchema()
+  const display = types.createDefaultControl('display', 0)
+  display.fieldName = 'temperature'
+  card.controls = [display]
+  assert.strictEqual(types.validateCard(card).valid, true)
+  display.fieldName = 'missing'
+  assert(types.validateCard(card).errors.some(error => error.includes('绑定的接收字段')))
+}
+
+function testVersion2Migration() {
+  const storage = {}
+  global.wx = {
+    getStorageSync(key) { return storage[key] ?? '' },
+    setStorageSync(key, value) { storage[key] = value },
+  }
+  storage.ble_custom_cards_v1 = {
+    schemaVersion: 2,
+    cards: [{
+      schemaVersion: 2,
+      id: 'legacy_card',
+      status: 'draft',
+      name: 'Legacy',
+      icon: 'control',
+      color: '#0EA5A0',
+      description: '',
+      gatt: {},
+      protocol: {
+        checksum: checksumConfig('none'),
+        receiveChecksum: checksumConfig('none'),
+        lengthAdjustment: 0,
+      },
+      controls: [],
+      createdAt: 1,
+      updatedAt: 1,
+    }],
+  }
+  const store = require('../tmp/framework-test/custom-card-store.js').customCardStore
+  const cards = store.list()
+  assert.strictEqual(cards.length, 1)
+  assert.strictEqual(cards[0].schemaVersion, 3)
+  assert.strictEqual(cards[0].protocol.receiveFrame.mode, 'single-notify-frame')
+  assert.deepStrictEqual(cards[0].protocol.receiveFrame.fields, [])
+}
+
+function run() {
+  testCommandCodec()
+  testColorConversion()
+  testFixedFrameParser()
+  testSchemaValidation()
+  testLengthFrameStream()
+  testFieldBindingValidation()
+  testVersion2Migration()
+  console.log('Framework regression tests PASS')
+}
+
+run()

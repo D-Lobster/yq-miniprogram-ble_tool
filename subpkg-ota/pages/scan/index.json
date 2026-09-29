@@ -1,0 +1,10 @@
+{
+  "navigationBarTitleText": "OTA 升级",
+  "usingComponents": {
+    "my-button": "/common/components/my-button/index",
+    "my-modal": "/common/components/my-modal/index",
+    "device-card": "/common/components/device-card/index",
+    "scan-animation": "/common/components/scan-animation/index",
+    "my-form-item": "/common/components/my-form-item/index"
+  }
+}

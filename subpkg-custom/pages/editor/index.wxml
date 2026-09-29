@@ -1,0 +1,321 @@
+<view class="page" wx:if="{{card}}">
+  <view class="section">
+    <text class="section-title">基本信息</text>
+    <text class="label">卡片名称</text>
+    <input class="input" value="{{card.name}}" maxlength="24" data-field="name" bindinput="onBasicInput" />
+    <text class="label">说明</text>
+    <input class="input" value="{{card.description}}" maxlength="80" data-field="description" bindinput="onBasicInput" />
+    <view class="color-preview-row"><text class="label">卡片主题色</text><view class="color-dot" style="background: {{card.color}}"></view></view>
+    <view class="color-strip">
+      <slider min="0" max="359" step="1" value="{{cardColorHue}}" bindchanging="onCardColorHueChange" bindchange="onCardColorHueChange" activeColor="transparent" backgroundColor="transparent" block-color="{{card.color}}" block-size="24" />
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-head">
+      <text class="section-title">设备与通信</text>
+      <button class="small-button" bindtap="onBindDevice">{{card.device ? '重新扫描' : '扫描绑定'}}</button>
+    </view>
+    <text class="device-text">{{card.device ? card.device.name : '尚未绑定设备'}}</text>
+    <block wx:for="{{endpointKeys}}" wx:key="*this">
+      <text class="endpoint-title">{{item === 'write' ? '写入端点（必填）' : item === 'rx' ? 'Notify / Indicate 端点' : '主动读取端点'}}</text>
+      <input class="input mono" placeholder="Service UUID" value="{{card.gatt[item].serviceUuid}}" data-endpoint="{{item}}" data-field="serviceUuid" bindinput="onGattInput" />
+      <input class="input mono" placeholder="Characteristic UUID" value="{{card.gatt[item].characteristicUuid}}" data-endpoint="{{item}}" data-field="characteristicUuid" bindinput="onGattInput" />
+      <picker wx:if="{{item === 'write'}}" range="{{writeModes}}" value="{{card.gatt.write.expected === 'writeNoResponse' ? 1 : 0}}" data-endpoint="write" bindchange="onEndpointExpectedChange">
+        <view class="picker-field">写入方式：{{card.gatt.write.expected || 'write'}} ›</view>
+      </picker>
+      <picker wx:elif="{{item === 'rx'}}" range="{{rxModes}}" value="{{card.gatt.rx.expected === 'indicate' ? 1 : 0}}" data-endpoint="rx" bindchange="onEndpointExpectedChange">
+        <view class="picker-field">接收方式：{{card.gatt.rx.expected || 'notify'}} ›</view>
+      </picker>
+    </block>
+
+    <view class="protocol-head">
+      <text class="endpoint-title">发送协议</text>
+      <text class="advanced-link" bindtap="onToggleProtocolAdvanced">{{protocolAdvanced ? '收起高级配置' : '高级配置'}}</text>
+    </view>
+    <picker range="{{checksumLabels}}" bindchange="onChecksumChange">
+      <view class="picker-field">校验算法：{{checksumDisplay}} ›</view>
+    </picker>
+    <picker range="{{checksumLabels}}" data-direction="receive" bindchange="onChecksumChange">
+      <view class="picker-field">接收校验：{{receiveChecksumDisplay}} ›</view>
+    </picker>
+    <text class="help-text">发送顺序：替换变量 → 计算 {length} → 计算并写入校验字节。</text>
+    <view wx:if="{{protocolAdvanced}}" class="advanced-panel">
+      <view class="field-grid">
+        <input class="input" type="number" value="{{card.protocol.checksum.startOffset}}" placeholder="校验起始字节" data-field="startOffset" bindinput="onProtocolInput" />
+        <input class="input" type="number" value="{{card.protocol.checksum.excludeTail}}" placeholder="排除尾部字节" data-field="excludeTail" bindinput="onProtocolInput" />
+        <input class="input" type="number" value="{{card.protocol.lengthAdjustment}}" placeholder="长度修正值" data-scope="protocol" data-field="lengthAdjustment" bindinput="onProtocolInput" />
+        <input wx:if="{{card.protocol.checksum.placement === 'insert'}}" class="input" type="number" value="{{card.protocol.checksum.insertOffset}}" placeholder="校验插入位置" data-field="insertOffset" bindinput="onProtocolInput" />
+      </view>
+      <picker range="{{placementLabels}}" data-field="placement" data-values="append,insert" bindchange="onProtocolPicker">
+        <view class="picker-field">校验位置：{{card.protocol.checksum.placement === 'insert' ? '插入指定位置' : '追加到末尾'}} ›</view>
+      </picker>
+      <picker wx:if="{{card.protocol.checksum.algorithm === 'crc16_modbus' || card.protocol.checksum.algorithm === 'crc16_ccitt_false'}}" range="{{byteOrderLabels}}" data-field="byteOrder" data-values="little,big" bindchange="onProtocolPicker">
+        <view class="picker-field">CRC 字节序：{{card.protocol.checksum.byteOrder === 'big' ? '高字节在前' : '低字节在前'}} ›</view>
+      </picker>
+      <text class="help-text">模板可使用 {length}、{value:uint8}，颜色可使用 {r:uint8} {g:uint8} {b:uint8}。</text>
+      <text class="endpoint-title">接收校验高级配置</text>
+      <view class="field-grid">
+        <input class="input" type="number" value="{{card.protocol.receiveChecksum.startOffset}}" placeholder="校验起始字节" data-scope="receive" data-field="startOffset" bindinput="onProtocolInput" />
+        <input class="input" type="number" value="{{card.protocol.receiveChecksum.excludeTail}}" placeholder="排除尾部字节" data-scope="receive" data-field="excludeTail" bindinput="onProtocolInput" />
+        <input wx:if="{{card.protocol.receiveChecksum.placement === 'insert'}}" class="input" type="number" value="{{card.protocol.receiveChecksum.insertOffset}}" placeholder="校验插入位置" data-scope="receive" data-field="insertOffset" bindinput="onProtocolInput" />
+      </view>
+      <picker range="{{placementLabels}}" data-group="receive" data-field="placement" data-values="append,insert" bindchange="onProtocolPicker">
+        <view class="picker-field">接收校验位置：{{card.protocol.receiveChecksum.placement === 'insert' ? '插入指定位置' : '末尾'}} ›</view>
+      </picker>
+      <picker wx:if="{{card.protocol.receiveChecksum.algorithm === 'crc16_modbus' || card.protocol.receiveChecksum.algorithm === 'crc16_ccitt_false'}}" range="{{byteOrderLabels}}" data-group="receive" data-field="byteOrder" data-values="little,big" bindchange="onProtocolPicker">
+        <view class="picker-field">接收 CRC 字节序：{{card.protocol.receiveChecksum.byteOrder === 'big' ? '高字节在前' : '低字节在前'}} ›</view>
+      </picker>
+      <view class="frame-designer">
+        <text class="endpoint-title">接收帧设计器</text>
+        <picker range="{{frameModeLabels}}" bindchange="onFrameModeChange">
+          <view class="picker-field">组帧模式：{{card.protocol.receiveFrame.mode}} ›</view>
+        </picker>
+        <view class="field-grid">
+          <input class="input" type="number" value="{{card.protocol.receiveFrame.maxFrameLength}}" placeholder="最大帧长度" data-field="maxFrameLength" bindinput="onFrameSchemaInput" />
+          <input class="input" type="number" value="{{card.protocol.receiveFrame.lengthAdjustment}}" placeholder="长度修正值" data-field="lengthAdjustment" bindinput="onFrameSchemaInput" />
+        </view>
+        <text class="help-text">当前字段总长：{{frameLength}} 字节。字段按从上到下的顺序解析。</text>
+        <text wx:if="{{frameEditError}}" class="frame-error">{{frameEditError}}</text>
+
+        <view wx:if="{{card.protocol.receiveFrame.mode !== 'raw'}}" class="frame-add-row">
+          <button data-kind="header" bindtap="onAddFrameField">＋帧头</button>
+          <button data-kind="length" bindtap="onAddFrameField">＋长度</button>
+          <button data-kind="fixed" bindtap="onAddFrameField">＋固定值</button>
+          <button data-kind="value" bindtap="onAddFrameField">＋数值</button>
+          <button data-kind="array" bindtap="onAddFrameField">＋数组</button>
+          <button data-kind="array" data-variable="true" bindtap="onAddFrameField">＋变长数组</button>
+          <button data-kind="checksum" bindtap="onAddFrameField">＋校验</button>
+          <button data-kind="tail" bindtap="onAddFrameField">＋帧尾</button>
+        </view>
+
+        <view wx:for="{{card.protocol.receiveFrame.fields}}" wx:key="id" class="frame-field">
+          <view class="frame-field-head">
+            <text class="control-type">{{index + 1}} · {{item.kind}}</text>
+            <view class="frame-actions">
+              <text data-id="{{item.id}}" data-delta="-1" bindtap="onMoveFrameField">↑</text>
+              <text data-id="{{item.id}}" data-delta="1" bindtap="onMoveFrameField">↓</text>
+              <text data-id="{{item.id}}" bindtap="onDuplicateFrameField">复制</text>
+              <text class="remove" data-id="{{item.id}}" bindtap="onRemoveFrameField">删除</text>
+            </view>
+          </view>
+          <input class="input mono" value="{{item.name}}" placeholder="字段名，如 temperature" data-id="{{item.id}}" data-field="name" bindinput="onFrameFieldInput" />
+
+          <input wx:if="{{item.kind === 'header' || item.kind === 'fixed' || item.kind === 'tail'}}" class="input mono" value="{{frameFixedTexts[item.id]}}" placeholder="固定 HEX，如 55 AA" data-id="{{item.id}}" data-field="fixedBytes" bindinput="onFrameFieldInput" />
+
+          <block wx:if="{{item.kind === 'value' || item.kind === 'length'}}">
+            <picker range="{{numericTypes}}" data-id="{{item.id}}" bindchange="onFrameFieldTypeChange">
+              <view class="picker-field">数值类型：{{item.valueType}} ›</view>
+            </picker>
+            <view class="field-grid">
+              <input class="input" type="digit" value="{{fieldInputTexts[item.id].scale}}" placeholder="倍率" data-id="{{item.id}}" data-field="scale" bindinput="onFrameFieldInput" />
+              <input class="input" type="digit" value="{{fieldInputTexts[item.id].offset}}" placeholder="偏移量" data-id="{{item.id}}" data-field="offset" bindinput="onFrameFieldInput" />
+              <input class="input" type="number" value="{{item.mask}}" placeholder="位掩码（可选）" data-id="{{item.id}}" data-field="mask" bindinput="onFrameFieldInput" />
+              <input class="input" type="number" value="{{item.bitShift}}" placeholder="右移位数（可选）" data-id="{{item.id}}" data-field="bitShift" bindinput="onFrameFieldInput" />
+              <input class="input" value="{{item.unit}}" placeholder="单位（可选）" data-id="{{item.id}}" data-field="unit" bindinput="onFrameFieldInput" />
+            </view>
+            <input class="input" value="{{frameEnumTexts[item.id]}}" placeholder="枚举：0=关闭; 1=开启" data-id="{{item.id}}" data-field="enumValues" bindinput="onFrameFieldInput" />
+            <button wx:if="{{item.kind === 'length' && card.protocol.receiveFrame.mode === 'length-field-frame'}}" class="length-select {{card.protocol.receiveFrame.lengthFieldId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="onSelectLengthField">{{card.protocol.receiveFrame.lengthFieldId === item.id ? '已选为帧长度字段' : '设为帧长度字段'}}</button>
+          </block>
+
+          <input wx:if="{{item.kind === 'array' && !item.variableLength}}" class="input" type="number" value="{{item.byteLength}}" placeholder="数组字节数" data-id="{{item.id}}" data-field="byteLength" bindinput="onFrameFieldInput" />
+          <text wx:if="{{item.kind === 'array' && item.variableLength}}" class="help-text">长度由整帧长度扣除其他固定字段后自动计算。</text>
+          <text wx:if="{{item.kind === 'checksum'}}" class="help-text">长度和位置由接收校验配置自动决定。</text>
+        </view>
+
+        <view wx:if="{{card.protocol.receiveFrame.mode !== 'raw'}}" class="frame-preview">
+          <textarea class="input mono frame-preview-input" value="{{framePreviewInput}}" placeholder="输入完整接收帧 HEX，例如 55 AA 01 00" bindinput="onFramePreviewInput" />
+          <button class="preview-button" bindtap="onPreviewFrame">离线解析</button>
+          <text class="preview frame-preview-result">{{framePreviewText}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <text class="section-title">控制面板</text>
+    <view class="add-row">
+      <button data-type="button" bindtap="onAddControl">＋按钮</button>
+      <button data-type="toggle" bindtap="onAddControl">＋开关</button>
+      <button data-type="slider" bindtap="onAddControl">＋滑条</button>
+      <button data-type="choice" bindtap="onAddControl">＋模式</button>
+      <button data-type="color" bindtap="onAddControl">＋颜色</button>
+      <button data-type="text" bindtap="onAddControl">＋文本</button>
+      <button data-type="display" bindtap="onAddControl">＋显示</button>
+      <button data-type="group" bindtap="onAddControl">＋分组</button>
+    </view>
+
+    <view wx:for="{{card.controls}}" wx:key="id" class="control-editor">
+      <view class="section-head">
+        <text class="control-type">{{controlTypeLabels[item.type]}}</text>
+        <text class="remove" data-id="{{item.id}}" bindtap="onRemoveControl">删除</text>
+      </view>
+      <input class="input" value="{{item.label}}" data-id="{{item.id}}" data-field="label" bindinput="onControlInput" />
+      <block wx:if="{{item.type === 'button' || item.type === 'text'}}">
+        <input class="input mono" value="{{item.command.template}}" placeholder="命令模板" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
+        <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览命令</button>
+      </block>
+      <block wx:elif="{{item.type === 'toggle'}}">
+        <input class="input mono" value="{{item.onCommand.template}}" placeholder="开启命令" data-id="{{item.id}}" data-command="onCommand" bindinput="onCommandInput" />
+        <input class="input mono" value="{{item.offCommand.template}}" placeholder="关闭命令" data-id="{{item.id}}" data-command="offCommand" bindinput="onCommandInput" />
+      </block>
+      <block wx:elif="{{item.type === 'slider'}}">
+        <view class="config-guide">
+          <text class="config-guide-title">滑条数值怎么对应设备？</text>
+          <text>显示范围是用户看到的数值；协议范围是实际写给设备的数值，两者会自动换算。</text>
+        </view>
+        <view class="field-grid">
+          <view class="config-field"><text class="config-label">显示最小值</text><input class="input" type="digit" value="{{item.min}}" data-id="{{item.id}}" data-field="min" bindinput="onControlInput" /></view>
+          <view class="config-field"><text class="config-label">显示最大值</text><input class="input" type="digit" value="{{item.max}}" data-id="{{item.id}}" data-field="max" bindinput="onControlInput" /></view>
+          <view class="config-field"><text class="config-label">协议最小值</text><input class="input" type="digit" value="{{item.protocolMin}}" data-id="{{item.id}}" data-field="protocolMin" bindinput="onControlInput" /></view>
+          <view class="config-field"><text class="config-label">协议最大值</text><input class="input" type="digit" value="{{item.protocolMax}}" data-id="{{item.id}}" data-field="protocolMax" bindinput="onControlInput" /></view>
+          <view class="config-field"><text class="config-label">每次变化步长</text><input class="input" type="digit" value="{{item.step}}" data-id="{{item.id}}" data-field="step" bindinput="onControlInput" /></view>
+          <view class="config-field"><text class="config-label">显示单位</text><input class="input" value="{{item.unit}}" placeholder="例如 %、℃" data-id="{{item.id}}" data-field="unit" bindinput="onControlInput" /></view>
+        </view>
+        <picker range="{{numericTypes}}" data-id="{{item.id}}" data-field="command.valueType" data-values="uint8,int8,uint16_le,uint16_be,int16_le,int16_be" bindchange="onControlPicker">
+          <view class="picker-field">数值类型：{{item.command.valueType || 'uint8'}} ›</view>
+        </picker>
+        <picker range="{{sendModeLabels}}" data-id="{{item.id}}" data-field="sendMode" data-values="release,realtime" bindchange="onControlPicker">
+          <view class="picker-field">发送方式：{{item.sendMode === 'realtime' ? '实时发送' : '松手发送'}} ›</view>
+        </picker>
+        <text class="config-label">发送命令模板</text>
+        <input class="input mono" value="{{item.command.template}}" placeholder="例如 AA 02 {value:uint8} 55" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
+        <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览最小值命令</button>
+      </block>
+      <block wx:elif="{{item.type === 'choice'}}">
+        <view wx:for="{{item.options}}" wx:key="value" wx:for-item="option" wx:for-index="optionIndex" class="option-row">
+          <input class="input" value="{{option.label}}" placeholder="选项名称" data-id="{{item.id}}" data-option-index="{{optionIndex}}" data-field="label" bindinput="onChoiceOptionInput" />
+          <input class="input mono option-value" type="number" value="{{option.value}}" placeholder="协议值" data-id="{{item.id}}" data-option-index="{{optionIndex}}" data-field="value" bindinput="onChoiceOptionInput" />
+          <text class="remove option-remove" data-id="{{item.id}}" data-option-index="{{optionIndex}}" bindtap="onRemoveChoiceOption">删除</text>
+        </view>
+        <button class="preview-button" data-id="{{item.id}}" bindtap="onAddChoiceOption">＋增加选项</button>
+        <input class="input mono" value="{{item.command.template}}" placeholder="例如 A5 {length} 07 {value:uint8}" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
+        <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览首个选项</button>
+      </block>
+      <block wx:elif="{{item.type === 'color'}}">
+        <view class="color-preview-row"><text class="label">默认颜色</text><view class="color-dot" style="background: {{item.initialValue}}"></view></view>
+        <view class="color-strip">
+          <slider min="0" max="359" step="1" value="{{colorHues[item.id]}}" data-id="{{item.id}}" bindchanging="onColorHueChange" bindchange="onColorHueChange" activeColor="transparent" backgroundColor="transparent" block-color="{{item.initialValue}}" block-size="24" />
+        </view>
+        <view class="color-presets">
+          <text>常用颜色</text>
+          <view class="color-preset-option {{item.initialValue === '#FFFFFF' ? 'selected' : ''}}" data-id="{{item.id}}" data-color="#FFFFFF" bindtap="onColorPreset"><view class="color-preset preset-white"></view><text>白色</text></view>
+          <view class="color-preset-option {{item.initialValue === '#000000' ? 'selected' : ''}}" data-id="{{item.id}}" data-color="#000000" bindtap="onColorPreset"><view class="color-preset preset-off"></view><text>关闭</text></view>
+        </view>
+        <input class="input mono" value="{{item.command.template}}" placeholder="例如 A5 {length} 08 {r:uint8} {g:uint8} {b:uint8}" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
+        <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览当前颜色命令</button>
+      </block>
+      <block wx:elif="{{item.type === 'display'}}">
+        <view class="config-guide">
+          <text class="config-guide-title">数据显示怎么配置？</text>
+          <text>推荐先在上方“接收帧设计器”定义字段，再在这里直接选择字段。没有协议字段时，才使用字节位置兼容模式。</text>
+        </view>
+        <picker range="{{receiveFieldNames}}" data-id="{{item.id}}" data-scope="display" bindchange="onControlFieldChange">
+          <view class="picker-field">数据来源：{{item.fieldName || '按字节偏移（兼容）'}} ›</view>
+        </picker>
+        <text wx:if="{{receiveFieldNames.length === 1}}" class="help-text">当前还没有可选字段，请使用下方字节位置，或先配置接收帧字段。</text>
+
+        <view wx:if="{{item.fieldName}}" class="display-simple-config">
+          <text class="help-text">已使用字段 {{item.fieldName}} 的类型、倍率和偏移量，这里只需填写显示单位。</text>
+          <view class="config-field">
+            <text class="config-label">显示单位（可选）</text>
+            <input class="input" value="{{item.unit}}" placeholder="例如 ℃、%、rpm" data-id="{{item.id}}" data-field="unit" bindinput="onControlInput" />
+          </view>
+        </view>
+
+        <view wx:if="{{!item.fieldName}}" class="display-legacy-config">
+          <view class="field-grid">
+            <view class="config-field">
+              <text class="config-label">数据字节位置</text>
+              <input class="input" type="number" value="{{item.byteOffset}}" placeholder="0 代表第 1 个字节" data-id="{{item.id}}" data-field="byteOffset" bindinput="onControlInput" />
+            </view>
+            <view class="config-field">
+              <text class="config-label">显示单位（可选）</text>
+              <input class="input" value="{{item.unit}}" placeholder="例如 ℃、%、rpm" data-id="{{item.id}}" data-field="unit" bindinput="onControlInput" />
+            </view>
+          </view>
+          <picker range="{{numericTypes}}" data-id="{{item.id}}" data-field="valueType" data-values="uint8,int8,uint16_le,uint16_be,int16_le,int16_be" bindchange="onControlPicker">
+            <view class="picker-field">数据类型：{{item.valueType}} ›</view>
+          </picker>
+          <text class="help-text">示例：收到 01 64，位置 0 读取 01，位置 1 读取 64。</text>
+          <text class="advanced-link display-advanced-link" data-id="{{item.id}}" bindtap="onToggleDisplayAdvanced">{{displayAdvanced[item.id] ? '收起转换与筛选' : '转换与筛选（高级）'}}</text>
+          <view wx:if="{{displayAdvanced[item.id]}}" class="display-advanced-panel">
+            <view class="field-grid">
+              <view class="config-field">
+                <text class="config-label">倍率</text>
+                <input class="input" type="digit" value="{{controlInputTexts[item.id + '|scale']}}" placeholder="默认 1" data-id="{{item.id}}" data-field="scale" bindinput="onControlInput" />
+              </view>
+              <view class="config-field">
+                <text class="config-label">加减偏移量</text>
+                <input class="input" type="digit" value="{{controlInputTexts[item.id + '|offset']}}" placeholder="默认 0" data-id="{{item.id}}" data-field="offset" bindinput="onControlInput" />
+              </view>
+              <view class="config-field">
+                <text class="config-label">命令字节位置</text>
+                <input class="input" type="number" value="{{item.commandOffset}}" placeholder="-1 表示不筛选" data-id="{{item.id}}" data-field="commandOffset" bindinput="onControlInput" />
+              </view>
+              <view class="config-field">
+                <text class="config-label">期望命令值</text>
+                <input class="input" type="number" value="{{item.commandValue}}" placeholder="0~255" data-id="{{item.id}}" data-field="commandValue" bindinput="onControlInput" />
+              </view>
+            </view>
+            <text class="help-text">显示结果 = 原始数值 × 倍率 + 偏移量。命令位置为 -1 时不筛选数据。</text>
+          </view>
+        </view>
+
+        <view class="display-preview-panel">
+          <text class="config-label">用一条接收数据试算</text>
+          <input class="input mono" value="{{displayPreviewInputs[item.id]}}" placeholder="输入完整 HEX，例如 55 AA 01 64" data-id="{{item.id}}" bindinput="onDisplayPreviewInput" />
+          <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewDisplay">试算显示结果</button>
+          <text wx:if="{{displayPreviewResults[item.id]}}" class="display-preview-result">{{displayPreviewResults[item.id]}}</text>
+        </view>
+      </block>
+      <view wx:if="{{item.type === 'toggle' || item.type === 'slider' || item.type === 'choice'}}" class="feedback-panel">
+        <view class="feedback-head">
+          <text class="label">设备反馈同步</text>
+          <switch checked="{{item.feedback ? true : false}}" data-id="{{item.id}}" bindchange="onFeedbackToggle" />
+        </view>
+        <view wx:if="{{item.feedback}}">
+          <picker range="{{receiveFieldNames}}" data-id="{{item.id}}" data-scope="feedback" bindchange="onControlFieldChange">
+            <view class="picker-field">反馈来源：{{item.feedback.fieldName || '按字节偏移（兼容）'}} ›</view>
+          </picker>
+          <text wx:if="{{item.feedback.fieldName}}" class="help-text">设备上报后直接使用字段 {{item.feedback.fieldName}} 更新当前控件。</text>
+          <view wx:if="{{!item.feedback.fieldName}}">
+            <view class="config-guide feedback-guide">
+              <text class="config-guide-title">兼容模式提示</text>
+              <text>数据位置从 0 开始。两个滑条代表不同数据时，请不要填写相同的数据位置。</text>
+            </view>
+            <view class="field-grid">
+              <view class="config-field">
+                <text class="config-label">反馈数据位置</text>
+                <input class="input" type="number" value="{{item.feedback.byteOffset}}" placeholder="0 代表第 1 个字节" data-id="{{item.id}}" data-field="feedback.byteOffset" bindinput="onControlInput" />
+              </view>
+              <view class="config-field">
+                <text class="config-label">倍率</text>
+                <input class="input" type="digit" value="{{controlInputTexts[item.id + '|feedback.scale']}}" placeholder="默认 1" data-id="{{item.id}}" data-field="feedback.scale" bindinput="onControlInput" />
+              </view>
+              <view class="config-field">
+                <text class="config-label">加减偏移量</text>
+                <input class="input" type="digit" value="{{controlInputTexts[item.id + '|feedback.offset']}}" placeholder="默认 0" data-id="{{item.id}}" data-field="feedback.offset" bindinput="onControlInput" />
+              </view>
+              <view class="config-field">
+                <text class="config-label">命令字节位置</text>
+                <input class="input" type="number" value="{{item.feedback.commandOffset}}" placeholder="-1 表示不筛选" data-id="{{item.id}}" data-field="feedback.commandOffset" bindinput="onControlInput" />
+              </view>
+              <view class="config-field">
+                <text class="config-label">期望命令值</text>
+                <input class="input" type="number" value="{{item.feedback.commandValue}}" placeholder="0~255" data-id="{{item.id}}" data-field="feedback.commandValue" bindinput="onControlInput" />
+              </view>
+            </view>
+            <picker range="{{numericTypes}}" data-id="{{item.id}}" data-field="feedback.valueType" data-values="uint8,int8,uint16_le,uint16_be,int16_le,int16_be" bindchange="onControlPicker">
+              <view class="picker-field">反馈数据类型：{{item.feedback.valueType}} ›</view>
+            </picker>
+          </view>
+          <text class="help-text">仅同步页面状态，不会再次发送命令。</text>
+        </view>
+      </view>
+    </view>
+    <text class="preview">{{previewText}}</text>
+  </view>
+
+  <button class="save-button" bindtap="onSaveTap">保存卡片</button>
+</view>

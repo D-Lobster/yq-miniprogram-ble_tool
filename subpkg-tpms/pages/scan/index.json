@@ -1,0 +1,7 @@
+{
+  "navigationBarTitleText": "添加设备",
+  "usingComponents": {
+    "my-button": "/common/components/my-button/index",
+    "scan-animation": "/common/components/scan-animation/index"
+  }
+}

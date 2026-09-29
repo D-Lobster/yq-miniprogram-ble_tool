@@ -1,0 +1,62 @@
+<!-- TPMS 预警设置页 -->
+<view class="page">
+  <!-- 胎压阈值 -->
+  <view class="section">
+    <text class="section-title">胎压阈值 (bar)</text>
+
+    <my-form-item label="低压警告">
+      <input class="input-field input-field--right" type="digit" value="{{pressureLow}}" placeholder-class="input-placeholder" bindinput="onPressureLowChange" />
+    </my-form-item>
+
+    <my-form-item label="高压警告">
+      <input class="input-field input-field--right" type="digit" value="{{pressureHigh}}" placeholder-class="input-placeholder" bindinput="onPressureHighChange" />
+    </my-form-item>
+
+    <my-form-item label="偏低提醒">
+      <input class="input-field input-field--right" type="digit" value="{{pressureLowNormal}}" placeholder-class="input-placeholder" bindinput="onPressureLowNormalChange" />
+    </my-form-item>
+
+    <my-form-item label="偏高提醒">
+      <input class="input-field input-field--right" type="digit" value="{{pressureHighNormal}}" placeholder-class="input-placeholder" bindinput="onPressureHighNormalChange" />
+    </my-form-item>
+  </view>
+
+  <!-- 温度阈值 -->
+  <view class="section">
+    <text class="section-title">温度阈值 (°C)</text>
+
+    <my-form-item label="异常低温">
+      <input class="input-field input-field--right" type="number" value="{{tempLow}}" placeholder-class="input-placeholder" bindinput="onTempLowChange" />
+    </my-form-item>
+
+    <my-form-item label="异常高温">
+      <input class="input-field input-field--right" type="number" value="{{tempHigh}}" placeholder-class="input-placeholder" bindinput="onTempHighChange" />
+    </my-form-item>
+
+    <my-form-item label="温度偏高">
+      <input class="input-field input-field--right" type="number" value="{{tempWarm}}" placeholder-class="input-placeholder" bindinput="onTempWarmChange" />
+    </my-form-item>
+  </view>
+
+  <!-- 其他设置 -->
+  <view class="section">
+    <text class="section-title">其他</text>
+
+    <my-form-item label="历史记录条数">
+      <view class="picker-row">
+        <view wx:for="{{historyCountOptions}}" wx:key="*this" class="picker-item {{historyMaxCount === item ? 'active' : ''}}" bind:tap="onHistoryCountTap" data-value="{{item}}">
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </my-form-item>
+
+    <my-checkbox value="{{alarmEnabled}}" label="启用异常告警" bind:input="onAlarmToggle" />
+  </view>
+
+  <!-- 操作 -->
+  <view class="actions">
+    <my-button block bind:action="onSave">保存设置</my-button>
+    <view style="height: 16rpx"></view>
+    <my-button danger block bind:action="onReset">恢复默认</my-button>
+  </view>
+</view>
