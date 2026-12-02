@@ -13,7 +13,23 @@
  */
 
 import { BleConnector, BLEService, BleWriteType } from '../../../common/ble/ble-connector'
-import { TPMSParser, TPMSResult, StatusCheck, vehicleTypeLabel } from '../../tpms-parser'
+import {
+  TPMSParser,
+  TPMSResult,
+  StatusCheck,
+  vehicleTypeLabel,
+  gaugeDisplayBar,
+  tpmsNameSuffixFromMac,
+} from '../../tpms-parser'
+import {
+  findBoundByMac,
+  getBoundDevices,
+  isPlaceholderDeviceId,
+  normalizeMac,
+  upsertBoundDevice,
+} from '../../tpms-bind'
+import { ScanSession, ScanSessionState } from '../../../common/framework/scan-session'
+import { ScanDevice } from '../../../common/ble/ble-scanner'
 import {
   buildTpmsCmd,
   parseTpmsCmdResponse,
@@ -137,6 +153,10 @@ Page({
   /** 自动重连延迟 */
   reconnectTimer: 0,
   reconnectAttempts: 0,
+  /** 按 MAC 定位设备时用的扫描会话（二维码绑定后首次连接） */
+  resolveSession: null as ScanSession | null,
+  resolvingDeviceId: false,
+  finishResolve: null as (() => void) | null,
   /** 页面销毁标记，防止异步回调 setData */
   destroyed: false,
   alarmAutoHideTimer: 0,
@@ -144,27 +164,27 @@ Page({
   alarmCooldown: 60000,
 
   onLoad(options: Record<string, string>) {
-    const deviceId = options.deviceId
-    if (!deviceId) {
-      wx.showToast({ title: '缺少设备信息，请重新进入', icon: 'none' })
+    const deviceId = options.deviceId || ''
+    const macParam = options.mac || ''
+    const record = getBoundDevices().find(d => d.deviceId === deviceId) || findBoundByMac(macParam)
+
+    if (!record) {
+      wx.showToast({ title: '设备信息不存在，请重新绑定', icon: 'none' })
       // 分享深链冷启动时页面栈只有一页，safeNavigateBack 内部会兜底回首页
       setTimeout(() => safeNavigateBack(), 1000)
       return
     }
 
-    // 加载设备信息
-    const devices = getStorage<any[]>('tpms_devices', [])
-    const device = devices.find((d: any) => d.deviceId === deviceId)
-
     this.setData({
-      deviceId,
-      deviceName: device?.name || '胎压传感器',
-      mac: device?.mac || '',
+      // 二维码绑定（iOS）时这里是 mac: 占位值，真正连接前会按 MAC 换成系统 deviceId
+      deviceId: record.deviceId,
+      deviceName: record.name || '胎压传感器',
+      mac: record.mac || macParam,
       // 车型只在广播 ServiceData 中携带，AA12 帧不含；从绑定记录读取
-      vehicleLabel: device?.vehicleType ? vehicleTypeLabel(device.vehicleType) : '',
+      vehicleLabel: record.vehicleType ? vehicleTypeLabel(record.vehicleType) : '',
     })
 
-    // 从扫描页绑定进入时自动连接
+    // 从扫描页绑定/列表页进入时自动连接
     if (options.autoConnect === '1') {
       this.connectDevice()
     }
@@ -173,6 +193,7 @@ Page({
   onUnload() {
     this.destroyed = true
     this.clearTimers()
+    this.abortResolve()
     this.releaseConnector()
     // 清理全局实时数据，防止切换工具后残留状态
     const globalData = getApp().globalData as any
@@ -231,6 +252,13 @@ Page({
   async connectDevice() {
     if (this.destroyed) return
     if (this.connector?.isConnected()) return
+
+    // 二维码绑定（iOS）还没有系统分配的 deviceId：先按 MAC/广播名扫一次找到它。
+    // 用户不需要再进扫描页，点连接后小程序自己扫。
+    if (this.needsDeviceIdResolve()) {
+      const ok = await this.resolveDeviceId()
+      if (!ok || this.destroyed) return
+    }
 
     this.setData({ connState: 'connecting', connStateText: CONN_STATE_TEXT.connecting })
 
@@ -322,6 +350,99 @@ Page({
     return services.find(s => shortUuid(s.uuid) === 'ffa0') || null
   },
 
+  /** deviceId 是否还需要按 MAC 解析（二维码绑定且尚未扫描过） */
+  needsDeviceIdResolve(): boolean {
+    return !this.data.deviceId || isPlaceholderDeviceId(this.data.deviceId)
+  },
+
+  /**
+   * 按 MAC 找到设备，拿到微信分配的 deviceId 并回写绑定记录
+   *
+   * 场景：二维码绑定后记录里只有 MAC（标签内容就是 MAC + 轮位 + 车型）。
+   * iOS 不能用 MAC 建连接，必须先扫到设备拿 UUID；Android 直接就是 MAC，无需此步。
+   * 匹配依据：广播 0x16/0x180A 段里的 MAC，取不到时用广播名后缀
+   * （固件名 = FY-BLETY + (mac[2..5] % 1000000)）。
+   * @returns 是否已拿到可用的 deviceId
+   */
+  resolveDeviceId(): Promise<boolean> {
+    return new Promise((resolve) => {
+      const mac = normalizeMac(this.data.mac)
+      if (!mac) {
+        wx.showToast({ title: '该设备缺少 MAC，请重新扫码绑定', icon: 'none' })
+        resolve(false)
+        return
+      }
+
+      this.resolvingDeviceId = true
+      this.setData({ connState: 'connecting', connStateText: '◎ 正在搜索设备...' })
+
+      const session = new ScanSession()
+      this.resolveSession = session
+      const suffix = tpmsNameSuffixFromMac(this.data.mac)
+      let foundId = ''
+      let settled = false
+
+      const finish = (ok: boolean) => {
+        if (settled) return
+        settled = true
+        session.destroy()
+        this.resolveSession = null
+        this.resolvingDeviceId = false
+        if (!ok && !this.destroyed) {
+          this.setData({ connState: 'disconnected', connStateText: CONN_STATE_TEXT.disconnected })
+          wx.showToast({ title: '未找到该设备，请靠近后重试', icon: 'none' })
+        }
+        resolve(ok)
+      }
+      this.finishResolve = () => finish(false)
+
+      const match = (device: ScanDevice) => {
+        if (foundId) return
+        const info = this.parser.parseServiceData(
+          (device as ScanDevice & { serviceData?: Record<string, ArrayBuffer> }).serviceData,
+          device.advertisData,
+        )
+        if (info && normalizeMac(info.mac) === mac) {
+          foundId = device.deviceId
+          return
+        }
+        const name = device.localName || device.name || ''
+        const matched = /^(?:YQ|FY)-BLETY(\d{6})$/i.exec(name)
+        if (suffix && matched && matched[1] === suffix) {
+          foundId = device.deviceId
+        }
+      }
+
+      session.onDeviceFound = () => {
+        for (const d of session.getDevices()) match(d)
+        if (!foundId) return
+        // 找到即停扫，把真实 deviceId 回写记录（占位值换掉，后续连接不再扫描）
+        const { device } = upsertBoundDevice({ deviceId: foundId, mac: this.data.mac })
+        this.setData({ deviceId: device.deviceId, deviceName: device.name || this.data.deviceName })
+        session.stop().catch(() => { /* 停止失败不影响已找到的结果 */ })
+        finish(true)
+      }
+      session.onStateChange = (state: ScanSessionState) => {
+        if (state === ScanSessionState.STOPPED) finish(false)
+      }
+
+      // 常态广播 4s（上电 60s 内 300ms），留 15s 窗口收包
+      session.start({ timeout: 15, throttleMs: 300 }).catch((e: any) => {
+        console.warn('[TPMS] 按 MAC 查找设备失败', e)
+        finish(false)
+      })
+    })
+  },
+
+  /** 中止按 MAC 定位（页面销毁时调用，避免残留扫描） */
+  abortResolve() {
+    this.finishResolve?.()
+    this.finishResolve = null
+    this.resolveSession?.destroy()
+    this.resolveSession = null
+    this.resolvingDeviceId = false
+  },
+
   /** 断开连接 */
   async disconnectDevice() {
     this.clearTimers()
@@ -369,6 +490,9 @@ Page({
       return
     }
 
+    // 量程系数跟随设置页选择（LWP5700M=700 / LWP51400M=1400）
+    this.parser.pressureFullScaleKpa = getStorage('tpms_pressurePx', 700)
+
     const tpms = this.parser.parse(data)
     if (!tpms.isValid) {
       console.warn('[TPMS] 丢弃无效帧:', tpms.errorMsg)
@@ -387,6 +511,11 @@ Page({
 
     const status = this.parser.checkStatus(tpms, thresholds)
 
+    // 表压显示不允许负数：-0.005~-0.03 bar 属绝压减固定大气压后的换算近似，
+    // 不是真实负压；psi 表压同源，一并归零
+    const displayBar = gaugeDisplayBar(tpms.pressureBar)
+    const displayPsi = displayBar > 0 ? tpms.pressurePsi : 0
+
     // 更新历史
     const historyMax = getStorage('tpms_historyMax', 20)
     const history: HistoryItem[] = [...this.data.historyData]
@@ -394,15 +523,15 @@ Page({
     history.push({
       time: now,
       timeStr: formatTime(now),
-      pressure: tpms.pressureBar.toFixed(2),
+      pressure: displayBar.toFixed(2),
       temp: tpms.temperatureC.toFixed(1),
     })
     if (history.length > historyMax) history.shift()
 
     this.setData({
-      pressure: tpms.pressureBar.toFixed(2),
+      pressure: displayBar.toFixed(2),
       pressureKpa: tpms.pressureKpa.toFixed(1),
-      pressurePsi: tpms.pressurePsi.toFixed(1),
+      pressurePsi: displayPsi.toFixed(1),
       temperature: tpms.temperatureC.toFixed(1),
       voltage: (tpms.voltageMv / 1000).toFixed(2),
       wheelLabel: tpms.wheelLabel,

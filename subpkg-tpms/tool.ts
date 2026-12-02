@@ -14,7 +14,7 @@ const manifest: ToolManifest = {
   color: '#1677FF',
   category: 'sensor',
   bleMode: 'gatt',
-  entryPage: 'pages/list/index',
+  entryPage: 'pages/mode/index',
   status: 'stable',
   version: '2.0.0',
   scanFilter: {

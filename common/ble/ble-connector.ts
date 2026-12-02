@@ -7,6 +7,17 @@
 import { BleCore } from './ble-core'
 import { parseBleError, createBleError } from './ble-errors'
 import { isAndroidPlatform as checkIsAndroid } from '../utils/platform'
+import { normalizeUuid } from '../framework/custom-card-types'
+
+/** 归一化 UUID，失败返回 null。
+ *  不向外抛异常：个别服务 UUID 格式异常时不应让整个服务查找崩掉。 */
+function safeNormalizeUuid(value: string | undefined | null): string | null {
+  try {
+    return normalizeUuid(value || '')
+  } catch {
+    return null
+  }
+}
 
 export interface BLEService {
   uuid: string
@@ -370,12 +381,18 @@ class BleConnector {
     return result
   }
 
-  /** 查找特定 UUID 的服务 */
+  /** 查找特定 UUID 的服务
+   *  @note 微信返回的服务 UUID 格式与平台/机型有关：可能是 4 位短格式（FEC0），
+   *        也可能是 128 位长格式（0000FEC0-0000-1000-8000-00805F9B34FB）。
+   *        本项目内 OTA 卡片一直用长格式，而戒指卡片用短格式，两边比较方式又不同，
+   *        导致 "0000FEC0-..." === "FEC0" 恒为 false、始终找不到服务。
+   *        这里统一归一化成 128 位后再比较，两种格式都能命中。 */
   async findService(targetUuid: string): Promise<BLEService | null> {
     const services = await this.discoverAllServices()
-    const svc = services.find(s =>
-      s.uuid.toUpperCase() === targetUuid.toUpperCase()
-    )
+    const target = safeNormalizeUuid(targetUuid)
+    if (!target) return null
+
+    const svc = services.find(s => safeNormalizeUuid(s.uuid) === target)
     return svc || null
   }
 

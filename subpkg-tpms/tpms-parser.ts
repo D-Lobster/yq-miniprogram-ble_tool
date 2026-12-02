@@ -23,10 +23,17 @@
  *    - voltage: 电池电压，单位 0.1mV（0x7416 = 2971.8mV）
  *    - sum: 偏移 1~10 累加和取低 8 位
  *
- * 3. 物理量换算（传感器 LWP5XXXM，量程 Px=1400kPa）：
- *    - 绝压 kPa = pressure_raw(有符号) / 2^21 × 1400；表压 = 绝压 - 101.325
+ * 3. 物理量换算（传感器 LWP5XXXM，量程系数 Px 按实际型号）：
+ *    - 绝压 kPa = pressure_raw(有符号) / 2^21 × Px；表压 = 绝压 - 101.325
+ *    - Px：LWP5700M = 700 / LWP51400M = 1400（pressureFullScaleKpa，
+ *      默认 700，可在设置页切换，存储键 tpms_pressurePx；
+ *      选错量程时压力读数成倍偏差）
  *    - 温度 ℃ = (InterT - EOFF) / 2^shiftN + 25（EOFF/shiftN 由 calib 字节换算）
  *    - 电压 mV = raw / 10
+ *
+ * 4. 传感器标签二维码内容与 ServiceData 同构：MAC(6B) + 轮号(1B) + 车型(1B)，
+ *    如 "E0 00 00 00 00 D6 01 01" → MAC E0:00:00:00:00:D6 / 前轮 / 二轮车，
+ *    扫码即可直接拿到 MAC 完成绑定（parseTpmsQrPayload）。
  */
 
 /** TPMS AA12 帧解析结果 */
@@ -59,6 +66,23 @@ export interface TPMSServiceInfo {
   mac: string
   wheelNum: number
   /** 车辆类型：1=二轮 2=三轮 3=四轮（飞阳规格 v2） */
+  vehicleType: number
+}
+
+/**
+ * 胎压传感器二维码标签解析结果
+ *
+ * 标签内容与广播 ServiceData 同构：MAC(6B) + 轮号(1B) + 车辆类型(1B)，
+ * 例如 "E0 00 00 00 00 D6 01 01" → MAC E0:00:00:00:00:D6 / 轮号 1 / 车型 1。
+ */
+export interface TPMSQrPayload {
+  /** 归一化十六进制文本（大写、无分隔符，12 或 16 位） */
+  hex: string
+  /** 冒号分隔大写 MAC，如 E0:00:00:00:00:D6 */
+  mac: string
+  /** 轮号，标签仅含 MAC 时为 0 */
+  wheelNum: number
+  /** 车辆类型，标签仅含 MAC 时为 0 */
   vehicleType: number
 }
 
@@ -129,14 +153,93 @@ export function wheelNumLabel(num: number): string {
   return WHEEL_LABELS[num] || (num ? `轮位${num}` : '--')
 }
 
+/** 字节数组转冒号分隔大写 MAC */
+export function formatMacBytes(bytes: number[]): string {
+  return bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(':')
+}
+
+/**
+ * 解析胎压传感器二维码标签
+ *
+ * 标签内容 = MAC(6B) + 轮号(1B) + 车辆类型(1B) 的十六进制文本，常见写法均兼容：
+ * - "E0 00 00 00 00 D6 01 01"（空格分隔）
+ * - "E0:00:00:00:00:D6:01:01"（冒号分隔）
+ * - "E000000000D60101"（连续无分隔）
+ * - 小写 / 带 0x 前缀 / 逗号或短横线分隔
+ * 仅含 MAC 的 12 位标签也可识别（轮号、车型记为 0）。
+ *
+ * @returns 非十六进制、长度不符（非 12/16 位）或 MAC 全 0 时返回 null
+ */
+export function parseTpmsQrPayload(text: string | null | undefined): TPMSQrPayload | null {
+  if (!text) return null
+
+  const hex = text
+    .trim()
+    .replace(/0x/gi, '')
+    .replace(/[\s:,.-]/g, '')
+    .toUpperCase()
+  if (!/^[0-9A-F]+$/.test(hex)) return null
+  if (hex.length !== 12 && hex.length !== 16) return null
+
+  const bytes: number[] = []
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes.push(parseInt(hex.substring(i, i + 2), 16))
+  }
+
+  const macBytes = bytes.slice(0, 6)
+  if (macBytes.every(b => b === 0)) return null
+
+  return {
+    hex,
+    mac: formatMacBytes(macBytes),
+    wheelNum: bytes[6] || 0,
+    vehicleType: bytes[7] || 0,
+  }
+}
+
+/**
+ * 由 MAC 推算广播名后缀（与固件算法完全一致）
+ *
+ * 固件 user_slave_build_name()：value = (mac[2]<<24)|(mac[3]<<16)|(mac[4]<<8)|mac[5]，
+ * 再 value %= 1000000，输出 6 位十进制补零 → 广播名 = "FY-BLETY" + 该 6 位数字。
+ * 用于二维码绑定时的兜底匹配（部分机型取不到 ServiceData）与名称展示。
+ * @returns MAC 不是 12 位十六进制时返回空串
+ */
+export function tpmsNameSuffixFromMac(mac: string): string {
+  const hex = (mac || '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase()
+  if (hex.length !== 12) return ''
+  // mac[2..5] 即 hex 的第 4~11 位
+  const value = parseInt(hex.substring(4, 12), 16) % 1000000
+  return String(value).padStart(6, '0')
+}
+
+/** 表压显示死区 (bar)：|表压| 不大于该值时界面统一显示 0.00。
+ *  背景：绝压减去固定 101.325 kPa（标准大气压）后，常压与零点容差会产生
+ *  -0.005 ~ -0.03 bar 的负值，属换算近似而非真实负压；显示层不得出现负数。 */
+export const GAUGE_DISPLAY_DEADBAND_BAR = 0.05
+
+/**
+ * 表压显示值（bar，界面显示专用，永不返回负数）
+ * @param pressureBar - 有符号表压（bar，来自 parse()）
+ * @returns 大于死区时返回原值，否则返回 0
+ * @note 仅用于显示。状态判定与告警必须继续使用 pressureBar 有符号原值，
+ *       否则钳位后 0 < lowNormal 会把“未充气”错判成“低压警告”。
+ */
+export function gaugeDisplayBar(pressureBar: number): number {
+  if (!Number.isFinite(pressureBar)) return 0
+  return pressureBar > GAUGE_DISPLAY_DEADBAND_BAR ? pressureBar : 0
+}
+
 /**
  * 胎压数据解析器（AA12 协议）
  */
 export class TPMSParser {
   /** 标准大气压 (kPa)，用于绝压→表压换算 */
   readonly ATMOSPHERIC_KPA = 101.325
-  /** 传感器量程系数 Px（LWP51400M = 1400kPa） */
-  readonly PRESSURE_FULL_SCALE_KPA = 1400
+  /** 传感器量程系数 Px（kPa）：LWP5700M = 700 / LWP51400M = 1400。
+   *  默认 700（当前量产传感器 LWP5700M）；设置页可切换，
+   *  存储键 tpms_pressurePx。选错量程压力读数成倍偏差。 */
+  pressureFullScaleKpa = 700
   /** 温度换算中温参考点 (℃) */
   readonly REFERENCE_TEMPERATURE = 25.0
   /** 帧头 */
@@ -334,7 +437,7 @@ export class TPMSParser {
     if (pRaw >= 0x800000) pRaw -= 0x1000000
 
     // 绝压 kPa = raw / 2^21 × Px
-    const absKpa = (pRaw / 2097152.0) * this.PRESSURE_FULL_SCALE_KPA
+    const absKpa = (pRaw / 2097152.0) * this.pressureFullScaleKpa
     const gaugeKpa = absKpa - this.ATMOSPHERIC_KPA
     const barGauge = gaugeKpa / 100.0
     const psiGauge = gaugeKpa * 0.145038
@@ -389,6 +492,6 @@ export class TPMSParser {
   }
 
   private formatMac(bytes: number[]): string {
-    return bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(':')
+    return formatMacBytes(bytes)
   }
 }

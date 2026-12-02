@@ -9,6 +9,7 @@ import type { ToolEntry } from '../../common/tool-registry'
 import { BleCore } from '../../common/ble/ble-core'
 import type { CustomBleCard } from '../../common/framework/custom-card-types'
 import { customCardStore } from '../../common/framework/custom-card-store'
+import { serializeCardConfig } from '../../common/framework/card-config-transfer'
 
 type HomeToolEntry = ToolEntry & {
   displayName: string
@@ -37,6 +38,13 @@ const TOOL_CARD_COPY: Record<string, Pick<HomeToolEntry, 'displayName' | 'displa
     displayDescription: 'JPGU 帧协议图片/文件下发',
     badgeText: '传输',
   },
+}
+
+/** 基础库环境版本转文案 */
+const ENV_TEXT: Record<string, string> = {
+  develop: '开发版',
+  trial: '体验版',
+  release: '正式版',
 }
 
 /** 根据微信胶囊按钮计算 Header 起点，避免刘海屏和 Android 状态栏碰撞。 */
@@ -78,6 +86,8 @@ Page({
     tools: [] as HomeToolEntry[],
     customCards: [] as CustomBleCard[],
     bleReady: false,
+    /** 蓝牙初始化失败原因（隐私未声明等平台限制会在这里体现） */
+    bleError: '',
     headerTop: 72,
   },
 
@@ -109,10 +119,31 @@ Page({
 
   async onCreateCard() {
     try {
-      const card = customCardStore.create()
-      await navigateToCustomPage(`/subpkg-custom/pages/editor/index?cardId=${card.id}`)
+      await navigateToCustomPage('/subpkg-custom/pages/create/index')
     } catch (e) {
-      wx.showModal({ title: '无法打开卡片', content: (e as Error).message, showCancel: false })
+      wx.showModal({ title: '无法打开新建设备', content: (e as Error).message, showCancel: false })
+    }
+  },
+
+  onShareCustomCard(id: string) {
+    try {
+      const card = customCardStore.get(id)
+      if (!card) throw new Error('找不到要分享的卡片')
+      const filePath = `${wx.env.USER_DATA_PATH}/yq-ble-card-${card.id}.json`
+      wx.getFileSystemManager().writeFile({
+        filePath,
+        data: serializeCardConfig(card),
+        encoding: 'utf8',
+        success: () => wx.shareFileMessage({
+          filePath,
+          fileName: `${card.name.replace(/[\\\\/:*?\"<>|]/g, '_')}.json`,
+          success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
+          fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
+        }),
+        fail: error => wx.showModal({ title: '导出卡片失败', content: error.errMsg, showCancel: false }),
+      })
+    } catch (error) {
+      wx.showToast({ title: (error as Error).message, icon: 'none' })
     }
   },
 
@@ -128,7 +159,7 @@ Page({
   onCustomCardLongPress(e: WechatMiniprogram.BaseEvent) {
     const id = e.currentTarget.dataset.id as string
     wx.showActionSheet({
-      itemList: ['编辑', '复制', '删除'],
+      itemList: ['编辑', '复制', '分享', '删除'],
       success: async ({ tapIndex }) => {
         if (tapIndex === 0) {
           try {
@@ -144,6 +175,8 @@ Page({
             wx.showToast({ title: (error as Error).message, icon: 'none' })
           }
         } else if (tapIndex === 2) {
+          this.onShareCustomCard(id)
+        } else if (tapIndex === 3) {
           const result = await wx.showModal({ title: '删除卡片', content: '卡片配置将被永久删除，确定继续吗？' })
           if (result.confirm) {
             try {
@@ -162,9 +195,10 @@ Page({
   async initBluetooth() {
     try {
       await BleCore.getInstance().init()
-      this.setData({ bleReady: true })
-    } catch (_e) {
-      this.setData({ bleReady: false })
+      this.setData({ bleReady: true, bleError: '' })
+    } catch (e: any) {
+      // 保留失败原因：隐私未声明等平台限制只能提示用户，不能再静默失败
+      this.setData({ bleReady: false, bleError: e?.message || '' })
     }
   },
 
@@ -175,8 +209,80 @@ Page({
     }
   },
 
-  /** 用户点击蓝牙状态按钮 → 打开系统设置页 */
+  /**
+   * 长按蓝牙状态行 → 蓝牙/隐私诊断
+   *
+   * 小程序没有"申请蓝牙权限"的接口（scope 里没有 bluetooth），蓝牙能不能调，
+   * 取决于 1) 后台《用户隐私保护指引》是否声明「蓝牙」 2) 微信 App 的系统权限。
+   * 正式版出问题时没有控制台，用这个弹窗把关键状态直接显示出来。
+   */
+  async onBleRowLongPress() {
+    const lines: string[] = []
+
+    let env = '未知'
+    let appId = '-'
+    try {
+      const info = wx.getAccountInfoSync()
+      appId = info.miniProgram.appId || '-'
+      env = ENV_TEXT[info.miniProgram.envVersion] || info.miniProgram.envVersion || '未知'
+    } catch (_e) {
+      // 基础库过旧时忽略
+    }
+    lines.push(`环境：${env}（${appId}）`)
+
+    const privacy: any = await new Promise(resolve => {
+      const getPrivacySetting = (wx as any).getPrivacySetting
+      if (typeof getPrivacySetting !== 'function') {
+        resolve(null)
+        return
+      }
+      getPrivacySetting({
+        success: (res: any) => resolve(res),
+        fail: () => resolve(null),
+      })
+    })
+    if (!privacy) {
+      lines.push('隐私协议：当前基础库不支持查询')
+    } else {
+      const state = privacy.needAuthorization ? '用户尚未同意' : '已同意'
+      const name = privacy.privacyContractName ? `《${privacy.privacyContractName}》` : '未配置'
+      lines.push(`隐私协议：${state} ${name}`)
+    }
+
+    const adapter: any = await new Promise(resolve => {
+      wx.getBluetoothAdapterState({
+        success: res => resolve({ available: res.available }),
+        fail: (e: any) => resolve({ available: false, err: e?.errMsg || '读取失败' }),
+      })
+    })
+    lines.push(`蓝牙适配器：${adapter.available ? '可用' : '不可用'}${adapter.err ? `（${adapter.err}）` : ''}`)
+
+    if (this.data.bleError) lines.push(`最近错误：${this.data.bleError}`)
+
+    lines.push('')
+    lines.push('提示：出现 appidprivacy api banned 说明后台《用户隐私保护指引》未声明「蓝牙」，与手机蓝牙开关、系统权限无关。')
+
+    await wx.showModal({
+      title: '蓝牙 / 隐私诊断',
+      content: lines.join('\n'),
+      showCancel: false,
+      confirmText: '知道了',
+    })
+  },
+
+  /** 用户点击蓝牙状态按钮 → 打开系统设置页（平台限制时只提示，去设置无效） */
   async onRequestBlePermission() {
+    const err = this.data.bleError || ''
+    if (err.includes('隐私') || /privacy/i.test(err)) {
+      await wx.showModal({
+        title: '蓝牙被平台限制',
+        content: err,
+        showCancel: false,
+        confirmText: '知道了',
+      })
+      return
+    }
+
     const res = await wx.showModal({
       title: '蓝牙不可用',
       content: '请确保手机蓝牙已开启。\nAndroid 还需开启「位置信息」才能扫描 BLE 设备。',

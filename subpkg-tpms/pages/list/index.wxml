@@ -6,7 +6,7 @@
       <view class="tire-icon"></view>
     </view>
     <text class="empty-text">暂无已绑定胎压传感器</text>
-    <text class="empty-desc">点击下方按钮扫描添加</text>
+    <text class="empty-desc">「扫描添加设备」搜索附近设备，或「扫码绑定」扫描传感器标签</text>
   </view>
 
   <!-- 设备列表 -->
@@ -45,6 +45,13 @@
   <view class="footer">
     <my-button primary block bind:action="onScan">扫描添加设备</my-button>
     <view style="height: 16rpx"></view>
-    <my-button block bind:action="onSettings">预警设置</my-button>
+    <view class="footer-row">
+      <view class="footer-cell">
+        <my-button block bind:action="onScanQr">扫码绑定</my-button>
+      </view>
+      <view class="footer-cell">
+        <my-button block bind:action="onSettings">预警设置</my-button>
+      </view>
+    </view>
   </view>
 </view>

@@ -35,6 +35,32 @@
   opacity: 0.75;
 }
 
+/* ====== 广播数据（调试查看） ====== */
+
+.ad-toggle {
+  margin-top: 14rpx;
+  font-size: 22rpx;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.device-id {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
+.device-ad {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  line-height: 1.5;
+  color: var(--color-desc);
+  font-family: var(--font-mono);
+  word-break: break-all;
+}
+
 /* ====== Device List ====== */
 
 .device-list {
@@ -167,6 +193,14 @@
   color: var(--color-muted);
   font-family: var(--font-mono);
   letter-spacing: 0.04em;
+}
+
+.empty-desc {
+  display: block;
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: var(--color-muted);
+  opacity: 0.75;
 }
 
 /* ====== Actions ====== */

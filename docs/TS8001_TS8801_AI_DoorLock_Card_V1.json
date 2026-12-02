@@ -1,0 +1,156 @@
+{
+  "format": "yq-ble-card",
+  "formatVersion": 1,
+  "card": {
+    "schemaVersion": 4,
+    "id": "ts8001_ts8801_door_lock_ai_v1",
+    "status": "draft",
+    "name": "TS8001门锁测试",
+    "icon": "lock",
+    "color": "#0EA5A0",
+    "description": "TS8001/TS8801门锁ASCII协议测试；FFF0服务，FFF1写入，FFF2通知，CRLF分帧。",
+    "gatt": {
+      "write": {
+        "serviceUuid": "FFF0",
+        "characteristicUuid": "FFF1",
+        "expected": "writeNoResponse"
+      },
+      "rx": {
+        "serviceUuid": "FFF0",
+        "characteristicUuid": "FFF2",
+        "expected": "notify"
+      }
+    },
+    "protocol": {
+      "checksum": {
+        "algorithm": "none",
+        "startOffset": 0,
+        "excludeTail": 0,
+        "placement": "append",
+        "insertOffset": 0,
+        "byteOrder": "little"
+      },
+      "receiveChecksum": {
+        "algorithm": "none",
+        "startOffset": 0,
+        "excludeTail": 0,
+        "placement": "append",
+        "insertOffset": 0,
+        "byteOrder": "little"
+      },
+      "receiveFrame": {
+        "direction": "rx",
+        "mode": "single-notify-frame",
+        "fields": [],
+        "maxFrameLength": 512,
+        "lengthAdjustment": 0,
+        "checksum": {
+          "algorithm": "none",
+          "startOffset": 0,
+          "excludeTail": 0,
+          "placement": "append",
+          "insertOffset": 0,
+          "byteOrder": "little"
+        }
+      },
+      "lengthAdjustment": 0,
+      "receiveText": {
+        "encoding": "ascii",
+        "delimiter": "crlf",
+        "maxBufferLength": 1024
+      }
+    },
+    "controls": [
+      {
+        "id": "group_status",
+        "type": "group",
+        "label": "设备状态",
+        "order": 0,
+        "description": "查询当前 BLE 连接状态及 Bonding 绑定状态。"
+      },
+      {
+        "id": "query_status",
+        "type": "button",
+        "label": "查询设备状态",
+        "order": 1,
+        "command": {
+          "encoding": "ascii",
+          "template": "AT+STATUS?",
+          "lineEnding": "crlf"
+        }
+      },
+      {
+        "id": "query_bond",
+        "type": "button",
+        "label": "查询绑定记录",
+        "order": 2,
+        "command": {
+          "encoding": "ascii",
+          "template": "AT+BOND?",
+          "lineEnding": "crlf"
+        }
+      },
+      {
+        "id": "group_pairing",
+        "type": "group",
+        "label": "配对管理",
+        "order": 3,
+        "description": "首次绑定时申请设备侧配对授权。READY 不代表 Bonding 已完成。"
+      },
+      {
+        "id": "pairing_request",
+        "type": "pairing",
+        "label": "申请配对授权",
+        "order": 4,
+        "command": {
+          "encoding": "ascii",
+          "template": "AT+PAIR=1",
+          "lineEnding": "crlf"
+        }
+      },
+      {
+        "id": "pairing_cancel",
+        "type": "button",
+        "label": "取消配对授权",
+        "order": 5,
+        "command": {
+          "encoding": "ascii",
+          "template": "AT+PAIR=0",
+          "lineEnding": "crlf"
+        }
+      },
+      {
+        "id": "group_lock_control",
+        "type": "group",
+        "label": "门锁控制",
+        "order": 6,
+        "description": "以下命令会实际驱动门锁，请在安全可控的环境中测试。"
+      },
+      {
+        "id": "manual_unlock",
+        "type": "button",
+        "label": "手动开锁",
+        "order": 7,
+        "command": {
+          "encoding": "ascii",
+          "template": "AT+UNLOCK",
+          "lineEnding": "crlf"
+        }
+      },
+      {
+        "id": "manual_lock",
+        "type": "button",
+        "label": "手动关锁",
+        "order": 8,
+        "command": {
+          "encoding": "ascii",
+          "template": "AT+LOCK",
+          "lineEnding": "crlf"
+        }
+      }
+    ],
+    "pinned": false,
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+}

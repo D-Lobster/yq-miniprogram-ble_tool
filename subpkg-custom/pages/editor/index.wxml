@@ -1,4 +1,53 @@
 <view class="page" wx:if="{{card}}">
+  <view wx:if="{{setupGuideVisible}}" class="setup-guide-card">
+    <view class="setup-guide-header">
+      <view class="setup-guide-mark">?</view>
+      <view class="setup-guide-heading">
+        <text class="setup-guide-title">空白设备配置指引</text>
+        <text class="setup-guide-subtitle">按照以下顺序完成配置，第一次使用也能快速上手</text>
+      </view>
+    </view>
+    <view class="setup-guide-steps">
+      <view class="setup-guide-step">
+        <text class="setup-guide-number">1</text>
+        <view class="setup-guide-copy">
+          <text class="setup-guide-step-title">填写基本信息</text>
+          <text class="setup-guide-step-desc">设置设备名称、用途说明和卡片主题色，方便以后识别。</text>
+        </view>
+      </view>
+      <view class="setup-guide-step">
+        <text class="setup-guide-number">2</text>
+        <view class="setup-guide-copy">
+          <text class="setup-guide-step-title">配置设备与 GATT</text>
+          <text class="setup-guide-step-desc">扫描并绑定真实 BLE 设备，根据说明书确认 Service UUID、写入特征和 Notify / Indicate 特征。写入端点是必需的。</text>
+        </view>
+      </view>
+      <view class="setup-guide-step">
+        <text class="setup-guide-number">3</text>
+        <view class="setup-guide-copy">
+          <text class="setup-guide-step-title">配置通信协议</text>
+          <text class="setup-guide-step-desc">根据协议选择 HEX、ASCII 或 UTF-8，设置命令结束符、校验算法和接收数据解析。说明书没有明确的参数不要猜测。</text>
+        </view>
+      </view>
+      <view class="setup-guide-step">
+        <text class="setup-guide-number">4</text>
+        <view class="setup-guide-copy">
+          <text class="setup-guide-step-title">添加控制控件并测试</text>
+          <text class="setup-guide-step-desc">按设备功能添加按钮、配对、开关、滑条、模式或数据显示控件。保存后进入控制页面，逐项验证收发数据。</text>
+        </view>
+      </view>
+    </view>
+    <view class="setup-guide-tip">
+      <text class="setup-guide-tip-title">小提示</text>
+      <text class="setup-guide-tip-text">如果你有设备通信说明书，也可以返回「新建设备」，先导出 AI 配置规则，让 AI 帮你生成配置，再通过 AI 配置导入创建卡片。</text>
+    </view>
+    <text class="setup-guide-collapse" bindtap="onToggleSetupGuide">收起配置指引</text>
+  </view>
+  <view wx:elif="{{showSetupGuideHelp}}" class="setup-guide-collapsed" bindtap="onToggleSetupGuide">
+    <text>查看空白设备配置指引</text>
+    <text>展开 ›</text>
+  </view>
+
   <view class="section">
     <text class="section-title">基本信息</text>
     <text class="label">卡片名称</text>
@@ -66,7 +115,18 @@
       <picker wx:if="{{card.protocol.receiveChecksum.algorithm === 'crc16_modbus' || card.protocol.receiveChecksum.algorithm === 'crc16_ccitt_false'}}" range="{{byteOrderLabels}}" data-group="receive" data-field="byteOrder" data-values="little,big" bindchange="onProtocolPicker">
         <view class="picker-field">接收 CRC 字节序：{{card.protocol.receiveChecksum.byteOrder === 'big' ? '高字节在前' : '低字节在前'}} ›</view>
       </picker>
-      <view class="frame-designer">
+      <text class="endpoint-title">接收数据编码</text>
+      <picker range="{{receiveEncodingLabels}}" value="{{card.protocol.receiveText.encoding === 'ascii' ? 1 : card.protocol.receiveText.encoding === 'utf8' ? 2 : 0}}" bindchange="onReceiveEncodingChange">
+        <view class="picker-field">接收格式：{{card.protocol.receiveText.encoding === 'ascii' ? 'ASCII 文本' : card.protocol.receiveText.encoding === 'utf8' ? 'UTF-8 文本' : 'HEX / 二进制帧'}} ›</view>
+      </picker>
+      <view wx:if="{{card.protocol.receiveText.encoding !== 'hex'}}">
+        <picker range="{{textDelimiterLabels}}" value="{{card.protocol.receiveText.delimiter === 'cr' ? 1 : card.protocol.receiveText.delimiter === 'lf' ? 2 : card.protocol.receiveText.delimiter === 'crlf' ? 3 : 0}}" bindchange="onReceiveDelimiterChange">
+          <view class="picker-field">文本分帧：{{card.protocol.receiveText.delimiter}} ›</view>
+        </picker>
+        <input class="input" type="number" value="{{card.protocol.receiveText.maxBufferLength}}" placeholder="最大接收缓存（16~4096）" bindinput="onReceiveBufferLengthInput" />
+        <text class="help-text">文本模式按结束符分帧；分包会自动拼接，超出缓存上限时丢弃异常缓存。此模式不执行二进制帧字段解析。</text>
+      </view>
+      <view wx:if="{{card.protocol.receiveText.encoding === 'hex'}}" class="frame-designer">
         <text class="endpoint-title">接收帧设计器</text>
         <picker range="{{frameModeLabels}}" bindchange="onFrameModeChange">
           <view class="picker-field">组帧模式：{{card.protocol.receiveFrame.mode}} ›</view>
@@ -136,6 +196,7 @@
     <text class="section-title">控制面板</text>
     <view class="add-row">
       <button data-type="button" bindtap="onAddControl">＋按钮</button>
+      <button data-type="pairing" bindtap="onAddControl">＋配对</button>
       <button data-type="toggle" bindtap="onAddControl">＋开关</button>
       <button data-type="slider" bindtap="onAddControl">＋滑条</button>
       <button data-type="choice" bindtap="onAddControl">＋模式</button>
@@ -154,6 +215,14 @@
       <block wx:if="{{item.type === 'button' || item.type === 'text'}}">
         <input class="input mono" value="{{item.command.template}}" placeholder="命令模板" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
         <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览命令</button>
+      </block>
+      <block wx:elif="{{item.type === 'pairing'}}">
+        <view class="config-guide">
+          <text class="config-guide-title">配对请求控件</text>
+          <text>点击后向设备发送配对请求指令。设备固件需要在收到指令后启动 BLE 安全配对流程；按钮发送成功不代表 Bonding 已完成。</text>
+        </view>
+        <input class="input mono" value="{{item.command.template}}" placeholder="例如 AT+PAIR=1" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
+        <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览配对请求</button>
       </block>
       <block wx:elif="{{item.type === 'toggle'}}">
         <input class="input mono" value="{{item.onCommand.template}}" placeholder="开启命令" data-id="{{item.id}}" data-command="onCommand" bindinput="onCommandInput" />
@@ -269,6 +338,30 @@
           <text wx:if="{{displayPreviewResults[item.id]}}" class="display-preview-result">{{displayPreviewResults[item.id]}}</text>
         </view>
       </block>
+      <view wx:if="{{item.type === 'button' || item.type === 'pairing' || item.type === 'text' || item.type === 'slider' || item.type === 'choice' || item.type === 'color'}}" class="command-format-panel">
+        <picker range="{{commandEncodingLabels}}" value="{{item.command.encoding === 'ascii' ? 2 : item.command.encoding === 'utf8' ? 1 : 0}}" data-id="{{item.id}}" data-command="command" bindchange="onCommandEncodingChange">
+          <view class="picker-field">命令编码：{{item.command.encoding}} ›</view>
+        </picker>
+        <picker wx:if="{{item.command.encoding !== 'hex'}}" range="{{lineEndingLabels}}" value="{{item.command.lineEnding === 'cr' ? 1 : item.command.lineEnding === 'lf' ? 2 : item.command.lineEnding === 'crlf' ? 3 : 0}}" data-id="{{item.id}}" data-command="command" bindchange="onCommandLineEndingChange">
+          <view class="picker-field">发送结束符：{{item.command.lineEnding || 'none'}} ›</view>
+        </picker>
+      </view>
+      <view wx:if="{{item.type === 'toggle'}}" class="command-format-panel">
+        <text class="config-label">开启命令格式</text>
+        <picker range="{{commandEncodingLabels}}" value="{{item.onCommand.encoding === 'ascii' ? 2 : item.onCommand.encoding === 'utf8' ? 1 : 0}}" data-id="{{item.id}}" data-command="onCommand" bindchange="onCommandEncodingChange">
+          <view class="picker-field">编码：{{item.onCommand.encoding}} ›</view>
+        </picker>
+        <picker wx:if="{{item.onCommand.encoding !== 'hex'}}" range="{{lineEndingLabels}}" value="{{item.onCommand.lineEnding === 'cr' ? 1 : item.onCommand.lineEnding === 'lf' ? 2 : item.onCommand.lineEnding === 'crlf' ? 3 : 0}}" data-id="{{item.id}}" data-command="onCommand" bindchange="onCommandLineEndingChange">
+          <view class="picker-field">结束符：{{item.onCommand.lineEnding || 'none'}} ›</view>
+        </picker>
+        <text class="config-label">关闭命令格式</text>
+        <picker range="{{commandEncodingLabels}}" value="{{item.offCommand.encoding === 'ascii' ? 2 : item.offCommand.encoding === 'utf8' ? 1 : 0}}" data-id="{{item.id}}" data-command="offCommand" bindchange="onCommandEncodingChange">
+          <view class="picker-field">编码：{{item.offCommand.encoding}} ›</view>
+        </picker>
+        <picker wx:if="{{item.offCommand.encoding !== 'hex'}}" range="{{lineEndingLabels}}" value="{{item.offCommand.lineEnding === 'cr' ? 1 : item.offCommand.lineEnding === 'lf' ? 2 : item.offCommand.lineEnding === 'crlf' ? 3 : 0}}" data-id="{{item.id}}" data-command="offCommand" bindchange="onCommandLineEndingChange">
+          <view class="picker-field">结束符：{{item.offCommand.lineEnding || 'none'}} ›</view>
+        </picker>
+      </view>
       <view wx:if="{{item.type === 'toggle' || item.type === 'slider' || item.type === 'choice'}}" class="feedback-panel">
         <view class="feedback-head">
           <text class="label">设备反馈同步</text>

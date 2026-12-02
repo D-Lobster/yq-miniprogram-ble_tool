@@ -48,4 +48,29 @@ function isDisconnectedError(errCode: number): boolean {
   return errCode === 10006
 }
 
-export { parseBleError, createBleError, isDisconnectedError }
+/** 微信隐私协议封禁蓝牙接口时的 errMsg 特征 */
+const PRIVACY_BAN_PATTERNS = [
+  /appid\s*privacy\s*api\s*banned/i,
+  /api scope is not declared in the privacy agreement/i,
+  /privacy permission is not authorized/i,
+]
+
+/**
+ * 识别「隐私协议未声明导致接口被封禁」，返回带排查步骤的提示；其它错误返回 null
+ *
+ * 背景：2023-09 起，未在《用户隐私保护指引》中声明「蓝牙」的小程序，调用
+ * wx.openBluetoothAdapter 会被平台直接封禁，errMsg 形如
+ * "openBluetoothAdapter:fail:appidprivacy api banned"，且 errCode 为 undefined。
+ * 这类错误与手机蓝牙开关、系统权限无关，只能在微信公众平台后台修复：
+ * 设置 → 服务内容声明 → 用户隐私保护指引 → 勾选「蓝牙」并提交。
+ * 注意开发版/体验版通常不校验，正式版最严格，容易表现为「真机正常、线上失败」。
+ */
+function parsePrivacyBanHint(errMsg: string): string | null {
+  const text = errMsg || ''
+  if (!PRIVACY_BAN_PATTERNS.some(pattern => pattern.test(text))) return null
+  return '小程序未在《用户隐私保护指引》中声明「蓝牙」，微信已封禁蓝牙接口。'
+    + '请到微信公众平台 → 设置 → 服务内容声明 → 用户隐私保护指引，勾选「蓝牙」并提交，'
+    + '审核通过后重新进入小程序（开发版/体验版不校验，正式版才生效）。'
+}
+
+export { parseBleError, createBleError, isDisconnectedError, parsePrivacyBanHint }

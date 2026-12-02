@@ -25,11 +25,11 @@
     <text class="section-label">胎压</text>
     <view class="pressure-main">
       <text class="pressure-value">{{pressure}}</text>
-      <text class="pressure-unit">bar</text>
+      <text class="pressure-unit">bar 表压</text>
     </view>
     <view class="pressure-aux">
-      <text class="aux-item">{{pressureKpa}} kPa</text>
-      <text class="aux-item">{{pressurePsi}} psi</text>
+      <text class="aux-item">{{pressureKpa}} kPa 绝压</text>
+      <text class="aux-item">{{pressurePsi}} psi 表压</text>
     </view>
     <text class="pressure-status-text">{{pressureText}}</text>
   </view>

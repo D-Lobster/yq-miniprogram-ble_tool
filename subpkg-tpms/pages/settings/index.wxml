@@ -38,6 +38,19 @@
     </my-form-item>
   </view>
 
+  <!-- 传感器量程 -->
+  <view class="section">
+    <text class="section-title">传感器量程</text>
+
+    <my-form-item label="压力量程 Px">
+      <view class="picker-row">
+        <view wx:for="{{pressurePxOptions}}" wx:key="value" class="picker-item {{pressurePx === item.value ? 'active' : ''}}" bind:tap="onPressurePxTap" data-value="{{item.value}}">
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+    </my-form-item>
+  </view>
+
   <!-- 其他设置 -->
   <view class="section">
     <text class="section-title">其他</text>

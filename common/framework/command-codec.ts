@@ -72,6 +72,23 @@ function encodeUtf8(text: string): number[] {
   return bytes
 }
 
+function encodeAscii(text: string): number[] {
+  const bytes: number[] = []
+  for (let index = 0; index < text.length; index += 1) {
+    const code = text.charCodeAt(index)
+    if (code > 0x7F) throw new Error(`ASCII 不支持非 ASCII 字符（位置 ${index}）`)
+    bytes.push(code)
+  }
+  return bytes
+}
+
+function applyLineEnding(text: string, lineEnding: CommandTemplate['lineEnding']): string {
+  const suffixes = { none: '', cr: '\r', lf: '\n', crlf: '\r\n' } as const
+  const suffix = suffixes[lineEnding || 'none']
+  if (!suffix || text.endsWith(suffix)) return text
+  return text + suffix
+}
+
 
 function normalizeVariables(value?: CommandVariableValue | CommandVariables): CommandVariables {
   if (value === undefined) return {}
@@ -115,19 +132,30 @@ export function compileCommand(
   value?: CommandVariableValue | CommandVariables,
   protocol: ProtocolConfig = createDefaultProtocol(),
 ): ArrayBuffer {
-  const template = (command.template || '').trim()
-  if (!template) throw new Error('命令模板不能为空')
-  if (command.encoding !== 'hex' && command.encoding !== 'utf8') throw new Error('命令编码仅支持 hex 或 utf8')
-
-  if (command.encoding === 'utf8') {
-    const matches = template.match(/\{value\}/g) || []
-    if (matches.length > 1) throw new Error('文本模板最多只能有一个 {value}')
-    if (/[{}]/.test(template.replace('{value}', ''))) throw new Error('文本模板包含未知变量')
-    const variables = normalizeVariables(value)
-    const text = matches.length === 1 ? template.replace('{value}', String(variables.value ?? '')) : template
-    return toArrayBuffer(applyProtocol(encodeUtf8(text), protocol))
+  const source = command.template || ''
+  if (!source.trim()) throw new Error('命令模板不能为空')
+  if (!['hex', 'utf8', 'ascii'].includes(command.encoding)) throw new Error('不支持的命令编码')
+  if (command.lineEnding && !['none', 'cr', 'lf', 'crlf'].includes(command.lineEnding)) {
+    throw new Error('文本结束符配置无效')
   }
 
+  if (command.encoding === 'utf8' || command.encoding === 'ascii') {
+    const matches = source.match(/\{value\}/g) || []
+    if (matches.length > 1) throw new Error('文本模板最多只能有一个 {value}')
+    if (/[{}]/.test(source.replace('{value}', ''))) throw new Error('文本模板包含未知变量')
+    const variables = normalizeVariables(value)
+    const text = applyLineEnding(
+      matches.length === 1 ? source.replace('{value}', String(variables.value ?? '')) : source,
+      command.lineEnding,
+    )
+    const bytes = command.encoding === 'ascii' ? encodeAscii(text) : encodeUtf8(text)
+    return toArrayBuffer(applyProtocol(bytes, protocol))
+  }
+
+  const template = source.trim()
+  if (command.lineEnding && command.lineEnding !== 'none') {
+    throw new Error('HEX 命令不能配置文本结束符')
+  }
   const tokens = template.split(/\s+/)
   const bytes: number[] = []
   const variables = normalizeVariables(value)
@@ -151,7 +179,7 @@ export function compileCommand(
 }
 
 export function validateControlCommand(control: ControlConfig, protocol: ProtocolConfig): void {
-  if (control.type === 'button') compileCommand(control.command, undefined, protocol)
+  if (control.type === 'button' || control.type === 'pairing') compileCommand(control.command, undefined, protocol)
   else if (control.type === 'toggle') {
     compileCommand(control.onCommand, undefined, protocol)
     compileCommand(control.offCommand, undefined, protocol)
@@ -187,4 +215,27 @@ export function bufferToHex(buffer: ArrayBuffer): string {
     result[index] = bytes[index].toString(16).padStart(2, '0').toUpperCase()
   }
   return result.join(' ')
+}
+
+export function bufferToText(buffer: ArrayBuffer, encoding: 'ascii' | 'utf8' = 'ascii'): string {
+  const bytes = new Uint8Array(buffer)
+  if (encoding === 'ascii') {
+    return Array.from(bytes, byte => {
+      if (byte === 0x0D) return '\\r'
+      if (byte === 0x0A) return '\\n'
+      if (byte === 0x09) return '\\t'
+      if (byte >= 0x20 && byte <= 0x7E) return String.fromCharCode(byte)
+      return `\\\\x${byte.toString(16).padStart(2, '0').toUpperCase()}`
+    }).join('')
+  }
+  const encoded = Array.from(bytes, byte => `%${byte.toString(16).padStart(2, '0')}`).join('')
+  try {
+    const decoded = decodeURIComponent(encoded)
+    return decoded
+      .split(String.fromCharCode(13)).join('[CR]')
+      .split(String.fromCharCode(10)).join('[LF]')
+      .split(String.fromCharCode(9)).join('[TAB]')
+  } catch (_error) {
+    return bufferToHex(buffer)
+  }
 }

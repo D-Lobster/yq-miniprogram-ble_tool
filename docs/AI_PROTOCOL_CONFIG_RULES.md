@@ -1,0 +1,242 @@
+# YQ BLE Tool — AI 协议配置生成规则
+
+版本：V4 / Card Schema 4  
+交换文件格式：yq-ble-card / formatVersion 1
+
+本文档供 AI 阅读，用于把客户提供的 BLE 通信说明书转换成 YQ BLE Tool 可导入的 JSON 卡片配置。AI 只能生成声明式 JSON，不得生成或嵌入 JavaScript、TypeScript、WXML、脚本或可执行表达式。
+
+## 1. 工作流程
+
+1. 阅读客户提供的协议说明书。
+2. 提取 BLE GATT、发送编码、接收编码、命令、响应、帧结构和控件需求。
+3. 只使用本文档定义的字段生成 JSON。
+4. 对说明书没有提供的参数，不得猜测；保持默认值或明确标记为待确认。
+5. 输出完整的 yq-ble-card JSON。
+6. 用户在小程序“新建设备 → AI 配置导入”中粘贴 JSON，或通过“从文件导入”选择 JSON 文件，执行校验并创建卡片。
+7. 创建后用户仍需检查配置、扫描绑定真实设备，并通过真机验证。
+
+普通用户使用本规则的方式：先在“新建设备 → AI 配置生成指南”导出规则文件，再将规则文件与设备 BLE 通信说明书一起提供给 AI。要求 AI 严格遵守规则和附带的 JSON Schema 生成完整 JSON 配置。
+
+## 2. 输出文件格式
+
+AI 必须优先输出以下包装格式：
+
+~~~json
+{
+  "format": "yq-ble-card",
+  "formatVersion": 1,
+  "card": {
+    "schemaVersion": 4,
+    "id": "ai_generated_card",
+    "status": "draft",
+    "name": "设备名称",
+    "icon": "control",
+    "color": "#0EA5A0",
+    "description": "协议用途说明",
+    "gatt": {},
+    "protocol": {},
+    "controls": [],
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+}
+~~~
+
+说明：
+- format 固定为 yq-ble-card。
+- formatVersion 固定为 1。
+- card.schemaVersion 固定为 4。
+- id 只需提供非空字符串，导入时小程序会重新生成 ID。
+- status 必须为 draft。
+- 不要输出 device.deviceId、已绑定设备快照或用户本机信息。
+- createdAt / updatedAt 使用整数时间戳；可填写 0，由存储层规范化。
+- 也允许直接输出 card 对象，但推荐使用包装格式。
+
+## 3. BLE GATT 配置
+
+card.gatt 可包含 write、rx、read：
+
+- write：手机向设备写入数据。
+- rx：设备通过 Notify 或 Indicate 向手机上报。
+- read：手机主动读取特征值。
+
+每个端点包含：
+- serviceUuid：Service UUID。
+- characteristicUuid：Characteristic UUID。
+- expected：端点属性。
+
+expected 合法值：
+- write：Write。
+- writeNoResponse：Write Without Response。
+- notify：Notify。
+- indicate：Indicate。
+- read：Read。
+
+UUID 可使用 16-bit、32-bit 或 128-bit 格式。不要把 Service UUID 和 Characteristic UUID 写反。
+
+## 4. 命令编码
+
+每个命令模板使用以下结构：
+
+~~~json
+{
+  "encoding": "ascii",
+  "template": "AT+STATUS?",
+  "lineEnding": "crlf"
+}
+~~~
+
+encoding：
+- hex：十六进制字节模板，例如 AA 01 02 55。
+- utf8：UTF-8 文本。
+- ascii：严格 7-bit ASCII，非 ASCII 字符会被拒绝。
+
+lineEnding：
+- none：不追加结束符。
+- cr：追加 0D。
+- lf：追加 0A。
+- crlf：追加 0D 0A。
+
+规则：
+- lineEnding 仅用于 utf8 / ascii 文本命令。
+- hex 命令不能配置非 none 的文本结束符。
+- 如果 template 已经以所选结束符结尾，编译器不会重复追加。
+- 文本模板允许一个 {value} 变量。
+- HEX 模板支持 {length}、{value:uint8} 等数值变量。
+- 颜色控件可使用 {r:uint8}、{g:uint8}、{b:uint8}。
+- 不得发明未定义的模板变量。
+
+## 5. 接收数据格式
+
+protocol.receiveText 用于选择接收数据编码：
+
+~~~json
+{
+  "encoding": "ascii",
+  "delimiter": "crlf",
+  "maxBufferLength": 1024
+}
+~~~
+
+encoding：
+- hex：按原有二进制接收帧规则处理。
+- ascii：按 ASCII 解码。
+- utf8：按 UTF-8 解码。
+
+delimiter：
+- none：每次 Notify 视为一条独立文本记录。
+- cr：以 0D 分帧。
+- lf：以 0A 分帧。
+- crlf：以 0D 0A 分帧。
+
+maxBufferLength：16～4096 字节。用于限制等待结束符期间的缓存长度。
+
+文本接收模式下：
+- 接收数据可能跨多个 Notify 分包，必须按 delimiter 缓存和拼接。
+- 一次 Notify 可能包含多条文本记录，必须拆分。
+- 超过 maxBufferLength 时清空异常缓存并记录错误。
+- 文本接收模式不会执行二进制 FrameSchema 字段解析。
+- 若说明书使用二进制帧、长度字段或 CRC，选择 hex 并配置 receiveFrame / receiveChecksum。
+
+## 6. 二进制协议与校验
+
+protocol 必须包含：
+- checksum：发送校验。
+- receiveChecksum：接收校验。
+- receiveFrame：接收帧定义。
+- lengthAdjustment：发送长度修正值。
+- receiveText：接收编码和文本分帧配置。
+
+支持校验算法：
+- none
+- sum8
+- sum8_twos_complement
+- xor8
+- crc8_maxim
+- crc8_atm
+- crc16_modbus
+- crc16_ccitt_false
+
+校验范围、排除尾部字节、追加/插入位置、CRC 字节序必须来自客户说明书。说明书没有给出时使用 none，不得猜测 CRC 参数。
+
+receiveFrame.mode：
+- raw
+- single-notify-frame
+- fixed-frame
+- length-field-frame
+
+字段 kind：
+- header
+- length
+- fixed
+- value
+- array
+- checksum
+- tail
+
+字段按 fields 数组顺序解析。字段名称必须唯一。所有偏移从 0 开始。固定字段必须提供 fixedBytes；数值字段必须提供 valueType。不要虚构字段。
+
+## 7. 控件类型
+
+controls 支持：
+- button：发送单条命令。
+- pairing：发送设备配对请求命令。
+- toggle：开关，分别配置 onCommand / offCommand。
+- slider：滑条。
+- choice：选项。
+- color：颜色。
+- text：文本输入发送。
+- display：数据显示。
+- group：分组标题。
+
+### pairing 控件的重要语义
+
+~~~json
+{
+  "id": "pair_request",
+  "type": "pairing",
+  "label": "发起配对",
+  "order": 0,
+  "command": {
+    "encoding": "ascii",
+    "template": "AT+PAIR=1",
+    "lineEnding": "crlf"
+  }
+}
+~~~
+
+pairing 控件只负责发送设备协议定义的配对请求命令。设备固件必须在收到该命令后继续执行 BLE SMP / 安全协商。写入成功不等于 Bonding 成功。除非协议明确提供绑定状态响应，否则不得生成“已绑定”状态判断。
+
+## 8. 安全与真实性要求
+
+- 只生成 JSON 数据，不生成可执行代码。
+- 不使用 eval、Function、动态脚本、任意表达式或远程代码。
+- 不得把设备地址、设备 ID、用户隐私或密钥写入卡片配置。
+- 不得将发送成功等同于设备执行成功。
+- 不得将配对请求发送成功等同于 Bonding 成功。
+- 不得把 Notify 到达等同于命令响应，除非协议定义了匹配规则。
+- 不得虚构 UUID、命令字节、字段偏移、校验算法、响应值、单位或量程。
+- 若协议存在未被 V4 Schema 支持的功能，列入“待人工实现/确认”，不得用自定义脚本绕过。
+
+## 9. AI 输出前自检清单
+
+1. 是否使用 format=yq-ble-card、formatVersion=1？
+2. 是否使用 card.schemaVersion=4？
+3. 是否正确区分 write / writeNoResponse / notify / indicate？
+4. 是否选择正确的 HEX / UTF-8 / ASCII？
+5. ASCII 是否设置正确的 CR / LF / CRLF？
+6. 是否正确处理 Notify 分包和粘包？
+7. 二进制协议是否正确配置帧结构和 CRC？
+8. pairing 控件是否仅表示“发送配对请求”？
+9. 是否删除 deviceId 等本机绑定信息？
+10. 是否没有编造说明书未提供的参数？
+
+输出时请同时给出：
+- 完整 JSON。
+- 从说明书提取的协议参数摘要。
+- 未确认参数清单。
+- 需要真机验证的事项。
+
+## 10. 推荐给 AI 的任务提示词
+
+请阅读我提供的 BLE 通信说明书，并严格遵守《YQ BLE Tool — AI 协议配置生成规则》及配套 JSON Schema。将说明书转换成 format=yq-ble-card、formatVersion=1、card.schemaVersion=4 的完整 JSON。不得编造协议参数；未明确的字段使用安全默认值并列入待确认清单。只使用已定义的控件类型和配置字段，不得生成任何可执行代码。最后输出协议摘要、JSON、待确认项和真机测试建议。

@@ -4,6 +4,8 @@ const types = require('../tmp/framework-test/custom-card-types.js')
 const codec = require('../tmp/framework-test/command-codec.js')
 const parser = require('../tmp/framework-test/frame-parser.js')
 const colors = require('../tmp/framework-test/color-utils.js')
+const textDecoder = require('../tmp/framework-test/text-stream-decoder.js')
+const transfer = require('../tmp/framework-test/card-config-transfer.js')
 
 function checksumConfig(algorithm = 'sum8_twos_complement') {
   return {
@@ -77,6 +79,38 @@ function testCommandCodec() {
   }
   assert.strictEqual(codec.bufferToHex(codec.parseHexBuffer('55, AA 01')), '55 AA 01')
   assert.throws(() => codec.parseHexBuffer('55 GG'), /HEX/)
+}
+
+function testAsciiCodec() {
+  const protocol = types.createDefaultProtocol()
+  const payload = codec.compileCommand({ encoding: 'ascii', template: 'AT+STATUS?', lineEnding: 'crlf' }, undefined, protocol)
+  assert.strictEqual(codec.bufferToHex(payload), '41 54 2B 53 54 41 54 55 53 3F 0D 0A')
+  assert.strictEqual(codec.bufferToText(payload), 'AT+STATUS?\\r\\n')
+
+  const alreadyTerminated = codec.compileCommand({ encoding: 'ascii', template: 'AT+LOCK\r\n', lineEnding: 'crlf' }, undefined, protocol)
+  assert.strictEqual(codec.bufferToHex(alreadyTerminated), '41 54 2B 4C 4F 43 4B 0D 0A')
+  assert.throws(() => codec.compileCommand({ encoding: 'ascii', template: '开锁' }, undefined, protocol), /ASCII/)
+  assert.throws(() => codec.compileCommand({ encoding: 'hex', template: 'AA', lineEnding: 'crlf' }, undefined, protocol), /HEX/)
+
+  const decoder = new textDecoder.TextStreamDecoder('ascii', 'crlf', 32)
+  let result = decoder.push(Uint8Array.from([0x41, 0x54, 0x2B, 0x53, 0x54]).buffer)
+  assert.deepStrictEqual(result.frames, [])
+  result = decoder.push(Uint8Array.from([0x41, 0x54, 0x55, 0x53, 0x3F, 0x0D]).buffer)
+  assert.deepStrictEqual(result.frames, [])
+  result = decoder.push(Uint8Array.from([0x0A, 0x41, 0x54, 0x2B, 0x4C, 0x4F, 0x43, 0x4B, 0x0D, 0x0A]).buffer)
+  assert.deepStrictEqual(result.frames, ['AT+STATUS?', 'AT+LOCK'])
+
+  const invalidAscii = decoder.push(Uint8Array.from([0x80, 0x0D, 0x0A]).buffer)
+  assert(invalidAscii.errors.some(error => error.includes('非 ASCII')))
+
+  const utf8Decoder = new textDecoder.TextStreamDecoder('utf8', 'crlf', 64)
+  const utf8Bytes = Uint8Array.from(Buffer.from('温度=25\r\n', 'utf8'))
+  result = utf8Decoder.push(utf8Bytes.buffer)
+  assert.deepStrictEqual(result.frames, ['温度=25'])
+
+  const overflow = new textDecoder.TextStreamDecoder('ascii', 'crlf', 16)
+  result = overflow.push(new Uint8Array(17).fill(0x41).buffer)
+  assert(result.errors.some(error => error.includes('缓存超过')))
 }
 
 function testColorConversion() {
@@ -218,6 +252,34 @@ function testFieldBindingValidation() {
   assert(types.validateCard(card).errors.some(error => error.includes('绑定的接收字段')))
 }
 
+function testCardConfigTransfer() {
+  const storage = {}
+  global.wx = {
+    getStorageSync(key) { return storage[key] ?? '' },
+    setStorageSync(key, value) { storage[key] = value },
+  }
+  const source = types.createEmptyCard()
+  source.name = 'AI 导入样例'
+  source.device = {
+    deviceId: 'private-device-id',
+    name: '原设备',
+    advertisedServiceUuids: ['FFF0'],
+    lastSeenAt: 123,
+  }
+  source.controls = [types.createDefaultControl('pairing', 0)]
+  const exported = transfer.serializeCardConfig(source)
+  assert(!exported.includes('private-device-id'))
+  const parsed = transfer.parseCardConfigText(exported)
+  const store = new (require('../tmp/framework-test/custom-card-store.js').CustomCardStore)()
+  const imported = store.importCard(parsed)
+  assert.notStrictEqual(imported.id, source.id)
+  assert.strictEqual(imported.status, 'draft')
+  assert.strictEqual(imported.device, undefined)
+  assert.strictEqual(imported.controls[0].type, 'pairing')
+  assert.notStrictEqual(imported.controls[0].id, source.controls[0].id)
+  assert.throws(() => transfer.parseCardConfigText('{bad json'), /JSON/)
+}
+
 function testVersion2Migration() {
   const storage = {}
   global.wx = {
@@ -248,18 +310,36 @@ function testVersion2Migration() {
   const store = require('../tmp/framework-test/custom-card-store.js').customCardStore
   const cards = store.list()
   assert.strictEqual(cards.length, 1)
-  assert.strictEqual(cards[0].schemaVersion, 3)
+  assert.strictEqual(cards[0].schemaVersion, 4)
   assert.strictEqual(cards[0].protocol.receiveFrame.mode, 'single-notify-frame')
+  assert.strictEqual(cards[0].protocol.receiveText.encoding, 'hex')
   assert.deepStrictEqual(cards[0].protocol.receiveFrame.fields, [])
+
+  const v3Card = {
+    ...cards[0],
+    schemaVersion: 3,
+    protocol: {
+      checksum: cards[0].protocol.checksum,
+      receiveChecksum: cards[0].protocol.receiveChecksum,
+      receiveFrame: cards[0].protocol.receiveFrame,
+      lengthAdjustment: 0,
+    },
+  }
+  storage.ble_custom_cards_v1 = { schemaVersion: 3, cards: [v3Card] }
+  const migratedV3 = store.list()
+  assert.strictEqual(migratedV3[0].schemaVersion, 4)
+  assert.strictEqual(migratedV3[0].protocol.receiveText.encoding, 'hex')
 }
 
 function run() {
   testCommandCodec()
+  testAsciiCodec()
   testColorConversion()
   testFixedFrameParser()
   testSchemaValidation()
   testLengthFrameStream()
   testFieldBindingValidation()
+  testCardConfigTransfer()
   testVersion2Migration()
   console.log('Framework regression tests PASS')
 }

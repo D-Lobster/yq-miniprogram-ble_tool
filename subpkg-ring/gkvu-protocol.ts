@@ -38,6 +38,8 @@ export interface KVFrame {
   spo2?: number
   hrv?: number
   battery?: number
+  /** PPG 开关状态：1 = 正在测量，0 = 已停止 */
+  ppgState?: number
 }
 
 /**
@@ -179,6 +181,12 @@ export function parseKVFrame(buffer: ArrayBuffer): KVFrame | null {
     case PROTOCOL.K_BATTERY:
       if (value.length < 1) return null
       result.battery = value[0]
+      break
+
+    case PROTOCOL.K_PPG_STATE:
+      // 设备回报测量状态（APP 命令的确认，以及超时/脱手自动停止）
+      if (value.length < 1) return null
+      result.ppgState = value[0]
       break
   }
 

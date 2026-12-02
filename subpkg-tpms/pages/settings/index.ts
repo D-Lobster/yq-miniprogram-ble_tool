@@ -37,6 +37,12 @@ Page({
     historyMaxCount: 20,
     historyCountOptions: [10, 20, 30, 50],
     alarmEnabled: true,
+    // 传感器量程 Px：LWP5700M=700（默认）/ LWP51400M=1400
+    pressurePx: 700,
+    pressurePxOptions: [
+      { value: 700, label: 'LWP5700M (700)' },
+      { value: 1400, label: 'LWP51400M (1400)' },
+    ],
   },
 
   onLoad() {
@@ -47,6 +53,7 @@ Page({
     const thresholds = getStorage<Thresholds>('tpms_thresholds', DEFAULTS)
     const historyMax = getStorage<number>('tpms_historyMax', 20)
     const alarmEnabled = getStorage<boolean>('tpms_alarmEnabled', true)
+    const pressurePx = getStorage<number>('tpms_pressurePx', 700)
 
     this.setData({
       pressureLow: thresholds.pressure.low,
@@ -58,6 +65,7 @@ Page({
       tempWarm: thresholds.temperature.warm,
       historyMaxCount: historyMax,
       alarmEnabled,
+      pressurePx,
     })
   },
 
@@ -72,6 +80,12 @@ Page({
   onHistoryCountTap(e: any) {
     const value = +e.currentTarget.dataset.value
     this.setData({ historyMaxCount: value })
+  },
+
+  /** 传感器量程 Px 切换（LWP5700M=700 / LWP51400M=1400） */
+  onPressurePxTap(e: any) {
+    const value = +e.currentTarget.dataset.value
+    this.setData({ pressurePx: value })
   },
 
   onAlarmToggle(e: any) {
@@ -96,6 +110,7 @@ Page({
     setStorage('tpms_thresholds', thresholds)
     setStorage('tpms_historyMax', this.data.historyMaxCount)
     setStorage('tpms_alarmEnabled', this.data.alarmEnabled)
+    setStorage('tpms_pressurePx', this.data.pressurePx)
 
     wx.showToast({ title: '设置已保存', icon: 'success' })
   },
@@ -109,6 +124,7 @@ Page({
           setStorage('tpms_thresholds', DEFAULTS)
           setStorage('tpms_historyMax', 20)
           setStorage('tpms_alarmEnabled', true)
+          setStorage('tpms_pressurePx', 700)
           this.loadSettings()
           wx.showToast({ title: '已恢复默认', icon: 'success' })
         }

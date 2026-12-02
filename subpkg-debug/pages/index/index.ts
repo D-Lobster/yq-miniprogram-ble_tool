@@ -11,16 +11,24 @@ import { JpguFileTransfer, JpguTransferProgress, planLink, DEFAULT_MTU } from '.
 import { arrayBufferToHex } from '../../../common/utils/format'
 
 // 图片处理常量
-const MAX_IMAGE_SIZE = 60 * 1024 // 60KB，硬件 Flash 限制（img_store 容量 0xF000）
-const TARGET_IMAGE_SIZE = 240 // 设备原生分辨率 240x240
+/** 设备分辨率档位（手动选择，避免选错）。
+ * 设备端要求 JPEG 尺寸**精确等于**面板分辨率，所以只降质量、不降分辨率。 */
+const RES_PROFILES = [
+  { id: '240', label: '240×240', w: 240, h: 240, maxBytes: 60 * 1024, note: '电子吧唧 LCD' },
+  { id: '400', label: '400×400', w: 400, h: 400, maxBytes: 120 * 1024, note: '1.69″ 圆屏六色' },
+  { id: '480x720', label: '480×720', w: 480, h: 720, maxBytes: 220 * 1024, note: '3.7″ 六色' },
+] as const
+type ResId = typeof RES_PROFILES[number]['id']
+const MAX_IMAGE_SIZE = 60 * 1024 // 兼容旧逻辑（实际用 profile.maxBytes）
+const TARGET_IMAGE_SIZE = 240 // 兼容旧逻辑（实际用 profile.w/h）
 
 /**
  * JPEG 质量阶梯：**优先在 240×240 下逐档降质量**，不轻易降分辨率。
  * 起始 0.95，且全程只做一次 JPEG 编码（见 renderSquareJpeg）。
  */
-const JPEG_QUALITY_LADDER = [0.95, 0.9, 0.85, 0.8, 0.72, 0.65]
+const JPEG_QUALITY_LADDER = [0.95, 0.9, 0.85, 0.8, 0.72, 0.65, 0.55, 0.45, 0.35]
 /** 质量阶梯走完仍超 60KB 时才降分辨率（180×180 → 120×120） */
-const JPEG_SCALE_LADDER = [1, 0.75, 0.5]
+const JPEG_SCALE_LADDER = [1] // 设备要求尺寸精确匹配，不再降分辨率
 /**
  * 分步降采样的中间画布尺寸上限（边长像素）。
  * 单级最多把边长缩一半；源图极大时阶梯顶端会超过此值，此时把顶端压到该上限，
@@ -87,6 +95,10 @@ Page({
     imageSelected: false,
     imagePath: '',
     imagePreview: '',
+    resOptions: RES_PROFILES.map(p => ({ id: p.id, label: p.label, note: p.note })),
+    resId: '400' as ResId,
+    resLabel: '400×400',
+    resMaxText: '120 KB',
     imageWidth: 0,
     imageHeight: 0,
     imageSize: 0,
@@ -179,10 +191,16 @@ Page({
     const runId = this._scanRunId + 1
     this._scanRunId = runId
     this.setData({ isScanning: true, scanDevices: [] })
-    this.addLog('info', '开始扫描')
+    this.addLog('info', '开始扫描（显示所有有广播名的可连接设备）')
 
     try {
-      await this.session?.start({ timeout: 15, throttleMs: 100 })
+      // 不按名字过滤：周围设备只要有广播名都显示出来，方便选；
+      // 没有广播名的（手机/耳机等）在列表里被过滤掉，避免满屏"未命名设备"。
+      await this.session?.start({
+        filter: { connectable: true },
+        timeout: 15,
+        throttleMs: 100,
+      })
       if (runId !== this._scanRunId || !this.data.isScanning) {
         await this.session?.stop()
         return
@@ -227,6 +245,9 @@ Page({
   },
 
   upsertScanDevice(device: ScanDevice) {
+    // 没有广播名的一律不显示（它们就是满屏"未命名设备"的来源）
+    const devName = (device.localName || device.name || '').trim()
+    if (!devName) return
     if (!this.matchesScanFilter(device, this.data.scanFilter)) return
     const devices = [...this.data.scanDevices]
     const idx = devices.findIndex(d => d.deviceId === device.deviceId)
@@ -577,6 +598,51 @@ Page({
     }
   },
 
+  // ====== 分辨率档位 ======
+
+  currentProfile() {
+    return RES_PROFILES.find(p => p.id === this.data.resId) || RES_PROFILES[1]
+  },
+
+  /** 按目标宽高比居中裁剪出最大区域（cover，不拉伸） */
+  computeCrop(srcW: number, srcH: number, tgtW: number, tgtH: number) {
+    const tgtAspect = tgtW / tgtH
+    const srcAspect = srcW / srcH
+    let w: number
+    let h: number
+    if (srcAspect > tgtAspect) {
+      h = srcH
+      w = Math.round(srcH * tgtAspect)
+    } else {
+      w = srcW
+      h = Math.round(srcW / tgtAspect)
+    }
+    w = Math.max(1, Math.min(w, srcW))
+    h = Math.max(1, Math.min(h, srcH))
+    return {
+      x: Math.floor((srcW - w) / 2),
+      y: Math.floor((srcH - h) / 2),
+      w,
+      h,
+    }
+  },
+
+  async onSelectRes(e: any) {
+    const id = e.currentTarget.dataset.id as ResId
+    const prof = RES_PROFILES.find(p => p.id === id)
+    if (!prof) return
+    this.setData({
+      resId: id,
+      resLabel: prof.label,
+      resMaxText: this.formatFileSize(prof.maxBytes),
+    })
+    this.addLog('info', `分辨率档位切换为 ${prof.label}（上限 ${this.formatFileSize(prof.maxBytes)}）`)
+    // 已选图则按新档位重新处理
+    if (this.originalImageInfo) {
+      await this.processImage()
+    }
+  },
+
   // ====== 图片处理（裁剪 + 压缩）======
 
   async processImage() {
@@ -587,15 +653,11 @@ Page({
     wx.showLoading({ title: '处理图片中...', mask: true })
 
     try {
-      // 居中正方裁剪区只算一次，所有档位复用同一区域
-      const side = Math.min(info.width, info.height)
-      const crop = {
-        x: Math.floor((info.width - side) / 2),
-        y: Math.floor((info.height - side) / 2),
-        side,
-      }
+      const prof = this.currentProfile()
+      // 按目标宽高比居中裁剪（方形=正方裁；480×720=按 2:3 裁，不拉伸）
+      const crop = this.computeCrop(info.width, info.height, prof.w, prof.h)
 
-      const best = await this.searchBestJpeg(info.path, crop)
+      const best = await this.searchBestJpeg(info.path, crop, prof.w, prof.h, prof.maxBytes)
 
       // ★ 二进制存实例属性，不进 data（否则 START 的 file_size 会退化成 0）
       this.processedImageData = best.data
@@ -607,7 +669,7 @@ Page({
         processedImageSizeText: this.formatFileSize(best.data.byteLength),
         // 预览即实际下发内容（所见即所得）
         imagePreview: best.path,
-        encodeInfo: `${best.size}×${best.size} · Q${Math.round(best.quality * 100)} · 单次编码`,
+        encodeInfo: `${best.w}×${best.h} · Q${Math.round(best.quality * 100)} · 单次编码`,
       })
 
       wx.hideLoading()
@@ -635,20 +697,25 @@ Page({
    *    画布默认滤波在这个比例下会丢细节并产生锯齿。这里按「每级最多缩 2 倍」
    *    拆成多级；改画布尺寸会清空内容，所以中间级在两张画布之间轮换。
    */
-  renderSquareJpeg(
+  renderJpeg(
     srcPath: string,
-    crop: { x: number; y: number; side: number },
-    targetSize: number,
+    crop: { x: number; y: number; w: number; h: number },
+    targetW: number,
+    targetH: number,
     quality: number,
-  ): Promise<{ path: string; data: ArrayBuffer; stages: number[] }> {
+  ): Promise<{ path: string; data: ArrayBuffer; stages: number[]; w: number; h: number }> {
     return new Promise((resolve, reject) => {
       this.getStageCanvases()
         .then(async ([canvasA, canvasB]) => {
-          // 尺寸阶梯：从裁切边长逐级折半，直到不超过 targetSize
+          // 尺寸阶梯：按宽高成对逐级折半，直到接近目标尺寸
           const stages: number[] = []
-          for (let s = crop.side; s / 2 >= targetSize; ) {
-            s = Math.round(s / 2)
-            stages.push(s)
+          let cw = crop.w
+          let ch = crop.h
+          while ((cw / 2 >= targetW) && (ch / 2 >= targetH)) {
+            cw = Math.round(cw / 2)
+            ch = Math.round(ch / 2)
+            stages.push(cw)
+            if (Math.max(cw, ch) <= Math.max(targetW, targetH) * 2) break
           }
           // 顶端超过中间画布上限时**压到上限**（丢弃比它更高的几级），而不是整段丢弃：
           // 整段丢弃会让第一级独自承担全部缩小倍数（8000px 源会一次缩 8 倍）。
@@ -656,15 +723,18 @@ Page({
             while (stages.length > 0 && stages[0] >= MAX_STAGE_SIDE) stages.shift()
             stages.unshift(MAX_STAGE_SIDE)
           }
-          stages.push(targetSize)
+          stages.push(targetW)
 
           let srcCanvas = canvasA
           let dstCanvas = canvasB
 
           for (let i = 0; i < stages.length; i++) {
-            const size = stages[i]
-            dstCanvas.width = size
-            dstCanvas.height = size
+            // 最后一级固定为精确目标尺寸，前面各级按比例
+            const isLast = (i === stages.length - 1)
+            const dw = isLast ? targetW : stages[i]
+            const dh = isLast ? targetH : Math.round(stages[i] * targetH / targetW)
+            dstCanvas.width = dw
+            dstCanvas.height = dh
 
             const ctx = dstCanvas.getContext('2d')
             ctx.imageSmoothingEnabled = true
@@ -672,15 +742,15 @@ Page({
               // 部分旧基础库不支持该属性，赋值失败不影响功能
               ;(ctx as any).imageSmoothingQuality = 'high'
             } catch (_e) { /* 忽略 */ }
-            ctx.clearRect(0, 0, size, size)
+            ctx.clearRect(0, 0, dw, dh)
 
             if (i === 0) {
               // 第一级：源 = 原图上的居中正方裁切区
               const img = await this.loadCanvasImage(dstCanvas, srcPath)
-              ctx.drawImage(img, crop.x, crop.y, crop.side, crop.side, 0, 0, size, size)
+              ctx.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, dw, dh)
             } else {
               // 后续级：源 = 上一级画布
-              ctx.drawImage(srcCanvas, 0, 0, srcCanvas.width, srcCanvas.height, 0, 0, size, size)
+              ctx.drawImage(srcCanvas, 0, 0, srcCanvas.width, srcCanvas.height, 0, 0, dw, dh)
             }
 
             // 本级的输出即下一级的输入
@@ -691,7 +761,7 @@ Page({
 
           // 循环末尾交换过，最后绘制的那张就是 srcCanvas
           this.encodeCanvasToJpeg(srcCanvas, quality)
-            .then(out => resolve({ ...out, stages }), reject)
+            .then(out => resolve({ ...out, stages, w: targetW, h: targetH }), reject)
         })
         .catch(reject)
     })
@@ -756,24 +826,24 @@ Page({
    */
   async searchBestJpeg(
     srcPath: string,
-    crop: { x: number; y: number; side: number },
-  ): Promise<{ path: string; data: ArrayBuffer; size: number; quality: number }> {
-    for (const scale of JPEG_SCALE_LADDER) {
-      const size = Math.round(TARGET_IMAGE_SIZE * scale)
-      for (const quality of JPEG_QUALITY_LADDER) {
-        const out = await this.renderSquareJpeg(srcPath, crop, size, quality)
-        this.addLog(
-          'info',
-          `渲染 ${size}×${size} Q${Math.round(quality * 100)} → ${this.formatFileSize(out.data.byteLength)}` +
-          `（降采样 ${crop.side}→${out.stages.join('→')}）`,
-        )
-        if (out.data.byteLength <= MAX_IMAGE_SIZE) {
-          return { ...out, size, quality }
-        }
+    crop: { x: number; y: number; w: number; h: number },
+    targetW: number,
+    targetH: number,
+    maxBytes: number,
+  ): Promise<{ path: string; data: ArrayBuffer; w: number; h: number; quality: number }> {
+    for (const quality of JPEG_QUALITY_LADDER) {
+      const out = await this.renderJpeg(srcPath, crop, targetW, targetH, quality)
+      this.addLog(
+        'info',
+        `渲染 ${targetW}×${targetH} Q${Math.round(quality * 100)} → ${this.formatFileSize(out.data.byteLength)}` +
+        `（降采样 ${crop.w}×${crop.h}）`,
+      )
+      if (out.data.byteLength <= maxBytes) {
+        return { ...out, w: targetW, h: targetH, quality }
       }
     }
     throw new Error(
-      `图片无法压到 ${this.formatFileSize(MAX_IMAGE_SIZE)} 以内，请换一张更简单的图片`,
+      `图片无法压到 ${this.formatFileSize(maxBytes)} 以内，请换一张更简单的图片`,
     )
   },
 

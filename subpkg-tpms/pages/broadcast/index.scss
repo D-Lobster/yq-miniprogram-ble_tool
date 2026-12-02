@@ -1,0 +1,14 @@
+.broadcast-page { background:var(--color-bg); min-height:100vh; padding:20rpx 20rpx calc(24rpx + env(safe-area-inset-bottom)); box-sizing:border-box; }
+.scan-summary { display:flex; align-items:center; justify-content:space-between; background:var(--color-card); border:1rpx solid var(--color-border); border-radius:var(--radius-lg); padding:18rpx 20rpx; }
+.summary-copy { display:flex; flex-direction:column; gap:6rpx; } .scan-status { font-size:26rpx; color:var(--color-desc); } .scan-status.active { color:var(--color-primary); } .count { font-size:24rpx; color:var(--color-desc); }
+.scan-btn { margin:0; font-size:24rpx; background:var(--color-card); color:var(--color-primary); border:1rpx solid var(--color-border); border-radius:30rpx; line-height:56rpx; padding:0 20rpx; } .scan-btn::after { border:0; }
+.toolbar { display:flex; align-items:center; justify-content:space-between; padding:16rpx 6rpx; } .units { display:flex; gap:8rpx; } .unit { color:var(--color-desc); font-size:24rpx; padding:6rpx 18rpx; border-radius:24rpx; } .unit.selected { color:var(--color-primary); background:rgba(14, 165, 160, 0.08); font-weight:600; } .clear { font-size:25rpx; color:var(--color-desc); padding:8rpx 12rpx; }
+.device-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12rpx; }
+.device-card { min-width:0; background:var(--color-card); border:1rpx solid var(--color-border); border-radius:var(--radius-lg); padding:14rpx; box-sizing:border-box; }
+.card-head { display:flex; justify-content:space-between; align-items:center; gap:6rpx; } .device-name { font-size:25rpx; font-weight:600; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; } .state { font-size:20rpx; color:var(--color-danger); flex-shrink:0; }
+.identity { display:block; font-size:21rpx; color:var(--color-desc); line-height:30rpx; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.readings { display:flex; justify-content:space-between; align-items:baseline; gap:6rpx; margin:8rpx 0; } .pressure { display:flex; align-items:baseline; gap:4rpx; min-width:0; } .p-number { font-size:36rpx; font-weight:700; color:var(--color-primary); font-variant-numeric:tabular-nums; } .p-unit { font-size:20rpx; color:var(--color-desc); } .temperature { font-size:26rpx; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.metadata { display:flex; justify-content:space-between; gap:4rpx; color:var(--color-desc); font-size:20rpx; white-space:nowrap; }
+.empty { display:flex; flex-direction:column; align-items:center; gap:12rpx; padding:100rpx 12rpx; color:var(--color-desc); font-size:28rpx; } .hint { font-size:24rpx; color:var(--color-desc); } .error,.limit { font-size:24rpx; color:var(--color-warning); margin-top:12rpx; padding:8rpx; }
+
+.scan-diag { display:flex; justify-content:space-between; gap:8rpx; font-size:21rpx; color:var(--color-desc); padding:10rpx 6rpx 0; font-variant-numeric:tabular-nums; }

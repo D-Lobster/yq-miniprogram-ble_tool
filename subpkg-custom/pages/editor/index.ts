@@ -22,6 +22,7 @@ import { customCardStore } from '../../../common/framework/custom-card-store'
 import { safeNavigateBack } from '../../../common/utils/nav'
 import {
   bufferToHex,
+  bufferToText,
   compileCommand,
   parseHexBuffer,
   verifyAndStripChecksum,
@@ -49,6 +50,8 @@ function replaceFieldBindings(controls: ControlConfig[], oldName: string | undef
 Page({
   data: {
     card: null as CustomBleCard | null,
+    setupGuideVisible: false,
+    showSetupGuideHelp: false,
     previewText: '',
     endpointKeys: ['write', 'rx', 'read'],
     writeModes: ['write', 'writeNoResponse'],
@@ -70,6 +73,14 @@ Page({
     protocolAdvanced: false,
     frameModeLabels: ['原始透传', '单通知一帧', '固定长度帧', '长度字段帧'],
     frameModeValues: ['raw', 'single-notify-frame', 'fixed-frame', 'length-field-frame'],
+    commandEncodingLabels: ['HEX', 'UTF-8', 'ASCII'],
+    commandEncodingValues: ['hex', 'utf8', 'ascii'],
+    lineEndingLabels: ['无', 'CR', 'LF', 'CRLF'],
+    lineEndingValues: ['none', 'cr', 'lf', 'crlf'],
+    receiveEncodingLabels: ['HEX / 二进制帧', 'ASCII 文本', 'UTF-8 文本'],
+    receiveEncodingValues: ['hex', 'ascii', 'utf8'],
+    textDelimiterLabels: ['不分帧（每次 Notify 一帧）', 'CR', 'LF', 'CRLF'],
+    textDelimiterValues: ['none', 'cr', 'lf', 'crlf'],
     frameKindLabels: ['帧头', '长度', '固定值', '数值', '数组', '校验', '帧尾'],
     frameKindValues: ['header', 'length', 'fixed', 'value', 'array', 'checksum', 'tail'],
     frameFixedTexts: {} as Record<string, string>,
@@ -87,7 +98,7 @@ Page({
     cardColorHue: 0,
     colorHues: {} as Record<string, number>,
     controlTypeLabels: {
-      button: '按钮', toggle: '开关', slider: '滑条', choice: '模式选择',
+      button: '按钮', pairing: '配对请求', toggle: '开关', slider: '滑条', choice: '模式选择',
       color: '颜色', text: '文本', display: '数据显示', group: '分组',
     },
   },
@@ -97,7 +108,13 @@ Page({
 
   onLoad(options: Record<string, string>) {
     this.cardId = options.cardId || ''
+    const showGuide = options.showGuide === '1'
+    this.setData({ setupGuideVisible: showGuide, showSetupGuideHelp: showGuide })
     this.loadCard()
+  },
+
+  onToggleSetupGuide() {
+    this.setData({ setupGuideVisible: !this.data.setupGuideVisible })
   },
 
   onShow() {
@@ -266,6 +283,44 @@ Page({
       })
     }
     this.setData(updates)
+  },
+
+  onCommandEncodingChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    const card = this.data.card
+    if (!card) return
+    const id = e.currentTarget.dataset.id as string
+    const commandField = e.currentTarget.dataset.command as 'command' | 'onCommand' | 'offCommand'
+    const index = card.controls.findIndex(control => control.id === id)
+    if (index < 0) return
+    const encoding = this.data.commandEncodingValues[Number(e.detail.value)] as 'hex' | 'utf8' | 'ascii'
+    const updates: Record<string, unknown> = { [`card.controls[${index}].${commandField}.encoding`]: encoding }
+    if (encoding === 'hex') updates[`card.controls[${index}].${commandField}.lineEnding`] = 'none'
+    this.setData(updates)
+  },
+
+  onCommandLineEndingChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    const card = this.data.card
+    if (!card) return
+    const id = e.currentTarget.dataset.id as string
+    const commandField = e.currentTarget.dataset.command as 'command' | 'onCommand' | 'offCommand'
+    const index = card.controls.findIndex(control => control.id === id)
+    if (index < 0) return
+    const lineEnding = this.data.lineEndingValues[Number(e.detail.value)]
+    this.setData({ [`card.controls[${index}].${commandField}.lineEnding`]: lineEnding })
+  },
+
+  onReceiveEncodingChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    const encoding = this.data.receiveEncodingValues[Number(e.detail.value)] as 'hex' | 'ascii' | 'utf8'
+    this.setData({ 'card.protocol.receiveText.encoding': encoding })
+  },
+
+  onReceiveDelimiterChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    const delimiter = this.data.textDelimiterValues[Number(e.detail.value)] as 'none' | 'cr' | 'lf' | 'crlf'
+    this.setData({ 'card.protocol.receiveText.delimiter': delimiter })
+  },
+
+  onReceiveBufferLengthInput(e: InputEvent) {
+    this.setData({ 'card.protocol.receiveText.maxBufferLength': Number(e.detail.value) })
   },
 
   onProtocolPicker(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
@@ -738,7 +793,10 @@ Page({
       else if (control.type === 'text') value = 'TEST'
       else if (control.type === 'choice') value = control.options[0]?.value
       else if (control.type === 'color') value = hexToRgb(control.initialValue)
-      this.setData({ previewText: `示例字节：${bufferToHex(compileCommand(control.command, value, card.protocol))}` })
+      const payload = compileCommand(control.command, value, card.protocol)
+      const textPreview = control.command.encoding === 'ascii' || control.command.encoding === 'utf8'
+        ? `；文本：${bufferToText(payload, control.command.encoding)}` : ''
+      this.setData({ previewText: `示例字节：${bufferToHex(payload)}${textPreview}` })
     } catch (error) {
       this.setData({ previewText: `配置错误：${(error as Error).message}` })
     }

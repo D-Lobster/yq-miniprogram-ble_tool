@@ -8,6 +8,8 @@
       "root": "subpkg-tpms",
       "name": "tpms",
       "pages": [
+        "pages/mode/index",
+        "pages/broadcast/index",
         "pages/list/index",
         "pages/scan/index",
         "pages/control/index",
@@ -43,6 +45,7 @@
       "name": "custom",
       "pages": [
         "pages/editor/index",
+        "pages/create/index",
         "pages/device-bind/index",
         "pages/control/index"
       ]
@@ -64,7 +67,6 @@
       "desc": "Android 设备需要通过位置权限扫描蓝牙设备"
     }
   },
-  "requiredPrivateInfos": ["getLocation", "startLocationUpdateBackground"],
   "componentFramework": "glass-easel",
   "lazyCodeLoading": "requiredComponents"
 }

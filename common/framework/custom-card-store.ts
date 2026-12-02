@@ -33,13 +33,16 @@ function migrateCard(raw: unknown): CustomBleCard {
     schemaVersion: number
     protocol?: Partial<CustomBleCard['protocol']>
   }
-  const controls = source.controls.map(control => control.type === 'display'
+  if (source.controls !== undefined && !Array.isArray(source.controls)) {
+    throw new Error('控件列表必须是数组')
+  }
+  const controls = (source.controls || []).map(control => control.type === 'display'
     ? { ...control, commandOffset: control.commandOffset ?? -1, commandValue: control.commandValue ?? 0 }
     : control)
   if (source.schemaVersion === 1) {
     return { ...source, controls, schemaVersion: CUSTOM_CARD_SCHEMA_VERSION, protocol: createDefaultProtocol() }
   }
-  if (![2, CUSTOM_CARD_SCHEMA_VERSION].includes(source.schemaVersion) || !source.protocol) {
+  if (![2, 3, CUSTOM_CARD_SCHEMA_VERSION].includes(source.schemaVersion) || !source.protocol) {
     throw new Error('卡片配置版本不受支持')
   }
   const defaults = createDefaultProtocol()
@@ -53,6 +56,7 @@ function migrateCard(raw: unknown): CustomBleCard {
       receiveChecksum,
       receiveFrame: source.protocol.receiveFrame || createDefaultFrameSchema(receiveChecksum),
       lengthAdjustment: source.protocol.lengthAdjustment ?? defaults.lengthAdjustment,
+      receiveText: source.protocol.receiveText || defaults.receiveText,
     },
   }
 }
@@ -122,7 +126,7 @@ function parseEnvelope(raw: unknown): CardEnvelope {
   }
   if (!raw || typeof raw !== 'object') throw new Error('卡片存储数据已损坏')
   const envelope = raw as Partial<CardEnvelope>
-  if (![1, 2, CUSTOM_CARD_SCHEMA_VERSION].includes(Number(envelope.schemaVersion)) || !Array.isArray(envelope.cards)) {
+  if (![1, 2, 3, CUSTOM_CARD_SCHEMA_VERSION].includes(Number(envelope.schemaVersion)) || !Array.isArray(envelope.cards)) {
     throw new Error('卡片存储版本不受支持')
   }
   const ids = new Set<string>()
@@ -193,6 +197,27 @@ export class CustomCardStore {
     const cards = this.list()
     const remaining = cards.filter(card => card.id !== id)
     if (remaining.length !== cards.length) writeCards(remaining)
+  }
+
+  importCard(raw: unknown): CustomBleCard {
+    const source = migrateCard(raw)
+    const now = Date.now()
+    const imported: CustomBleCard = {
+      ...source,
+      id: createId('card'),
+      status: 'draft',
+      device: undefined,
+      pinned: false,
+      controls: source.controls.map(control => ({
+        ...cloneControl(control),
+        id: createId('control'),
+      })),
+      createdAt: now,
+      updatedAt: now,
+    }
+    const normalized = normalizeCard(imported)
+    writeCards([...this.list(), normalized])
+    return normalized
   }
 
   duplicate(id: string): CustomBleCard {

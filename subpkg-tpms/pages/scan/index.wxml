@@ -4,7 +4,8 @@
   <view class="scan-area">
     <scan-animation active="{{isScanning}}" />
     <text class="scan-tip">{{isScanning ? '正在扫描胎压传感器设备...' : (errorMsg || '点击开始扫描')}}</text>
-    <text class="scan-hint" wx:if="{{isScanning}}">设备每 2 秒广播一次，请稍候</text>
+    <text class="scan-hint" wx:if="{{isScanning}}">常态 4 秒广播一次（上电 60 秒内 300ms），请靠近设备</text>
+    <text class="ad-toggle" wx:if="{{foundDevices.length > 0}}" bind:tap="onToggleAdRaw">{{showAdRaw ? '隐藏广播数据' : '查看广播数据'}}</text>
   </view>
 
   <!-- 设备列表 -->
@@ -14,6 +15,8 @@
         <text class="device-name">{{item.name}}</text>
         <text class="device-mac" wx:if="{{item.mac}}">{{item.mac}}</text>
         <text class="device-wheel">{{item.wheelText}}</text>
+        <text class="device-id" wx:if="{{showAdRaw}}">ID {{item.deviceId}}</text>
+        <text class="device-ad" wx:if="{{showAdRaw && item.adHex}}" catch:tap="onCopyAd" data-ad="{{item.adHex}}">AD {{item.adHex}}</text>
         <view class="device-signal">
           <view wx:for="{{item.signalBars}}" wx:for-item="bar" wx:key="*this" class="signal-bar active" style="height: {{bar}}rpx"></view>
           <text class="device-rssi">{{item.RSSI}} dBm</text>

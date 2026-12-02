@@ -14,6 +14,7 @@ import type {
 import { customCardStore } from '../../../common/framework/custom-card-store'
 import {
   bufferToHex,
+  bufferToText,
   compileCommand,
   mapSliderValue,
   verifyAndStripChecksum,
@@ -26,6 +27,7 @@ import type { GattSessionState } from '../../../common/framework/gatt-session'
 import { decodeNumeric } from '../../../common/framework/receive-parser'
 import { FrameStreamDecoder, parseFrame, roundValue } from '../../../common/framework/frame-parser'
 import type { ParsedFrame } from '../../../common/framework/frame-parser'
+import { TextStreamDecoder } from '../../../common/framework/text-stream-decoder'
 import { WriteSupersededError } from '../../../common/framework/write-queue'
 import { hexToHue, hexToRgb, hueToHex } from '../../../common/framework/color-utils'
 import { safeNavigateBack } from '../../../common/utils/nav'
@@ -109,6 +111,7 @@ Page({
   cardId: '',
   reloadAfterEdit: false,
   frameDecoder: null as FrameStreamDecoder | null,
+  textDecoder: null as TextStreamDecoder | null,
 
   onLoad(options: Record<string, string>) {
     this.cardId = options.cardId || ''
@@ -117,7 +120,10 @@ Page({
     this.removeStateListener = customGattSession.onStateChange((state, message, cardId) => {
       if (!this.active || cardId !== this.cardId) return
       this.setData({ state, statusText: stateText(state) })
-      if (state === 'idle' || state === 'disconnected' || state === 'error') this.frameDecoder?.reset()
+      if (state === 'idle' || state === 'disconnected' || state === 'error') {
+        this.frameDecoder?.reset()
+        this.textDecoder?.reset()
+      }
       if (message) this.addLog(state === 'error' ? 'ERR' : 'SYS', message)
     })
     this.removeRxListener = customGattSession.onReceive((data, cardId) => {
@@ -141,6 +147,7 @@ Page({
     this.active = false
     this.resetSliderState()
     this.frameDecoder?.reset()
+    this.textDecoder?.reset()
   },
 
   loadCard(): boolean {
@@ -158,7 +165,11 @@ Page({
           colorHues[control.id] = hexToHue(control.initialValue)
         }
       }
-      this.frameDecoder = ['fixed-frame', 'length-field-frame'].includes(card.protocol.receiveFrame.mode)
+      const receiveText = card.protocol.receiveText
+      this.textDecoder = receiveText && receiveText.encoding !== 'hex'
+        ? new TextStreamDecoder(receiveText.encoding, receiveText.delimiter, receiveText.maxBufferLength)
+        : null
+      this.frameDecoder = !this.textDecoder && ['fixed-frame', 'length-field-frame'].includes(card.protocol.receiveFrame.mode)
         ? new FrameStreamDecoder(card.protocol.receiveFrame)
         : null
       this.setData({
@@ -237,6 +248,20 @@ Page({
     const control = this.findControl(e.currentTarget.dataset.id)
     if (!control || control.type !== 'button') return
     await this.sendCommand(control.command)
+  },
+
+  async onPairingTap(e: WechatMiniprogram.BaseEvent) {
+    const control = this.findControl(e.currentTarget.dataset.id)
+    if (!control || control.type !== 'pairing') return
+    if (this.data.state !== 'ready') {
+      wx.showToast({ title: '请先连接设备', icon: 'none' })
+      return
+    }
+    const sent = await this.sendCommand(control.command)
+    if (sent) {
+      this.addLog('SYS', '配对请求指令已发送，等待设备发起 BLE 安全协商')
+      wx.showToast({ title: '配对请求已发送', icon: 'success' })
+    }
   },
 
   async onToggleChange(e: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
@@ -364,7 +389,10 @@ Page({
       if (!card) throw new Error('卡片配置未加载')
       const payload = compileCommand(command, value, card.protocol)
       await customGattSession.write(payload, mergeKey)
-      this.addLog('TX', bufferToHex(payload))
+      const rawHex = bufferToHex(payload)
+      const text = command.encoding === 'ascii' || command.encoding === 'utf8'
+        ? bufferToText(payload, command.encoding) : ''
+      this.addLog('TX', text ? `${text} | HEX: ${rawHex}` : rawHex)
       return true
     } catch (e) {
       if (!(e instanceof WriteSupersededError)) {
@@ -377,6 +405,14 @@ Page({
   },
 
   handleReceive(data: ArrayBuffer) {
+    if (this.textDecoder) {
+      this.addLog('RX', `HEX: ${bufferToHex(data)}`)
+      const result = this.textDecoder.push(data)
+      result.errors.forEach(error => this.addLog('ERR', `文本组帧：${error}`))
+      const encoding = this.data.card?.protocol.receiveText?.encoding || 'ascii'
+      result.frames.forEach(frame => this.addLog('RX', `${encoding.toUpperCase()}: ${frame}`))
+      return
+    }
     this.addLog('RX', bufferToHex(data))
     if (this.frameDecoder) {
       const result = this.frameDecoder.push(data)
@@ -467,6 +503,7 @@ Page({
     this.pendingLogs = []
     this.displayErrors = {}
     this.frameDecoder = null
+    this.textDecoder = null
     this.removeStateListener?.()
     this.removeRxListener?.()
     await customGattSession.disconnectCard(this.cardId, 'pageUnload')

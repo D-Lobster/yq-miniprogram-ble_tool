@@ -1,0 +1,793 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yq:ble-card:schema:v1",
+  "title": "YQ BLE Card Exchange Format",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "formatVersion",
+    "card"
+  ],
+  "properties": {
+    "format": {
+      "const": "yq-ble-card"
+    },
+    "formatVersion": {
+      "const": 1
+    },
+    "card": {
+      "$ref": "#/$defs/card"
+    }
+  },
+  "$defs": {
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "encoding",
+        "template"
+      ],
+      "properties": {
+        "encoding": {
+          "enum": [
+            "hex",
+            "utf8",
+            "ascii"
+          ]
+        },
+        "template": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valueType": {
+          "enum": [
+            "uint8",
+            "int8",
+            "uint16_le",
+            "uint16_be",
+            "int16_le",
+            "int16_be"
+          ]
+        },
+        "lineEnding": {
+          "enum": [
+            "none",
+            "cr",
+            "lf",
+            "crlf"
+          ]
+        }
+      }
+    },
+    "checksum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "startOffset",
+        "excludeTail",
+        "placement",
+        "insertOffset",
+        "byteOrder"
+      ],
+      "properties": {
+        "algorithm": {
+          "enum": [
+            "none",
+            "sum8",
+            "sum8_twos_complement",
+            "xor8",
+            "crc8_maxim",
+            "crc8_atm",
+            "crc16_modbus",
+            "crc16_ccitt_false"
+          ]
+        },
+        "startOffset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excludeTail": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "placement": {
+          "enum": [
+            "append",
+            "insert"
+          ]
+        },
+        "insertOffset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byteOrder": {
+          "enum": [
+            "little",
+            "big"
+          ]
+        }
+      }
+    },
+    "endpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serviceUuid",
+        "characteristicUuid",
+        "expected"
+      ],
+      "properties": {
+        "serviceUuid": {
+          "type": "string",
+          "minLength": 4
+        },
+        "characteristicUuid": {
+          "type": "string",
+          "minLength": 4
+        },
+        "expected": {
+          "enum": [
+            "write",
+            "writeNoResponse",
+            "notify",
+            "indicate",
+            "read"
+          ]
+        }
+      }
+    },
+    "frameField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "byteLength",
+        "scale",
+        "offset"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "header",
+            "length",
+            "fixed",
+            "value",
+            "array",
+            "checksum",
+            "tail"
+          ]
+        },
+        "byteLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "valueType": {
+          "enum": [
+            "uint8",
+            "int8",
+            "uint16_le",
+            "uint16_be",
+            "int16_le",
+            "int16_be"
+          ]
+        },
+        "fixedBytes": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        },
+        "variableLength": {
+          "type": "boolean"
+        },
+        "enumValues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "value"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "mask": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bitShift": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scale": {
+          "type": "number"
+        },
+        "offset": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        }
+      }
+    },
+    "frameSchema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "direction",
+        "mode",
+        "fields",
+        "maxFrameLength",
+        "lengthAdjustment",
+        "checksum"
+      ],
+      "properties": {
+        "direction": {
+          "const": "rx"
+        },
+        "mode": {
+          "enum": [
+            "raw",
+            "single-notify-frame",
+            "fixed-frame",
+            "length-field-frame"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/frameField"
+          },
+          "maxItems": 64
+        },
+        "maxFrameLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "lengthFieldId": {
+          "type": "string"
+        },
+        "lengthAdjustment": {
+          "type": "integer"
+        },
+        "checksum": {
+          "$ref": "#/$defs/checksum"
+        }
+      }
+    },
+    "protocol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "checksum",
+        "receiveChecksum",
+        "receiveFrame",
+        "lengthAdjustment",
+        "receiveText"
+      ],
+      "properties": {
+        "checksum": {
+          "$ref": "#/$defs/checksum"
+        },
+        "receiveChecksum": {
+          "$ref": "#/$defs/checksum"
+        },
+        "receiveFrame": {
+          "$ref": "#/$defs/frameSchema"
+        },
+        "lengthAdjustment": {
+          "type": "integer"
+        },
+        "receiveText": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "encoding",
+            "delimiter",
+            "maxBufferLength"
+          ],
+          "properties": {
+            "encoding": {
+              "enum": [
+                "hex",
+                "ascii",
+                "utf8"
+              ]
+            },
+            "delimiter": {
+              "enum": [
+                "none",
+                "cr",
+                "lf",
+                "crlf"
+              ]
+            },
+            "maxBufferLength": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 4096
+            }
+          }
+        }
+      }
+    },
+    "baseControl": {
+      "type": "object",
+      "required": [
+        "id",
+        "label",
+        "order",
+        "type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "disabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "button": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "command"
+          ],
+          "properties": {
+            "type": {
+              "const": "button"
+            },
+            "command": {
+              "$ref": "#/$defs/command"
+            }
+          }
+        }
+      ]
+    },
+    "pairing": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "command"
+          ],
+          "properties": {
+            "type": {
+              "const": "pairing"
+            },
+            "command": {
+              "$ref": "#/$defs/command"
+            }
+          }
+        }
+      ]
+    },
+    "toggle": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "onCommand",
+            "offCommand"
+          ],
+          "properties": {
+            "type": {
+              "const": "toggle"
+            },
+            "onCommand": {
+              "$ref": "#/$defs/command"
+            },
+            "offCommand": {
+              "$ref": "#/$defs/command"
+            },
+            "initialValue": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "slider": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "min",
+            "max",
+            "step",
+            "protocolMin",
+            "protocolMax",
+            "sendMode",
+            "throttleMs",
+            "command"
+          ],
+          "properties": {
+            "type": {
+              "const": "slider"
+            },
+            "min": {
+              "type": "number"
+            },
+            "max": {
+              "type": "number"
+            },
+            "step": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "unit": {
+              "type": "string"
+            },
+            "protocolMin": {
+              "type": "number"
+            },
+            "protocolMax": {
+              "type": "number"
+            },
+            "sendMode": {
+              "enum": [
+                "release",
+                "realtime"
+              ]
+            },
+            "throttleMs": {
+              "type": "integer",
+              "minimum": 50
+            },
+            "command": {
+              "$ref": "#/$defs/command"
+            }
+          }
+        }
+      ]
+    },
+    "choice": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "options",
+            "command"
+          ],
+          "properties": {
+            "type": {
+              "const": "choice"
+            },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "value"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "command": {
+              "$ref": "#/$defs/command"
+            }
+          }
+        }
+      ]
+    },
+    "color": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "initialValue",
+            "command"
+          ],
+          "properties": {
+            "type": {
+              "const": "color"
+            },
+            "initialValue": {
+              "type": "string",
+              "pattern": "^#[0-9A-Fa-f]{6}$"
+            },
+            "command": {
+              "$ref": "#/$defs/command"
+            }
+          }
+        }
+      ]
+    },
+    "text": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "maxLength",
+            "command"
+          ],
+          "properties": {
+            "type": {
+              "const": "text"
+            },
+            "placeholder": {
+              "type": "string"
+            },
+            "maxLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 512
+            },
+            "command": {
+              "$ref": "#/$defs/command"
+            }
+          }
+        }
+      ]
+    },
+    "display": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "commandOffset",
+            "commandValue",
+            "byteOffset",
+            "valueType",
+            "scale",
+            "offset"
+          ],
+          "properties": {
+            "type": {
+              "const": "display"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "fieldName": {
+              "type": "string"
+            },
+            "commandOffset": {
+              "type": "integer",
+              "minimum": -1
+            },
+            "commandValue": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "byteOffset": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "valueType": {
+              "enum": [
+                "uint8",
+                "int8",
+                "uint16_le",
+                "uint16_be",
+                "int16_le",
+                "int16_be"
+              ]
+            },
+            "scale": {
+              "type": "number"
+            },
+            "offset": {
+              "type": "number"
+            }
+          }
+        }
+      ]
+    },
+    "group": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseControl"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "group"
+            },
+            "description": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "card": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "status",
+        "name",
+        "icon",
+        "color",
+        "gatt",
+        "protocol",
+        "controls",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "const": 4
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "verified"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "icon": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "gatt": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "write": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "rx": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "read": {
+              "$ref": "#/$defs/endpoint"
+            },
+            "mtu": {
+              "type": "integer",
+              "minimum": 23,
+              "maximum": 517
+            }
+          }
+        },
+        "protocol": {
+          "$ref": "#/$defs/protocol"
+        },
+        "controls": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/button"
+              },
+              {
+                "$ref": "#/$defs/pairing"
+              },
+              {
+                "$ref": "#/$defs/toggle"
+              },
+              {
+                "$ref": "#/$defs/slider"
+              },
+              {
+                "$ref": "#/$defs/choice"
+              },
+              {
+                "$ref": "#/$defs/color"
+              },
+              {
+                "$ref": "#/$defs/text"
+              },
+              {
+                "$ref": "#/$defs/display"
+              },
+              {
+                "$ref": "#/$defs/group"
+              }
+            ]
+          }
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "updatedAt": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

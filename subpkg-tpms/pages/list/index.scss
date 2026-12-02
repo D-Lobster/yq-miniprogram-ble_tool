@@ -177,3 +177,13 @@
   margin-top: 40rpx;
   padding: 0 4rpx;
 }
+
+.footer-row {
+  display: flex;
+  gap: 16rpx;
+}
+
+.footer-cell {
+  flex: 1;
+  min-width: 0;
+}

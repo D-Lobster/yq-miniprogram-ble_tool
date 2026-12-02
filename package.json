@@ -1,0 +1,25 @@
+{
+  "name": "yq-miniprogram-ble_tool",
+  "version": "1.0.0",
+  "description": "YQ小程序平台",
+  "main": "index.js",
+  "scripts": {
+    "test": "npm run test:framework && npm run test:ble-mtu && npm run test:find-service",
+    "generate:ai-rules": "node scripts/generate-ai-config-rules.js",
+    "test:framework": "tsc common/framework/custom-card-types.ts common/framework/protocol-checksum.ts common/framework/receive-parser.ts common/framework/frame-parser.ts common/framework/command-codec.ts common/framework/text-stream-decoder.ts common/framework/card-config-transfer.ts common/framework/custom-card-store.ts common/framework/color-utils.ts --target ES2020 --module commonjs --types miniprogram-api-typings --outDir tmp/framework-test --skipLibCheck && node tests/framework-regression.js",
+    "test:ble-mtu": "tsc common/ble/ble-connector.ts --target ES2020 --module commonjs --types miniprogram-api-typings --rootDir . --outDir tmp/ble-mtu-test --skipLibCheck && node tests/ble-mtu-regression.js",
+    "test:find-service": "tsc common/ble/ble-connector.ts --target ES2020 --module commonjs --types miniprogram-api-typings --rootDir . --outDir tmp/ble-mtu-test --skipLibCheck && node tests/find-service-uuid-regression.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/d-lobster/yq-miniprogram-ble_tool.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "miniprogram-api-typings": "^5.2.1",
+    "typescript": "5.3"
+  }
+}

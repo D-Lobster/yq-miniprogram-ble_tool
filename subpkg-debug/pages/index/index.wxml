@@ -135,6 +135,23 @@
       <view class="section file-section" wx:if="{{!isTransferring}}">
         <text class="section-title">文件 / 图片</text>
 
+        <!-- 目标分辨率（手动选择，避免选错设备） -->
+        <view class="res-row">
+          <text class="res-title">目标分辨率</text>
+          <view class="res-btns">
+            <view
+              wx:for="{{resOptions}}"
+              wx:key="id"
+              class="res-btn {{resId === item.id ? 'active' : ''}}"
+              data-id="{{item.id}}"
+              bindtap="onSelectRes"
+            >
+              <text class="res-btn-label">{{item.label}}</text>
+              <text class="res-btn-note">{{item.note}}</text>
+            </view>
+          </view>
+        </view>
+
         <!-- 图片选择区域 -->
         <view class="image-select-area" wx:if="{{!fileSelected}}">
           <view wx:if="{{!imageSelected}}" class="file-empty">
@@ -170,7 +187,7 @@
               </view>
               <view class="info-row" wx:if="{{processedImageSize > 0}}">
                 <text class="info-label">处理后:</text>
-                <text class="info-value highlight">{{processedImageSizeText}} / 60KB</text>
+                <text class="info-value highlight">{{processedImageSizeText}} / {{resMaxText}}</text>
               </view>
               <view class="info-row" wx:if="{{encodeInfo}}">
                 <text class="info-label">编码参数:</text>

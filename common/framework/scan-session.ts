@@ -12,6 +12,7 @@
  */
 
 import { BleScanner, ScanDevice } from '../ble/ble-scanner'
+import { BleCore } from '../ble/ble-core'
 import { ToolScanFilter } from './tool-types'
 
 /** 扫描会话状态 */
@@ -39,6 +40,9 @@ export interface ScanStartOptions {
 /**
  * 扫描会话 — 一次扫描生命周期。
  *
+ * 除基础三态外，还支持：蓝牙未开启（10001）/未初始化（10000）导致启动失败时，
+ * 挂起一次性监听，用户开启蓝牙后自动按原参数重扫，无需回到页面手动点击。
+ *
  * 用法：
  *   const session = new ScanSession()
  *   session.onDeviceFound = (d) => { ... }
@@ -55,6 +59,8 @@ export class ScanSession {
   private _throttleMs = 0
   private _throttleDevice: ScanDevice | null = null
   private _runId = 0
+  /** 蓝牙关闭时挂起的自动重扫监听（用户开蓝牙后触发一次） */
+  private _adapterRetryHandler: ((available: boolean) => void) | null = null
 
   /** 设备发现回调 */
   onDeviceFound: ((device: ScanDevice) => void) | null = null
@@ -109,6 +115,8 @@ export class ScanSession {
 
   /** 启动扫描 */
   async start(options: ScanStartOptions = {}): Promise<void> {
+    this.clearAdapterRetry()
+
     if (this._state === ScanSessionState.SCANNING) {
       const stopped = await this.stop()
       if (!stopped) throw new Error('无法停止上一轮蓝牙扫描，请稍后重试')
@@ -136,6 +144,8 @@ export class ScanSession {
       if (this.onStateChange) {
         try { this.onStateChange(this._state) } catch (_e) { /* ignore */ }
       }
+      // 蓝牙未开启/未初始化时挂自动重扫，用户开蓝牙后无需手动点击
+      this.scheduleAdapterRetry(options, e)
       throw e
     }
 
@@ -152,6 +162,7 @@ export class ScanSession {
 
   /** 停止扫描，返回系统是否确认停止 */
   async stop(): Promise<boolean> {
+    this.clearAdapterRetry()
     this._runId += 1
     if (this._throttleTimer) { clearTimeout(this._throttleTimer); this._throttleTimer = null }
     if (this._state !== ScanSessionState.SCANNING) return true
@@ -167,6 +178,18 @@ export class ScanSession {
     return true
   }
 
+  /** 系统扫描已停止（超时、蓝牙关闭或外部停止），同步会话。 */
+  reconcileStopped(): void {
+    if (this._state !== ScanSessionState.SCANNING) return
+    if (this._throttleTimer) { clearTimeout(this._throttleTimer); this._throttleTimer = null }
+    this._throttleDevice = null
+    this.scanner.reconcileStopped()
+    if ((this._state as ScanSessionState) !== ScanSessionState.STOPPED) {
+      this._state = ScanSessionState.STOPPED
+      this.onStateChange?.(this._state, 'manual')
+    }
+  }
+
   /** 获取已发现设备列表（按 RSSI 降序） */
   getDevices(): ScanDevice[] {
     return this.scanner.getDevices()
@@ -174,11 +197,46 @@ export class ScanSession {
 
   /** 销毁会话，释放资源 */
   destroy(): void {
+    this.clearAdapterRetry()
     if (this._throttleTimer) { clearTimeout(this._throttleTimer); this._throttleTimer = null }
     this.onDeviceFound = null
     this.onStateChange = null
     this._runId += 1
     this.scanner.destroy()
     this._state = ScanSessionState.STOPPED
+  }
+
+  /**
+   * 蓝牙适配器不可用（10001 蓝牙未开启 / 10000 未初始化）时挂一次性监听：
+   * 用户开启蓝牙后按原参数自动重扫；手动重扫、停止或销毁会话时取消
+   */
+  private scheduleAdapterRetry(options: ScanStartOptions, e: unknown): void {
+    const code = (e as { errCode?: number })?.errCode
+    if (code !== 10001 && code !== 10000) return
+    if (this._adapterRetryHandler) return
+
+    const runId = this._runId
+    const core = BleCore.getInstance()
+    this._adapterRetryHandler = (available: boolean) => {
+      if (!available) return
+      if (runId !== this._runId) { this.clearAdapterRetry(); return }
+      this.clearAdapterRetry()
+      this.start(options).catch(() => { /* 首次失败已通知页面，自动重试失败不再打扰 */ })
+    }
+    core.onStateChange(this._adapterRetryHandler)
+
+    // 竞态兜底：监听注册完成前蓝牙可能刚被用户打开
+    core.getState()
+      .then((state) => {
+        if (state.available && this._adapterRetryHandler) this._adapterRetryHandler(true)
+      })
+      .catch(() => { /* 状态不可读时等待下一次状态变化 */ })
+  }
+
+  /** 取消挂起的自动重扫监听 */
+  private clearAdapterRetry(): void {
+    if (!this._adapterRetryHandler) return
+    BleCore.getInstance().offStateChange(this._adapterRetryHandler)
+    this._adapterRetryHandler = null
   }
 }

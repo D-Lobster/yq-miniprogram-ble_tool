@@ -24,7 +24,7 @@ const TOOL_LIST: ToolEntry[] = [
       color: '#1677FF',
       category: 'sensor',
       bleMode: 'broadcast',
-      entryPage: 'pages/list/index',
+      entryPage: 'pages/mode/index',
       status: 'stable',
       version: '1.0.0',
       scanFilter: { nameContains: 'YT' },

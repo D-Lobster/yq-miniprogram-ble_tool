@@ -33,6 +33,8 @@ class BleScanner {
   private core: BleCore
   private isScanning = false
   private stopUnconfirmed = false
+  private starting = false
+  private stopPending: Promise<boolean> | null = null
   private devices: ScanDevice[] = []
   private callbacks: DeviceFoundCallback[] = []
   private stopCallbacks: ScanStopCallback[] = []
@@ -45,7 +47,7 @@ class BleScanner {
     this.core = core || BleCore.getInstance()
 
     this.deviceFoundHandler = (res) => {
-      if (this.disposed || !this.isScanning) return
+      if (this.disposed || (!this.isScanning && !this.starting)) return
 
       for (const dev of res.devices) {
         this.handleDevice(dev)
@@ -56,6 +58,7 @@ class BleScanner {
   /** 启动扫描 */
   async start(filter?: ScanFilter): Promise<void> {
     await this.core.init()
+    if (this.disposed) return
 
     // openBluetoothAdapter 可能清除已注册的设备发现监听（部分 Android 机型），
     // 每次 start 先 off 再 on，防止重复注册累积
@@ -63,8 +66,9 @@ class BleScanner {
     wx.onBluetoothDeviceFound(this.deviceFoundHandler)
 
     const state = await this.core.getState()
+    if (this.disposed) return
     if (!state.available) {
-      throw new Error('蓝牙不可用，请在系统设置中开启蓝牙')
+      throw Object.assign(new Error('蓝牙不可用，请在系统设置中开启蓝牙'), { errCode: 10001 })
     }
 
     // 清空设备列表（在扫描开始前完成，避免与发现回调竞态）
@@ -78,6 +82,7 @@ class BleScanner {
     }
 
     // 开始扫描（传递 services 做系统级过滤，减少功耗）
+    this.starting = true
     await new Promise<void>((resolve, reject) => {
       wx.startBluetoothDevicesDiscovery({
         allowDuplicatesKey: true,
@@ -85,21 +90,33 @@ class BleScanner {
         powerLevel: 'high',
         services: filter?.services || [],
         success: () => {
+          this.starting = false
+          if (this.disposed) {
+            wx.stopBluetoothDevicesDiscovery({})
+            resolve()
+            return
+          }
           this.isScanning = true
           this.stopUnconfirmed = false
           resolve()
         },
         fail: (res) => {
-          reject(new Error(parseBleError(res)))
+          this.starting = false
+          const error = Object.assign(new Error(parseBleError(res)), { errCode: res.errCode })
+          reject(error)
         }
       })
     })
 
     // 自动超时
+    if (this.disposed) return
     const timeout = filter?.timeout ?? 15
-    this.timeoutTimer = setTimeout(() => {
-      this.stop('timeout')
-    }, timeout * 1000) as unknown as number
+    // timeout=0: continuous production monitoring until manual stop.
+    if (timeout > 0) {
+      this.timeoutTimer = setTimeout(() => {
+        this.stop('timeout')
+      }, timeout * 1000) as unknown as number
+    }
   }
 
   /** 停止扫描，返回系统是否确认停止 */
@@ -111,22 +128,48 @@ class BleScanner {
 
     if (!this.isScanning && !this.stopUnconfirmed) return true
 
-    // 先暂停设备回调；系统停止失败时保留未确认状态，允许调用方重试。
-    this.isScanning = false
+    if (this.stopPending) return this.stopPending
 
-    return new Promise<boolean>((resolve) => {
+    // 停止得到系统确认之前继续接收，失败时不能让接收链路静默关闭。
+    const pending = new Promise<boolean>((resolve) => {
       wx.stopBluetoothDevicesDiscovery({
         success: () => {
+          this.isScanning = false
           this.stopUnconfirmed = false
           this.notifyStop(reason)
           resolve(true)
         },
-        fail: () => {
+        fail: async () => {
+          try {
+            const state = await this.core.getState()
+            if (!state.available || !state.discovering) {
+              this.isScanning = false
+              this.stopUnconfirmed = false
+              this.notifyStop(reason)
+              resolve(true)
+              return
+            }
+          } catch (_e) { /* 未确认停止，保持接收能力 */ }
+          this.isScanning = !this.disposed
           this.stopUnconfirmed = true
           resolve(false)
         },
       })
     })
+    this.stopPending = pending
+    try { return await pending } finally { this.stopPending = null }
+  }
+
+  /** 系统已确认不再扫描：同步本地状态，不再重复调用停止接口。 */
+  reconcileStopped(): void {
+    if (!this.isScanning && !this.stopUnconfirmed) return
+    if (this.timeoutTimer) {
+      clearTimeout(this.timeoutTimer)
+      this.timeoutTimer = null
+    }
+    this.isScanning = false
+    this.stopUnconfirmed = false
+    this.notifyStop('manual')
   }
 
   /** 注册设备发现回调 */
@@ -141,6 +184,7 @@ class BleScanner {
 
   /** 销毁扫描器，释放全局监听和页面回调 */
   destroy(): void {
+    const needsStop = this.isScanning || this.stopUnconfirmed
     this.disposed = true
     this.callbacks = []
     this.stopCallbacks = []
@@ -152,7 +196,7 @@ class BleScanner {
       this.timeoutTimer = null
     }
     this.isScanning = false
-    wx.stopBluetoothDevicesDiscovery({})
+    if (needsStop && !this.stopPending) wx.stopBluetoothDevicesDiscovery({})
 
     ;(wx.offBluetoothDeviceFound as any)(this.deviceFoundHandler)
   }

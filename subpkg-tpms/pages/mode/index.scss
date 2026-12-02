@@ -1,0 +1,4 @@
+.mode-page { padding: 24rpx; min-height: 100vh; box-sizing: border-box; background: var(--color-bg); }
+.mode-card { display:flex; align-items:center; padding:32rpx 24rpx; margin-bottom:20rpx; background:var(--color-card); border:1rpx solid var(--color-border); border-radius:var(--radius-lg); gap:24rpx; }
+.mode-icon { width:96rpx; height:96rpx; display:flex; align-items:center; justify-content:center; background:rgba(14, 165, 160, 0.08); color:var(--color-primary); font-weight:700; border-radius:18rpx; }
+.mode-copy { flex:1; min-width:0; } .mode-title { display:block; font-size:34rpx; font-weight:600; } .mode-desc { display:block; color:var(--color-desc); font-size:25rpx; margin-top:8rpx; } .arrow { font-size:44rpx; color:var(--color-muted); }

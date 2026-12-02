@@ -20,6 +20,10 @@
         <text>{{item.label}}</text>
         <button disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindtap="onButtonTap">发送</button>
       </view>
+      <view wx:elif="{{item.type === 'pairing'}}" class="control-block">
+        <button class="read-button" disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindtap="onPairingTap">{{item.label}}</button>
+        <text class="help-text">发送配对请求指令；设备固件需继续发起 BLE 安全协商。指令写入成功不代表 Bonding 已完成。</text>
+      </view>
       <view wx:elif="{{item.type === 'toggle'}}" class="control-row">
         <text>{{item.label}}</text>
         <switch checked="{{controlValues[item.id]}}" disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindchange="onToggleChange" color="{{card.color}}" />

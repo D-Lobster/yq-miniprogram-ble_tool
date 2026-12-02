@@ -3,6 +3,7 @@ tmp/
 debug/
 *.py
 *.md
+!docs/AI_PROTOCOL_CONFIG_RULES.md
+!docs/YQ_BLE_TOOL_V4_IMPLEMENTATION.md
 *.png
-package.json
-package-lock.json
+project.private.config.json

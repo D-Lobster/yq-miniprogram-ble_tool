@@ -39,27 +39,60 @@ Page({
   onLoad() {
     addRingPageRef()
     this.checkBinding()
-    // 继承已有连接时，重新注册数据回调（设备页连接后不会注册 onNotify）
+    // 继承已有连接时，重新注册数据/断开回调（设备页连接后不会注册）
     const connector = getRingConnector()
     if (connector?.isConnected()) {
       this.setData({ bindingStatus: '已连接' })
-      const handler = (_charId: string, data: ArrayBuffer) => {
-        this.handleData(data)
-      }
-      connector.onNotify(handler)
-      ;(this as any)._notifyBinding = { connector, handler }
+      this.bindConnector(connector)
     }
   },
 
   onUnload() {
     // 页面销毁时移除回调，防止残留回调引用已销毁页面
-    const binding = (this as any)._notifyBinding
-    if (binding?.connector && binding?.handler) {
-      binding.connector.offNotify(binding.handler)
-    }
-    ;(this as any)._notifyBinding = null
+    this.unbindConnector()
     // 最后一页退出时自动断开连接
     removeRingPageRef()
+  },
+
+  /** 绑定连接器：数据回调 + 断开回调（重复调用先解绑旧的） */
+  bindConnector(connector: BleConnector) {
+    this.unbindConnector()
+
+    const handler = (_charId: string, data: ArrayBuffer) => {
+      this.handleData(data)
+    }
+    const disconnectHandler = () => {
+      this.handleDisconnected()
+    }
+    connector.onNotify(handler)
+    connector.onDisconnected(disconnectHandler)
+    ;(this as any)._notifyBinding = { connector, handler, disconnectHandler }
+  },
+
+  /** 解绑连接器（页面卸载或换连接器时调用） */
+  unbindConnector() {
+    const binding = (this as any)._notifyBinding
+    if (binding?.connector) {
+      if (binding.handler) binding.connector.offNotify(binding.handler)
+      if (binding.disconnectHandler) {
+        binding.connector.offDisconnected(binding.disconnectHandler)
+      }
+    }
+    ;(this as any)._notifyBinding = null
+  },
+
+  /** 设备侧断开：清掉连接状态和所有测量显示，避免残留旧数据 */
+  handleDisconnected() {
+    const bound = getStorage<any>('ring_boundDevice', null)
+    this.setData({
+      bindingStatus: bound ? '已绑定' : '未绑定',
+      ppgEnabled: false,
+      ppgMode: 0,
+      heartRate: 0,
+      spo2: 0,
+      hrv: 0,
+    })
+    wx.showToast({ title: '设备已断开', icon: 'none' })
   },
 
   onShow() {
@@ -69,18 +102,10 @@ Page({
       this.setData({ bindingStatus: '已连接' })
 
       const binding = (this as any)._notifyBinding
-      // 如果连接器已切换，从旧连接器移除并注册到新连接器
+      // 连接器切换过才需要重新绑定；未变则原回调仍然有效
       if (!binding || binding.connector !== connector) {
-        if (binding?.handler) {
-          binding.connector.offNotify(binding.handler)
-        }
-        const newHandler = (_charId: string, data: ArrayBuffer) => {
-          this.handleData(data)
-        }
-        connector.onNotify(newHandler)
-        ;(this as any)._notifyBinding = { connector, handler: newHandler }
+        this.bindConnector(connector)
       }
-      // 连接器未变，handler 仍在 — 无需操作
     } else {
       // 未连接时回退到绑定状态
       const bound = getStorage<any>('ring_boundDevice', null)
@@ -116,11 +141,7 @@ Page({
 
       // 发现 GKVU 服务 + 注册 Notify 回调（由 ring-connect 统一处理）
       const handles = await discoverGKVU(connector)
-      const handler = (_charId: string, data: ArrayBuffer) => {
-        this.handleData(data)
-      }
-      connector.onNotify(handler)
-      ;(this as any)._notifyBinding = { connector, handler }
+      this.bindConnector(connector)
       await setRingConnector(connector, handles)
 
       wx.hideLoading()
@@ -170,6 +191,10 @@ Page({
         break
       case PROTOCOL.K_BATTERY:
         this.setData({ battery: frame.battery || 0 })
+        break
+      case PROTOCOL.K_PPG_STATE:
+        // 以设备回报为准：超时、脱手会自动停止，界面跟着变
+        this.setData({ ppgEnabled: (frame.ppgState || 0) === 1 })
         break
     }
   },

@@ -4,11 +4,15 @@
  * @date 2026-07-14
  */
 
-export const CUSTOM_CARD_SCHEMA_VERSION = 3 as const
+export const CUSTOM_CARD_SCHEMA_VERSION = 4 as const
 
 export type CardStatus = 'draft' | 'verified'
 export type EndpointCapability = 'write' | 'writeNoResponse' | 'notify' | 'indicate' | 'read'
-export type CommandEncoding = 'hex' | 'utf8'
+export type CommandEncoding = 'hex' | 'utf8' | 'ascii'
+export type TextEncoding = 'ascii' | 'utf8'
+export type ReceiveEncoding = 'hex' | TextEncoding
+export type TextDelimiter = 'none' | 'cr' | 'lf' | 'crlf'
+export type CommandLineEnding = TextDelimiter
 export type NumericType = 'uint8' | 'int8' | 'uint16_le' | 'uint16_be' | 'int16_le' | 'int16_be'
 export type ChecksumAlgorithm =
   | 'none'
@@ -63,11 +67,18 @@ export interface FrameSchema {
   checksum: ChecksumConfig
 }
 
+export interface TextReceiveConfig {
+  encoding: ReceiveEncoding
+  delimiter: TextDelimiter
+  maxBufferLength: number
+}
+
 export interface ProtocolConfig {
   checksum: ChecksumConfig
   receiveChecksum: ChecksumConfig
   receiveFrame: FrameSchema
   lengthAdjustment: number
+  receiveText?: TextReceiveConfig
 }
 
 export interface GattEndpoint {
@@ -94,6 +105,7 @@ export interface CommandTemplate {
   encoding: CommandEncoding
   template: string
   valueType?: NumericType
+  lineEnding?: CommandLineEnding
 }
 
 interface BaseControl {
@@ -116,6 +128,11 @@ export interface FeedbackBinding {
 
 export interface ButtonControl extends BaseControl {
   type: 'button'
+  command: CommandTemplate
+}
+
+export interface PairingControl extends BaseControl {
+  type: 'pairing'
   command: CommandTemplate
 }
 
@@ -182,6 +199,7 @@ export interface GroupControl extends BaseControl {
 
 export type ControlConfig =
   | ButtonControl
+  | PairingControl
   | ToggleControl
   | SliderControl
   | ChoiceControl
@@ -214,6 +232,10 @@ export interface CardValidationResult {
 
 export type ControlType = ControlConfig['type']
 
+const CONTROL_TYPES: ControlType[] = [
+  'button', 'pairing', 'toggle', 'slider', 'choice', 'color', 'text', 'display', 'group',
+]
+
 export function createDefaultProtocol(): ProtocolConfig {
   const checksum: ChecksumConfig = {
     algorithm: 'none',
@@ -228,6 +250,7 @@ export function createDefaultProtocol(): ProtocolConfig {
     receiveChecksum: { ...checksum },
     receiveFrame: createDefaultFrameSchema(checksum),
     lengthAdjustment: 0,
+    receiveText: { encoding: 'hex', delimiter: 'crlf', maxBufferLength: 1024 },
   }
 }
 
@@ -282,6 +305,9 @@ export function createDefaultControl(type: ControlType, order: number): ControlC
   const base = { id: createId('control'), label: '新控件', order }
   if (type === 'button') {
     return { ...base, type, label: '按钮', command: { encoding: 'hex', template: 'AA 01 01 55' } }
+  }
+  if (type === 'pairing') {
+    return { ...base, type, label: '发起配对', command: { encoding: 'ascii', template: 'AT+PAIR=1', lineEnding: 'crlf' } }
   }
   if (type === 'toggle') {
     return {
@@ -338,7 +364,7 @@ export function cloneControl(control: ControlConfig): ControlConfig {
       offCommand: { ...control.offCommand },
     }
   }
-  if (control.type === 'button' || control.type === 'slider' || control.type === 'text' || control.type === 'color') {
+  if (control.type === 'button' || control.type === 'pairing' || control.type === 'slider' || control.type === 'text' || control.type === 'color') {
     return { ...control, feedback, command: { ...control.command } }
   }
   if (control.type === 'choice') {
@@ -369,6 +395,7 @@ export function cloneCard(card: CustomBleCard): CustomBleCard {
       checksum: { ...card.protocol.checksum },
       receiveChecksum: { ...card.protocol.receiveChecksum },
       receiveFrame: cloneFrameSchema(card.protocol.receiveFrame),
+      receiveText: card.protocol.receiveText ? { ...card.protocol.receiveText } : undefined,
     },
     controls: card.controls.map(cloneControl),
   }
@@ -439,6 +466,13 @@ function validateProtocol(protocol: ProtocolConfig | undefined, errors: string[]
     if (!['little', 'big'].includes(config.byteOrder)) errors.push(`${label}CRC 字节序无效`)
   }
   if (!Number.isInteger(protocol.lengthAdjustment)) errors.push('长度修正值必须是整数')
+  const receiveText = protocol.receiveText
+  if (receiveText) {
+    if (!['hex', 'ascii', 'utf8'].includes(receiveText.encoding)) errors.push('接收编码无效')
+    if (!['none', 'cr', 'lf', 'crlf'].includes(receiveText.delimiter)) errors.push('文本分帧结束符无效')
+    if (!Number.isInteger(receiveText.maxBufferLength) || receiveText.maxBufferLength < 16 ||
+      receiveText.maxBufferLength > 4096) errors.push('文本接收缓存长度必须在 16~4096 字节')
+  }
 }
 
 function validateGatt(gatt: GattProfile | undefined, errors: string[]): void {
@@ -455,7 +489,11 @@ function validateGatt(gatt: GattProfile | undefined, errors: string[]): void {
 }
 
 function validateControl(control: ControlConfig, errors: string[]): void {
-  if (!control.label.trim()) errors.push('控件名称不能为空')
+  if (!control || typeof control !== 'object') {
+    errors.push('控件配置格式无效')
+    return
+  }
+  if (typeof control.label !== 'string' || !control.label.trim()) errors.push('控件名称不能为空')
   if (control.type === 'slider') {
     if (!(control.min < control.max)) errors.push(`${control.label}：最小值必须小于最大值`)
     if (!(control.step > 0)) errors.push(`${control.label}：步长必须大于 0`)
@@ -500,6 +538,7 @@ export function validateCard(card: CustomBleCard): CardValidationResult {
   if (!card?.name?.trim()) errors.push('卡片名称不能为空')
   if ((card?.name || '').trim().length > 24) errors.push('卡片名称不能超过 24 个字符')
   if (!/^#[0-9A-F]{6}$/i.test(card?.color || '')) errors.push('主题色必须是 #RRGGBB')
+  if (!Array.isArray(card?.controls)) errors.push('控件列表必须是数组')
   if ((card?.controls?.length || 0) > 20) errors.push('每张卡片最多 20 个控件')
 
   validateProtocol(card?.protocol, errors)
@@ -509,7 +548,15 @@ export function validateCard(card: CustomBleCard): CardValidationResult {
   const receiveFieldNames = new Set((card?.protocol?.receiveFrame?.fields || [])
     .filter(field => field.kind === 'value' || field.kind === 'length')
     .map(field => field.name))
-  for (const control of card?.controls || []) {
+  for (const control of (Array.isArray(card?.controls) ? card.controls : [])) {
+    if (!control || typeof control !== 'object') {
+      errors.push('控件配置格式无效')
+      continue
+    }
+    if (!CONTROL_TYPES.includes(control.type)) {
+      errors.push(`不支持的控件类型：${String(control.type)}`)
+      continue
+    }
     if (!control.id || ids.has(control.id)) errors.push('控件 ID 不能为空或重复')
     ids.add(control.id)
     validateControl(control, errors)
