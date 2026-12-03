@@ -79,6 +79,14 @@ function testCommandCodec() {
   }
   assert.strictEqual(codec.bufferToHex(codec.parseHexBuffer('55, AA 01')), '55 AA 01')
   assert.throws(() => codec.parseHexBuffer('55 GG'), /HEX/)
+
+  protocol.receiveText.encoding = 'ascii'
+  const realtimeSlider = types.createDefaultControl('slider', 0)
+  realtimeSlider.sendMode = 'realtime'
+  realtimeSlider.command.response = { match: 'exact', success: ['OK'], timeoutMs: 1000 }
+  assert.throws(() => codec.validateControlCommand(realtimeSlider, protocol), /实时滑条/)
+  realtimeSlider.sendMode = 'release'
+  assert.doesNotThrow(() => codec.validateControlCommand(realtimeSlider, protocol))
 }
 
 function testAsciiCodec() {
@@ -100,6 +108,15 @@ function testAsciiCodec() {
   result = decoder.push(Uint8Array.from([0x0A, 0x41, 0x54, 0x2B, 0x4C, 0x4F, 0x43, 0x4B, 0x0D, 0x0A]).buffer)
   assert.deepStrictEqual(result.frames, ['AT+STATUS?', 'AT+LOCK'])
 
+  // The peripheral may split one AT line across multiple FFF2 Notify packets
+  // when the negotiated ATT MTU only allows 20 user-data bytes.
+  const statusBytes = Uint8Array.from(Buffer.from('AT+STATUS=CONNECTED,BONDED\r\n', 'ascii'))
+  const statusDecoder = new textDecoder.TextStreamDecoder('ascii', 'crlf', 1024)
+  result = statusDecoder.push(statusBytes.slice(0, 20).buffer)
+  assert.deepStrictEqual(result.frames, [])
+  result = statusDecoder.push(statusBytes.slice(20).buffer)
+  assert.deepStrictEqual(result.frames, ['AT+STATUS=CONNECTED,BONDED'])
+
   const invalidAscii = decoder.push(Uint8Array.from([0x80, 0x0D, 0x0A]).buffer)
   assert(invalidAscii.errors.some(error => error.includes('非 ASCII')))
 
@@ -111,6 +128,123 @@ function testAsciiCodec() {
   const overflow = new textDecoder.TextStreamDecoder('ascii', 'crlf', 16)
   result = overflow.push(new Uint8Array(17).fill(0x41).buffer)
   assert(result.errors.some(error => error.includes('缓存超过')))
+}
+
+async function testTextTransactions() {
+  const { TextTransaction, extractText } = require('../tmp/framework-test/text-transaction.js')
+  const { WriteQueue } = require('../tmp/framework-test/write-queue.js')
+  const tick = () => new Promise(resolve => setTimeout(resolve, 0))
+  const rule = { match: 'exact', success: ['OK'], failure: ['ERROR'], timeoutMs: 200 }
+  const transaction = new TextTransaction()
+  let writes = 0
+
+  const success = transaction.run(async () => { writes += 1 }, rule)
+  await tick()
+  transaction.receive('OK')
+  await success
+  assert.strictEqual(writes, 1)
+  assert.strictEqual(transaction.requiresReconnect, false)
+
+  const failure = transaction.run(async () => {}, rule)
+  await tick()
+  transaction.receive('ERROR')
+  await assert.rejects(failure, /设备返回失败/)
+  assert.strictEqual(transaction.requiresReconnect, false)
+
+  const timeout = transaction.run(async () => {}, { ...rule, timeoutMs: 20 })
+  await assert.rejects(timeout, /超时/)
+  assert.strictEqual(transaction.requiresReconnect, true)
+  let staleWriteExecuted = false
+  await assert.rejects(
+    transaction.run(async () => { staleWriteExecuted = true }, rule),
+    /请断开并重新连接/,
+  )
+  assert.strictEqual(staleWriteExecuted, false)
+
+  transaction.reset()
+  let releasePreflight
+  const preflight = new Promise(resolve => { releasePreflight = resolve })
+  let completed = false
+  const afterReset = transaction.run(async () => { writes += 1 }, rule, () => preflight)
+    .then(() => { completed = true })
+  transaction.receive('OK') // stale frame before the command is armed
+  await tick()
+  releasePreflight()
+  await tick()
+  assert.strictEqual(completed, false)
+  transaction.receive('OK')
+  await afterReset
+  assert.strictEqual(completed, true)
+
+  transaction.reset()
+  let releaseCancelledPreflight
+  const cancelledPreflight = new Promise(resolve => { releaseCancelledPreflight = resolve })
+  let cancelledWriteExecuted = false
+  const cancelledRun = transaction.run(
+    async () => { cancelledWriteExecuted = true },
+    rule,
+    () => cancelledPreflight,
+  )
+  await tick()
+  transaction.cancel('页面隐藏，取消待发命令')
+  releaseCancelledPreflight()
+  await assert.rejects(cancelledRun, /页面隐藏/)
+  assert.strictEqual(cancelledWriteExecuted, false)
+  assert.strictEqual(transaction.requiresReconnect, true)
+
+  transaction.reset()
+  let releaseWriteAfterAck
+  const cancelledAfterAck = transaction.run(
+    () => new Promise(resolve => { releaseWriteAfterAck = resolve }),
+    rule,
+  )
+  await tick()
+  transaction.receive('OK')
+  transaction.cancel('页面隐藏，取消未完成写入')
+  releaseWriteAfterAck()
+  await assert.rejects(cancelledAfterAck, /页面隐藏/)
+  assert.strictEqual(transaction.requiresReconnect, true)
+
+  transaction.reset()
+  await assert.rejects(
+    transaction.run(async () => { throw new Error('write failed') }, rule),
+    /write failed/,
+  )
+  assert.strictEqual(transaction.requiresReconnect, true)
+  transaction.reset()
+
+  let releaseWrite
+  const slow = transaction.run(() => new Promise(resolve => { releaseWrite = resolve }))
+  await tick()
+  assert.throws(() => transaction.assertAvailable(), /等待上一条命令/)
+  releaseWrite()
+  await slow
+
+  assert.strictEqual(
+    extractText('AT+BOND=1', {
+      prefix: 'AT+BOND=',
+      mapping: [{ value: '0', label: '未绑定' }, { value: '1', label: '已绑定' }],
+    }),
+    '已绑定',
+  )
+
+  let releaseQueue
+  let firstWrite = true
+  const queue = new WriteQueue(async () => {
+    if (firstWrite) {
+      firstWrite = false
+      await new Promise(resolve => { releaseQueue = resolve })
+    }
+  })
+  const queuedFirst = queue.enqueue(new ArrayBuffer(1))
+  await tick()
+  let idleResolved = false
+  const idle = queue.waitForIdle().then(() => { idleResolved = true })
+  const queuedSecond = queue.enqueue(new ArrayBuffer(1))
+  releaseQueue()
+  await Promise.all([queuedFirst, queuedSecond, idle])
+  assert.strictEqual(idleResolved, true)
+  console.log('Text transaction regression tests PASS')
 }
 
 function testColorConversion() {
@@ -241,12 +375,43 @@ function testLengthFrameStream() {
   assert.deepStrictEqual(parser.parseFrame(insertedFrame.buffer, inserted).fields.payload.value, [0x30, 0x31])
 }
 
+function testGattPropertyResolution() {
+  const gatt = require('../tmp/framework-test/gatt-properties.js')
+  const actual = {
+    read: true,
+    write: false,
+    writeDefault: false,
+    writeNoResponse: true,
+    notify: true,
+    indicate: false,
+  }
+  assert.strictEqual(gatt.resolveGattProperty(['write', 'writeNoResponse'], actual), 'writeNoResponse')
+  assert.strictEqual(gatt.resolveGattProperty(['writeNoResponse', 'write'], {
+    ...actual, write: true,
+  }), 'writeNoResponse')
+  assert.strictEqual(gatt.resolveGattProperty(['write', 'writeNoResponse'], {
+    ...actual, write: true,
+  }), 'write')
+  assert.strictEqual(gatt.resolveGattProperty(['indicate', 'notify'], actual), 'notify')
+  assert.strictEqual(gatt.resolveGattProperty(['write'], actual), undefined)
+  assert.deepStrictEqual(gatt.listActualGattProperties(actual), ['writeNoResponse', 'notify', 'read'])
+}
+
 function testFieldBindingValidation() {
   const card = types.createEmptyCard()
   card.protocol.receiveFrame = heatSchema()
   const display = types.createDefaultControl('display', 0)
   display.fieldName = 'temperature'
   card.controls = [display]
+  card.gatt = {
+    write: { serviceUuid: 'FFF0', characteristicUuid: 'FFF1', properties: ['write', 'writeNoResponse'] },
+    rx: { serviceUuid: 'FFF0', characteristicUuid: 'FFF2', properties: ['notify', 'indicate'] },
+    read: { serviceUuid: 'FFF0', characteristicUuid: 'FFF3', properties: ['read'] },
+  }
+  assert.strictEqual(types.validateCard(card).valid, true)
+  card.gatt.write.properties = ['notify']
+  assert(types.validateCard(card).errors.some(error => error.includes('写入端点只允许配置')))
+  card.gatt.write = { serviceUuid: 'FFF0', characteristicUuid: 'FFF1', expected: 'writeNoResponse' }
   assert.strictEqual(types.validateCard(card).valid, true)
   display.fieldName = 'missing'
   assert(types.validateCard(card).errors.some(error => error.includes('绑定的接收字段')))
@@ -267,6 +432,10 @@ function testCardConfigTransfer() {
     lastSeenAt: 123,
   }
   source.controls = [types.createDefaultControl('pairing', 0)]
+  source.gatt = {
+    write: { serviceUuid: 'FFF0', characteristicUuid: 'FFF1', expected: 'writeNoResponse' },
+    rx: { serviceUuid: 'FFF0', characteristicUuid: 'FFF2', expected: 'notify' },
+  }
   const exported = transfer.serializeCardConfig(source)
   assert(!exported.includes('private-device-id'))
   const parsed = transfer.parseCardConfigText(exported)
@@ -277,6 +446,16 @@ function testCardConfigTransfer() {
   assert.strictEqual(imported.device, undefined)
   assert.strictEqual(imported.controls[0].type, 'pairing')
   assert.notStrictEqual(imported.controls[0].id, source.controls[0].id)
+  assert.deepStrictEqual(imported.gatt.write.properties, ['writeNoResponse'])
+  assert.deepStrictEqual(imported.gatt.rx.properties, ['notify'])
+  assert.strictEqual(imported.gatt.write.expected, undefined)
+  const preview = store.previewImport(parsed)
+  const previewId = preview.id
+  const previewControlId = preview.controls[0].id
+  const committedPreview = store.commitImportPreview(preview)
+  assert.strictEqual(committedPreview.id, previewId)
+  assert.strictEqual(committedPreview.controls[0].id, previewControlId)
+  assert.throws(() => store.commitImportPreview(preview), /已存在/)
   assert.throws(() => transfer.parseCardConfigText('{bad json'), /JSON/)
 }
 
@@ -331,17 +510,22 @@ function testVersion2Migration() {
   assert.strictEqual(migratedV3[0].protocol.receiveText.encoding, 'hex')
 }
 
-function run() {
+async function run() {
   testCommandCodec()
   testAsciiCodec()
+  await testTextTransactions()
   testColorConversion()
   testFixedFrameParser()
   testSchemaValidation()
   testLengthFrameStream()
   testFieldBindingValidation()
+  testGattPropertyResolution()
   testCardConfigTransfer()
   testVersion2Migration()
   console.log('Framework regression tests PASS')
 }
 
-run()
+run().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})

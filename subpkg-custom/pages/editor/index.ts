@@ -54,8 +54,6 @@ Page({
     showSetupGuideHelp: false,
     previewText: '',
     endpointKeys: ['write', 'rx', 'read'],
-    writeModes: ['write', 'writeNoResponse'],
-    rxModes: ['notify', 'indicate'],
     numericTypes: ['uint8', 'int8', 'uint16_le', 'uint16_be', 'int16_le', 'int16_be'],
     sendModeLabels: ['松手发送', '实时发送'],
     checksumLabels: [
@@ -111,6 +109,41 @@ Page({
     const showGuide = options.showGuide === '1'
     this.setData({ setupGuideVisible: showGuide, showSetupGuideHelp: showGuide })
     this.loadCard()
+  },
+
+  onTextRuleEdit(e: WechatMiniprogram.BaseEvent) {
+    const card = this.data.card
+    if (!card) return
+    const index = card.controls.findIndex(c => c.id === e.currentTarget.dataset.id)
+    if (index < 0) return
+    const field = String(e.currentTarget.dataset.field)
+    const control = card.controls[index]
+    if (field === 'textBinding' && control.type !== 'display') return
+    if (!['textBinding', 'command', 'onCommand', 'offCommand'].includes(field)) return
+    const target = control as unknown as Record<string, any>
+    if (field !== 'textBinding' && !target[field]) return
+    const old = field === 'textBinding' ? target[field] : target[field].response
+    const example = field === 'textBinding' ? { prefix: 'AT+BOND=', mapping: [{value:'0',label:'未绑定'},{value:'1',label:'已绑定'}] } :
+      { match:'exact', success: ['OK'], failure: ['ERROR'], timeoutMs: 3000 }
+    wx.showModal({
+      title: field === 'textBinding' ? '文本提取规则（JSON）' : '命令响应规则（JSON）',
+      editable: true,
+      content: JSON.stringify(old || example),
+      confirmText: '应用',
+      success: result => {
+        if (!result.confirm) return
+        try {
+          const value = result.content.trim() ? JSON.parse(result.content) : undefined
+          if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value))) throw new Error('请输入 JSON 对象')
+          const next = {...control} as unknown as Record<string, any>
+          if (field === 'textBinding') next[field] = value
+          else next[field] = {...next[field], response: value}
+          this.setData({ ['card.controls[' + index + ']']: next })
+        } catch (error) {
+          wx.showToast({ title: '规则格式错误', icon:'none' })
+        }
+      },
+    })
   },
 
   onToggleSetupGuide() {
@@ -243,21 +276,15 @@ Page({
     const endpoint = e.currentTarget.dataset.endpoint as 'write' | 'rx' | 'read'
     const card = this.data.card
     if (!card) return
-    const expected = endpoint === 'write' ? 'write' : endpoint === 'rx' ? 'notify' : 'read'
-    const current = card.gatt[endpoint] || { serviceUuid: '', characteristicUuid: '', expected }
-    this.setData({ [`card.gatt.${endpoint}`]: { ...current, [field]: e.detail.value } })
-  },
-
-  onEndpointExpectedChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    const endpoint = e.currentTarget.dataset.endpoint as 'write' | 'rx'
-    const values = endpoint === 'write' ? this.data.writeModes : this.data.rxModes
-    const expected = values[Number(e.detail.value)]
-    const current = this.data.card?.gatt[endpoint] || {
+    const defaultProperties = endpoint === 'write'
+      ? ['write', 'writeNoResponse']
+      : endpoint === 'rx' ? ['notify', 'indicate'] : ['read']
+    const current = card.gatt[endpoint] || {
       serviceUuid: '',
       characteristicUuid: '',
-      expected,
+      properties: defaultProperties,
     }
-    this.setData({ [`card.gatt.${endpoint}`]: { ...current, expected } })
+    this.setData({ [`card.gatt.${endpoint}`]: { ...current, [field]: e.detail.value } })
   },
 
   onChecksumChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {

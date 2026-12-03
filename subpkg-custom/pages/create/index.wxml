@@ -2,7 +2,7 @@
   <view class="intro">
     <text class="eyebrow">CUSTOM BLE DEVICE</text>
     <text class="title">新建设备</text>
-    <text class="subtitle">选择一种方式，创建你的专属 BLE 设备卡片</text>
+    <text class="subtitle">创建或导入设备配置，扫描连接后即可使用</text>
   </view>
 
   <view class="option-list">
@@ -13,7 +13,7 @@
       </view>
       <view class="option-copy">
         <text class="option-title">空白创建设备</text>
-        <text class="option-description">从零开始配置 GATT、通信协议和控制控件</text>
+        <text class="option-description">从零开始定义通信协议和控制界面</text>
         <text class="option-tag">手动配置 · 完全自定义</text>
       </view>
       <text class="option-arrow">›</text>
@@ -25,15 +25,15 @@
       </view>
       <view class="option-copy">
         <text class="option-title">AI 配置导入</text>
-        <text class="option-description">粘贴 AI 按照下方专用规则生成的 JSON 配置</text>
-        <text class="option-tag">复制 JSON · 自动校验</text>
+        <text class="option-description">粘贴 AI 根据通信说明书生成的设备配置 JSON</text>
+        <text class="option-tag">智能识别 · 自动校验</text>
       </view>
       <text class="option-arrow">{{aiImportExpanded ? '⌄' : '›'}}</text>
     </view>
 
     <view wx:if="{{aiImportExpanded}}" class="import-panel">
-      <text class="panel-title">粘贴 AI 生成的配置</text>
-      <text class="panel-description">支持 YQ BLE Card V4 配置格式。导入后会创建新卡片，不会覆盖已有配置。</text>
+      <text class="panel-title">粘贴 AI 生成的设备配置</text>
+      <text class="panel-description">自动识别并兼容不同来源的设备配置，统一整理为可扫描、可连接、可直接控制的配置。</text>
       <textarea
         class="config-input"
         value="{{importConfigText}}"
@@ -47,10 +47,10 @@
         loading="{{importing}}"
         disabled="{{!importConfigText || importing}}"
         bindtap="onImportConfigTap"
-      >校验并创建卡片</button>
+      >识别并预览配置</button>
     </view>
 
-    <view class="option-card" bind:tap="onChooseCardFile" hover-class="option-card--pressed">
+    <view class="option-card" bind:tap="onChooseConfigFile" hover-class="option-card--pressed">
       <view class="option-icon option-icon--file">
         <view class="file-shape">
           <view class="file-fold"></view>
@@ -60,11 +60,28 @@
       </view>
       <view class="option-copy">
         <text class="option-title">从文件导入</text>
-        <text class="option-description">选择微信聊天中的 JSON 卡片文件</text>
-        <text class="option-tag">JSON 文件 · 分享接收</text>
+        <text class="option-description">选择微信聊天中的 JSON 设备配置文件</text>
+        <text class="option-tag">自动识别格式 · 自动转换</text>
       </view>
       <text class="option-arrow">›</text>
     </view>
+  </view>
+
+  <view wx:if="{{previewProfile}}" class="ai-rule-card">
+    <text class="ai-rule-title">设备配置预览</text>
+    <view class="ai-rule-steps">
+      <text>设备名称：{{previewProfile.name}}</text>
+      <text>通信分支：{{previewProfile.variants.length}} 个</text>
+      <text>GATT 候选端点：{{previewGattCount}} 个</text>
+      <text>控制控件：{{previewControlCount}} 个</text>
+      <text wx:if="{{previewProfile.controlPanel}}">通信协议：已包含</text>
+      <text wx:else>通信协议：未提供</text>
+      <text wx:if="{{previewProfile.matchRules.advertisedName || previewProfile.matchRules.advertisedServiceUuidsAnyOf}}">设备身份：包含自动识别规则</text>
+      <text wx:else>设备身份：连接时选择目标设备并自动检查 GATT</text>
+    </view>
+    <text class="ai-rule-note">配置会先进行结构和通信规则校验。确认后保存，随后扫描设备并自动匹配通信端点；不会自动发送开锁等业务指令。</text>
+    <button class="import-button" loading="{{importing}}" disabled="{{importing}}" bindtap="onConfirmImport">确认导入并扫描设备</button>
+    <button size="mini" bindtap="onCancelImport" disabled="{{importing}}">取消</button>
   </view>
 
   <view class="ai-rule-card">
@@ -72,7 +89,7 @@
       <view class="ai-rule-icon"><text>AI</text></view>
       <view class="ai-rule-heading">
         <text class="ai-rule-title">AI 配置生成指南</text>
-        <text class="ai-rule-subtitle">让 AI 按照本工具的规则，把通信说明书转换成可导入的设备卡片</text>
+        <text class="ai-rule-subtitle">把设备通信说明书交给 AI，生成小程序可直接识别的设备配置</text>
       </view>
     </view>
 
@@ -80,48 +97,47 @@
       <view class="ai-rule-step">
         <text class="ai-rule-step-number">1</text>
         <view class="ai-rule-step-copy">
-          <text class="ai-rule-step-title">导出专用 AI 规则</text>
-          <text class="ai-rule-step-desc">点击下方按钮导出并分享规则文件。AI 默认并不知道 YQ BLE 卡片格式。</text>
+          <text class="ai-rule-step-title">导出配置规则</text>
+          <text class="ai-rule-step-desc">先导出本工具的规则说明，让 AI 了解设备配置结构和通信约束。</text>
         </view>
       </view>
       <view class="ai-rule-step">
         <text class="ai-rule-step-number">2</text>
         <view class="ai-rule-step-copy">
-          <text class="ai-rule-step-title">把规则和通信说明书一起交给 AI</text>
-          <text class="ai-rule-step-desc">把规则文件和设备 BLE 通信说明书一起上传给 AI，并要求严格按规则生成。</text>
+          <text class="ai-rule-step-title">提供设备通信资料</text>
+          <text class="ai-rule-step-desc">将规则文件与设备说明书、GATT 信息或抓包资料一起交给 AI。</text>
         </view>
       </view>
       <view class="ai-rule-step">
         <text class="ai-rule-step-number">3</text>
         <view class="ai-rule-step-copy">
-          <text class="ai-rule-step-title">让 AI 输出完整 JSON</text>
-          <text class="ai-rule-step-desc">要求提供可导入的 JSON 文件，并列出协议摘要和未确认参数。</text>
+          <text class="ai-rule-step-title">生成完整 JSON</text>
+          <text class="ai-rule-step-desc">要求 AI 输出完整配置，并明确列出所有尚未确认的协议参数。</text>
         </view>
       </view>
       <view class="ai-rule-step">
         <text class="ai-rule-step-number">4</text>
         <view class="ai-rule-step-copy">
-          <text class="ai-rule-step-title">导入并验证设备</text>
-          <text class="ai-rule-step-desc">使用上方 AI 配置导入或从文件导入，检查配置后重新绑定并进行真机测试。</text>
+          <text class="ai-rule-step-title">导入、扫描、直接使用</text>
+          <text class="ai-rule-step-desc">在上方粘贴 JSON 或选择文件。确认后扫描设备，连接成功即可进入控制界面。</text>
         </view>
       </view>
     </view>
 
     <view class="ai-rule-file">
       <view class="ai-rule-file-info">
-        <text class="ai-rule-file-name">YQ BLE AI 配置规则 V4</text>
-        <text class="ai-rule-file-desc">规则说明 + 完整 JSON Schema，TXT 文件</text>
+        <text class="ai-rule-file-name">YQ Smart BLE 设备配置规则</text>
+        <text class="ai-rule-file-desc">AI 生成指引 · GATT · 通信协议 · 控件定义</text>
       </view>
       <button class="ai-rule-export-button" loading="{{exportingRules}}" disabled="{{exportingRules}}" bindtap="onExportAiRules">
         <text>导出并分享</text>
       </button>
     </view>
-    <text class="ai-rule-note">规则文件包含卡片格式、GATT、ASCII / HEX、命令模板、校验算法、控件定义及安全约束。可先分享到文件传输助手，再与设备通信说明书一起上传给 AI。</text>
-    <text class="ai-rule-warning">注意：这个 TXT 是提供给 AI 阅读的规则文件，不是设备卡片，不能直接导入。请先让 AI 根据规则和通信说明书生成 JSON，再导入 JSON。</text>
+    <text class="ai-rule-note">规则文件供 AI 阅读，不是设备配置文件。请将它与设备通信说明书一起提供给 AI，再导入生成的 JSON。</text>
   </view>
 
   <view class="bottom-tip">
     <view class="tip-dot"></view>
-    <text>导入的卡片会以草稿保存，需要重新绑定实际 BLE 设备。</text>
+    <text>导入后无需重新编辑控制卡片或选择服务特征；扫描并连接成功即可使用。</text>
   </view>
 </view>

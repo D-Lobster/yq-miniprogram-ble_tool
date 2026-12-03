@@ -57,6 +57,47 @@
             "lf",
             "crlf"
           ]
+        },
+        "response": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "match",
+            "success",
+            "timeoutMs"
+          ],
+          "properties": {
+            "match": {
+              "enum": [
+                "exact",
+                "prefix"
+              ]
+            },
+            "success": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            },
+            "failure": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              }
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 60000
+            }
+          }
         }
       }
     },
@@ -115,8 +156,7 @@
       "additionalProperties": false,
       "required": [
         "serviceUuid",
-        "characteristicUuid",
-        "expected"
+        "characteristicUuid"
       ],
       "properties": {
         "serviceUuid": {
@@ -127,7 +167,25 @@
           "type": "string",
           "minLength": 4
         },
+        "properties": {
+          "type": "array",
+          "description": "Characteristic Properties ordered by preference. The BLE engine checks the connected device and automatically selects the first supported property.",
+          "minItems": 1,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "write",
+              "writeNoResponse",
+              "notify",
+              "indicate",
+              "read"
+            ]
+          }
+        },
         "expected": {
+          "deprecated": true,
+          "description": "Legacy V4 field. New AI-generated cards must use properties[].",
           "enum": [
             "write",
             "writeNoResponse",
@@ -136,7 +194,11 @@
             "read"
           ]
         }
-      }
+      },
+      "anyOf": [
+        { "required": ["properties"] },
+        { "required": ["expected"] }
+      ]
     },
     "frameField": {
       "type": "object",
@@ -488,6 +550,24 @@
               "$ref": "#/$defs/command"
             }
           }
+        },
+        {
+          "not": {
+            "required": [
+              "sendMode",
+              "command"
+            ],
+            "properties": {
+              "sendMode": {
+                "const": "realtime"
+              },
+              "command": {
+                "required": [
+                  "response"
+                ]
+              }
+            }
+          }
         }
       ]
     },
@@ -646,6 +726,51 @@
             },
             "offset": {
               "type": "number"
+            },
+            "textBinding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "prefix"
+              ],
+              "properties": {
+                "prefix": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "suffix": {
+                  "type": "string"
+                },
+                "separator": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 63
+                },
+                "mapping": {
+                  "type": "array",
+                  "maxItems": 64,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -723,13 +848,43 @@
           "additionalProperties": false,
           "properties": {
             "write": {
-              "$ref": "#/$defs/endpoint"
+              "allOf": [
+                { "$ref": "#/$defs/endpoint" },
+                {
+                  "properties": {
+                    "properties": {
+                      "items": { "enum": ["write", "writeNoResponse"] }
+                    },
+                    "expected": { "enum": ["write", "writeNoResponse"] }
+                  }
+                }
+              ]
             },
             "rx": {
-              "$ref": "#/$defs/endpoint"
+              "allOf": [
+                { "$ref": "#/$defs/endpoint" },
+                {
+                  "properties": {
+                    "properties": {
+                      "items": { "enum": ["notify", "indicate"] }
+                    },
+                    "expected": { "enum": ["notify", "indicate"] }
+                  }
+                }
+              ]
             },
             "read": {
-              "$ref": "#/$defs/endpoint"
+              "allOf": [
+                { "$ref": "#/$defs/endpoint" },
+                {
+                  "properties": {
+                    "properties": {
+                      "const": ["read"]
+                    },
+                    "expected": { "const": "read" }
+                  }
+                }
+              ]
             },
             "mtu": {
               "type": "integer",
@@ -787,7 +942,83 @@
           "type": "integer",
           "minimum": 0
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "protocol"
+            ],
+            "properties": {
+              "protocol": {
+                "required": [
+                  "receiveText"
+                ],
+                "properties": {
+                  "receiveText": {
+                    "required": [
+                      "encoding"
+                    ],
+                    "properties": {
+                      "encoding": {
+                        "const": "hex"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "controls": {
+                "items": {
+                  "not": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "command"
+                        ],
+                        "properties": {
+                          "command": {
+                            "required": [
+                              "response"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "onCommand"
+                        ],
+                        "properties": {
+                          "onCommand": {
+                            "required": [
+                              "response"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "offCommand"
+                        ],
+                        "properties": {
+                          "offCommand": {
+                            "required": [
+                              "response"
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   }
 }

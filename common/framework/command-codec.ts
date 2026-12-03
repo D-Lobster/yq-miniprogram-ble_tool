@@ -132,6 +132,15 @@ export function compileCommand(
   value?: CommandVariableValue | CommandVariables,
   protocol: ProtocolConfig = createDefaultProtocol(),
 ): ArrayBuffer {
+  const rule = command.response
+  if (rule !== undefined) {
+    const validPatterns = (x: unknown): x is string[] => Array.isArray(x) && x.length <= 32 &&
+      x.every(v => typeof v === 'string' && v.length > 0 && v.length <= 512)
+    if (!rule || !['exact', 'prefix'].includes(rule.match) || !validPatterns(rule.success) ||
+      !rule.success.length || (rule.failure !== undefined && !validPatterns(rule.failure)) ||
+      !Number.isInteger(rule.timeoutMs) || rule.timeoutMs < 100 || rule.timeoutMs > 60000 ||
+      !protocol.receiveText || protocol.receiveText.encoding === 'hex') throw new Error('文本响应规则无效')
+  }
   const source = command.template || ''
   if (!source.trim()) throw new Error('命令模板不能为空')
   if (!['hex', 'utf8', 'ascii'].includes(command.encoding)) throw new Error('不支持的命令编码')
@@ -184,6 +193,9 @@ export function validateControlCommand(control: ControlConfig, protocol: Protoco
     compileCommand(control.onCommand, undefined, protocol)
     compileCommand(control.offCommand, undefined, protocol)
   } else if (control.type === 'slider') {
+    if (control.sendMode === 'realtime' && control.command.response) {
+      throw new Error('实时滑条不支持逐条等待文本响应，请改用松手发送或设备反馈同步')
+    }
     compileCommand(control.command, control.protocolMin, protocol)
     compileCommand(control.command, control.protocolMax, protocol)
   } else if (control.type === 'choice') {

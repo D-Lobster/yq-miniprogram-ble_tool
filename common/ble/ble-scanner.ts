@@ -223,14 +223,31 @@ class BleScanner {
     if (!this.matchesFilter(scanDev)) return
 
     const idx = this.devices.findIndex(d => d.deviceId === scanDev.deviceId)
+    let deviceToEmit = scanDev
     if (idx !== -1) {
-      this.devices[idx] = scanDev
+      const previous = this.devices[idx]
+      // Some platforms report the local name only in one advertising/scan-response
+      // callback. Preserve already learned identity data when a later duplicate is sparse.
+      const serviceUuids = new Map<string, string>()
+      ;[...previous.advertisServiceUUIDs, ...scanDev.advertisServiceUUIDs].forEach(uuid => {
+        const key = uuid.toUpperCase()
+        if (!serviceUuids.has(key)) serviceUuids.set(key, uuid)
+      })
+      deviceToEmit = {
+        ...scanDev,
+        name: scanDev.name.trim() ? scanDev.name : previous.name,
+        localName: scanDev.localName.trim() ? scanDev.localName : previous.localName,
+        advertisData: scanDev.advertisData.byteLength > 0 ? scanDev.advertisData : previous.advertisData,
+        advertisServiceUUIDs: Array.from(serviceUuids.values()),
+        connectable: scanDev.connectable || previous.connectable,
+      }
+      this.devices[idx] = deviceToEmit
     } else {
-      this.devices.push(scanDev)
+      this.devices.push(deviceToEmit)
     }
 
     for (const cb of this.callbacks) {
-      cb(scanDev)
+      cb(deviceToEmit)
     }
   }
 

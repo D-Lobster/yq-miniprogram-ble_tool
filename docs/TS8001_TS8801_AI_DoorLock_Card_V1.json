@@ -13,12 +13,12 @@
       "write": {
         "serviceUuid": "FFF0",
         "characteristicUuid": "FFF1",
-        "expected": "writeNoResponse"
+        "properties": ["writeNoResponse"]
       },
       "rx": {
         "serviceUuid": "FFF0",
         "characteristicUuid": "FFF2",
-        "expected": "notify"
+        "properties": ["notify"]
       }
     },
     "protocol": {

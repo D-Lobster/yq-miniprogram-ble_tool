@@ -28,18 +28,22 @@ function parseBleError(res: WechatMiniprogram.BluetoothError): string {
 /** 带数值错误码的 BLE 异常类 */
 export class BleError extends Error {
   code: number
-  constructor(code: number, message: string) {
+  /** Preserve the native platform message for BLE security diagnostics. */
+  rawMessage: string
+  constructor(code: number, message: string, rawMessage = '') {
     super(`[${code}] ${message}`)
     this.name = 'BleError'
     this.code = code
+    this.rawMessage = rawMessage
   }
 }
 
-/** 创建一个携带数值错误码的 BleError 对象 */
+/** 创建一个携带数值错误码及原始平台信息的 BleError 对象 */
 function createBleError(res: WechatMiniprogram.BluetoothError): BleError {
   return new BleError(
     res.errCode,
     BLE_ERROR_MESSAGES[res.errCode] ?? (res.errMsg || '蓝牙操作异常，请重启蓝牙或小程序后重试'),
+    res.errMsg || '',
   )
 }
 

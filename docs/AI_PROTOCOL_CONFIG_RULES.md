@@ -63,14 +63,23 @@ card.gatt 可包含 write、rx、read：
 每个端点包含：
 - serviceUuid：Service UUID。
 - characteristicUuid：Characteristic UUID。
-- expected：端点属性。
+- properties：该 Characteristic 的属性列表，必须根据说明书填写，不得猜测。
 
-expected 合法值：
-- write：Write。
-- writeNoResponse：Write Without Response。
+properties 合法值：
+- write：Write（有响应写入）。
+- writeNoResponse：Write Without Response（无响应写入）。
 - notify：Notify。
 - indicate：Indicate。
 - read：Read。
+
+**AI 规则生成要求：**
+1. 新配置必须使用 properties 数组，不再生成旧版 expected 字段。
+2. 写入端点只允许 write / writeNoResponse；接收端点只允许 notify / indicate；读取端点只允许 read。
+3. properties 数组按优先级排序。设备说明书明确推荐哪种写入方式时，优先项放在前面；未明确时默认 write 优先于 writeNoResponse。
+4. 运行时会读取设备真实 Characteristic Properties，并自动选择规则中第一个受设备支持的属性。用户不需要手动选择 Write 类型。
+5. 如果规则要求的属性与设备实际属性不匹配，连接阶段直接给出规则要求与设备实际属性，不允许带病发送。
+6. 10007 发生在实际写入阶段时，不自动换另一种写入方式重发，避免开锁等非幂等命令被重复执行；应报告规则属性、设备发现属性和本次选择。
+7. 旧版 expected 字段仅用于兼容已保存的 V4 卡片；导入后会规范化为 properties 数组。
 
 UUID 可使用 16-bit、32-bit 或 128-bit 格式。不要把 Service UUID 和 Characteristic UUID 写反。
 
@@ -222,7 +231,7 @@ pairing 控件只负责发送设备协议定义的配对请求命令。设备固
 
 1. 是否使用 format=yq-ble-card、formatVersion=1？
 2. 是否使用 card.schemaVersion=4？
-3. 是否正确区分 write / writeNoResponse / notify / indicate？
+3. 是否根据说明书填写 properties 数组，并按优先级排列？
 4. 是否选择正确的 HEX / UTF-8 / ASCII？
 5. ASCII 是否设置正确的 CR / LF / CRLF？
 6. 是否正确处理 Notify 分包和粘包？
@@ -240,3 +249,13 @@ pairing 控件只负责发送设备协议定义的配对请求命令。设备固
 ## 10. 推荐给 AI 的任务提示词
 
 请阅读我提供的 BLE 通信说明书，并严格遵守《YQ BLE Tool — AI 协议配置生成规则》及配套 JSON Schema。将说明书转换成 format=yq-ble-card、formatVersion=1、card.schemaVersion=4 的完整 JSON。不得编造协议参数；未明确的字段使用安全默认值并列入待确认清单。只使用已定义的控件类型和配置字段，不得生成任何可执行代码。最后输出协议摘要、JSON、待确认项和真机测试建议。
+
+## V4.1 可选文本响应扩展
+
+仅在 receiveText.encoding 为 ascii 或 utf8 时使用。命令可增加 response，例如 {"match":"exact","success":["OK"],"failure":["ERROR"],"timeoutMs":3000}。prefix 表示前缀匹配；exact 表示整帧匹配；匹配内容不含分帧结束符。等待响应期间禁止发送其他命令，不自动重试。实时滑条不允许逐条等待文本响应，应使用松手发送或设备反馈同步。超时或页面离开导致事务取消后，响应归属不再可信，必须断开并重新连接 BLE 设备后才能继续发送命令。没有协议序列号/命令回显时，success/failure 应使用该命令独有的响应文本；不得使用多个命令都可能返回的通用 READY、OK 等文本作为唯一确认条件。
+
+显示控件可增加 textBinding，例如 {"prefix":"AT+BOND=","mapping":[{"value":"0","label":"未绑定"},{"value":"1","label":"已绑定"}]}。可选 suffix、separator、index（从 0 开始）。保留原 display 必填字段作为兼容字段。文本模式不执行二进制字段解析。
+
+## 配对控件语义
+
+pairing 控件只发送设备协议定义的应用层配对请求命令。发送成功只表示本机 GATT 写入成功；收到 response 只表示设备按应用协议返回了匹配响应。两者都不能证明 BLE SMP 配对、链路加密或系统级绑定已经完成。不得把 READY、OK 或应用层配对响应描述为 BLE 安全配对成功。若设备要求系统 PIN 配对，应根据设备与平台的实际流程单独设计和真机验证，不得由 AI 自行假设或自动补充配对步骤。

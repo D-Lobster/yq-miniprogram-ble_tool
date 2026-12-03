@@ -10,6 +10,9 @@ import { BleCore } from '../../common/ble/ble-core'
 import type { CustomBleCard } from '../../common/framework/custom-card-types'
 import { customCardStore } from '../../common/framework/custom-card-store'
 import { serializeCardConfig } from '../../common/framework/card-config-transfer'
+import { deviceProfileStore } from '../../common/framework/device-profile-store'
+import type { DeviceProfileV5 } from '../../common/framework/device-profile-types'
+import { deviceProfileRuntimeSession } from '../../common/framework/device-profile-runtime'
 
 type HomeToolEntry = ToolEntry & {
   displayName: string
@@ -85,6 +88,7 @@ Page({
   data: {
     tools: [] as HomeToolEntry[],
     customCards: [] as CustomBleCard[],
+    deviceProfiles: [] as DeviceProfileV5[],
     bleReady: false,
     /** 蓝牙初始化失败原因（隐私未声明等平台限制会在这里体现） */
     bleError: '',
@@ -110,11 +114,13 @@ Page({
   },
 
   loadCustomCards() {
-    try {
-      this.setData({ customCards: customCardStore.list() })
-    } catch (e) {
-      wx.showToast({ title: (e as Error).message, icon: 'none' })
-    }
+    let customCards: CustomBleCard[] = []
+    let deviceProfiles: DeviceProfileV5[] = []
+    try { customCards = customCardStore.list() }
+    catch (e) { wx.showToast({ title: (e as Error).message, icon: 'none' }) }
+    try { deviceProfiles = deviceProfileStore.list() }
+    catch (e) { wx.showToast({ title: (e as Error).message, icon: 'none' }) }
+    this.setData({ customCards, deviceProfiles })
   },
 
   async onCreateCard() {
@@ -122,6 +128,85 @@ Page({
       await navigateToCustomPage('/subpkg-custom/pages/create/index')
     } catch (e) {
       wx.showModal({ title: '无法打开新建设备', content: (e as Error).message, showCancel: false })
+    }
+  },
+
+  async onDeviceProfileTap(e: WechatMiniprogram.BaseEvent) {
+    const id = e.currentTarget.dataset.id as string
+    const currentProfileId = deviceProfileRuntimeSession.currentProfileId
+    const url = currentProfileId === id && deviceProfileRuntimeSession.currentState === 'ready'
+      ? '/subpkg-custom/pages/control/index?profileId=' + encodeURIComponent(id)
+      : '/subpkg-custom/pages/device-profile/index?profileId=' + encodeURIComponent(id)
+    try { await navigateToCustomPage(url) }
+    catch (error) {
+      wx.showModal({ title: '无法打开设备', content: (error as Error).message, showCancel: false })
+    }
+  },
+
+  onDeviceProfileLongPress(e: WechatMiniprogram.BaseEvent) {
+    const id = e.currentTarget.dataset.id as string
+    wx.showActionSheet({
+      itemList: ['扫描并连接', '分享配置', '删除配置'],
+      success: ({ tapIndex }) => {
+        if (tapIndex === 0) this.onDeviceProfileTap(e)
+        else if (tapIndex === 1) this.onShareDeviceProfile(id)
+        else if (tapIndex === 2) this.onDeleteDeviceProfile(id)
+      },
+    })
+  },
+
+  async onDeleteDeviceProfile(id: string) {
+    const profile = deviceProfileStore.get(id)
+    if (!profile) {
+      wx.showToast({ title: '设备配置不存在或已删除', icon: 'none' })
+      this.loadCustomCards()
+      return
+    }
+
+    const result = await wx.showModal({
+      title: '删除设备配置',
+      content: '确定删除「' + profile.name + '」？此操作只删除小程序内的配置，不会清除手机系统中的 BLE 配对 / Bonding 记录。',
+      confirmText: '删除',
+      confirmColor: '#D94848',
+      cancelText: '取消',
+    })
+    if (!result.confirm) return
+
+    try {
+      // Disconnect only this profile if it currently owns the GATT session.
+      await deviceProfileRuntimeSession.disconnectProfile(id, 'user')
+      const removed = deviceProfileStore.remove(id)
+      if (!removed) throw new Error('设备配置不存在或已被删除')
+      this.loadCustomCards()
+      wx.showToast({ title: '设备配置已删除', icon: 'success' })
+    } catch (error) {
+      wx.showModal({
+        title: '删除设备配置失败',
+        content: (error as Error).message,
+        showCancel: false,
+      })
+    }
+  },
+
+  onShareDeviceProfile(id: string) {
+    try {
+      const profile = deviceProfileStore.get(id)
+      if (!profile) throw new Error('找不到要分享的设备配置')
+      const filePath = wx.env.USER_DATA_PATH + '/yq-device-config-' + profile.id + '.json'
+      wx.getFileSystemManager().writeFile({
+        filePath,
+        data: deviceProfileStore.exportText(id),
+        encoding: 'utf8',
+        success: () => wx.shareFileMessage({
+          filePath,
+          fileName: profile.name.replace(/[\\\\/:*?"<>|]/g, '_') + '.json',
+          success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
+          fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
+        }),
+        fail: error => wx.showModal({ title: '导出配置失败', content: error.errMsg, showCancel: false }),
+      })
+    } catch (error) {
+      wx.showToast({ title: (error as Error).message, icon: 'none' })
     }
   },
 

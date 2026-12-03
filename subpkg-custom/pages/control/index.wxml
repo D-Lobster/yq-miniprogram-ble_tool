@@ -5,11 +5,25 @@
       <text class="device-name">{{card.device ? card.device.name : '未绑定设备'}}</text>
     </view>
     <view class="head-actions">
-      <button bindtap="onEditTap">编辑</button>
-      <button class="connect {{state === 'ready' ? 'online' : ''}}" bindtap="onConnectTap" loading="{{state === 'connecting' || state === 'discovering'}}">{{state === 'ready' ? '断开' : '连接'}}</button>
+      <button wx:if="{{!isV5Profile}}" bindtap="onEditTap">编辑</button>
+      <button class="connect {{state === 'ready' ? 'online' : ''}}" bindtap="onConnectTap" loading="{{state === 'connecting' || state === 'discovering'}}">{{state === 'ready' ? '断开' : (isV5Profile ? '返回扫描' : '连接')}}</button>
     </view>
   </view>
   <view class="state-row state-{{state}}"><view class="dot"></view><text>{{statusText}}</text></view>
+  <view wx:if="{{securityVisible}}" class="security-panel security-{{securityState}}">
+    <view class="security-panel-head">
+      <text class="security-icon">◆</text>
+      <text class="security-title">{{securityTitle}}</text>
+    </view>
+    <view class="security-facts">
+      <view class="security-fact"><text>配对状态</text><text class="security-value">{{securityPairingText}}</text></view>
+      <view class="security-fact"><text>链路加密</text><text class="security-value">{{securityEncryptionText}}</text></view>
+      <view class="security-fact"><text>GATT 安全访问</text><text class="security-value">{{securityLinkText}}</text></view>
+      <view class="security-fact"><text>设备端 Bonding</text><text class="security-value">{{securityBondText}}</text></view>
+      <view class="security-fact"><text>手机系统 Bonding</text><text class="security-value">{{securitySystemBondText}}</text></view>
+    </view>
+    <text class="security-message">{{securityMessage}}</text>
+  </view>
 
   <view class="controls">
     <block wx:for="{{card.controls}}" wx:key="id">
@@ -21,8 +35,8 @@
         <button disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindtap="onButtonTap">发送</button>
       </view>
       <view wx:elif="{{item.type === 'pairing'}}" class="control-block">
-        <button class="read-button" disabled="{{state !== 'ready' || item.disabled}}" data-id="{{item.id}}" bindtap="onPairingTap">{{item.label}}</button>
-        <text class="help-text">发送配对请求指令；设备固件需继续发起 BLE 安全协商。指令写入成功不代表 Bonding 已完成。</text>
+        <button class="read-button" disabled="{{state !== 'ready' || item.disabled || pairingBusy || securityState === 'application-requested' || securityState === 'pairing-ready' || securityState === 'pairing-success' || securityState === 'bonded'}}" loading="{{pairingBusy}}" data-id="{{item.id}}" bindtap="onPairingTap">{{item.label}}</button>
+        <text class="help-text">配对由手机系统自动处理，结果会在上方安全状态中显示。</text>
       </view>
       <view wx:elif="{{item.type === 'toggle'}}" class="control-row">
         <text>{{item.label}}</text>
@@ -60,16 +74,26 @@
         <text>{{item.label}}</text><text class="display-value">{{controlValues[item.id]}}{{item.unit}}</text>
       </view>
     </block>
-    <text wx:if="{{card.controls.length === 0}}" class="empty">还没有控件，请点击“编辑”添加按钮或滑条。</text>
+    <text wx:if="{{card.controls.length === 0 && isV5Profile}}" class="empty">该设备配置没有定义控制控件，请检查导入的 Device Profile 是否包含 controlPanel。</text>
+    <text wx:elif="{{card.controls.length === 0}}" class="empty">还没有控件，请点击“编辑”添加按钮或滑条。</text>
   </view>
 
   <button wx:if="{{card.gatt.read}}" class="read-button" disabled="{{state !== 'ready'}}" bindtap="onReadTap">主动读取</button>
 
   <view class="log-panel">
-    <view class="log-head" bindtap="onToggleLogs"><text>收发日志（{{logs.length}}）</text><text>{{logExpanded ? '收起' : '展开'}}</text></view>
+    <view class="log-head">
+      <text class="log-title" bindtap="onToggleLogs">收发日志（{{logs.length}}）</text>
+      <view class="log-actions">
+        <text wx:if="{{logs.length > 0}}" class="log-copy" catchtap="onCopyLogs">复制全部</text>
+        <text class="log-toggle" bindtap="onToggleLogs">{{logExpanded ? '收起' : '展开'}}</text>
+      </view>
+    </view>
     <block wx:if="{{logExpanded}}">
       <scroll-view scroll-y class="logs" scroll-into-view="{{lastLogId}}">
-        <view wx:for="{{logs}}" wx:key="id" id="log-{{item.id}}" class="log log-{{item.type}}"><text>{{item.time}} {{item.type}}</text><text>{{item.text}}</text></view>
+        <view wx:for="{{logs}}" wx:key="id" id="log-{{item.id}}" class="log log-{{item.type}}">
+          <text selectable="true">{{item.time}} {{item.type}}</text>
+          <text selectable="true">{{item.text}}</text>
+        </view>
         <text wx:if="{{logs.length === 0}}" class="empty">暂无数据</text>
       </scroll-view>
       <text class="clear" bindtap="onClearLogs">清空日志</text>

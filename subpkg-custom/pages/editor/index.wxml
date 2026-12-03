@@ -68,14 +68,14 @@
     <text class="device-text">{{card.device ? card.device.name : '尚未绑定设备'}}</text>
     <block wx:for="{{endpointKeys}}" wx:key="*this">
       <text class="endpoint-title">{{item === 'write' ? '写入端点（必填）' : item === 'rx' ? 'Notify / Indicate 端点' : '主动读取端点'}}</text>
-      <input class="input mono" placeholder="Service UUID" value="{{card.gatt[item].serviceUuid}}" data-endpoint="{{item}}" data-field="serviceUuid" bindinput="onGattInput" />
-      <input class="input mono" placeholder="Characteristic UUID" value="{{card.gatt[item].characteristicUuid}}" data-endpoint="{{item}}" data-field="characteristicUuid" bindinput="onGattInput" />
-      <picker wx:if="{{item === 'write'}}" range="{{writeModes}}" value="{{card.gatt.write.expected === 'writeNoResponse' ? 1 : 0}}" data-endpoint="write" bindchange="onEndpointExpectedChange">
-        <view class="picker-field">写入方式：{{card.gatt.write.expected || 'write'}} ›</view>
-      </picker>
-      <picker wx:elif="{{item === 'rx'}}" range="{{rxModes}}" value="{{card.gatt.rx.expected === 'indicate' ? 1 : 0}}" data-endpoint="rx" bindchange="onEndpointExpectedChange">
-        <view class="picker-field">接收方式：{{card.gatt.rx.expected || 'notify'}} ›</view>
-      </picker>
+      <input class="input mono" placeholder="Service UUID" value="{{card.gatt[item] ? card.gatt[item].serviceUuid : ''}}" data-endpoint="{{item}}" data-field="serviceUuid" bindinput="onGattInput" />
+      <input class="input mono" placeholder="Characteristic UUID" value="{{card.gatt[item] ? card.gatt[item].characteristicUuid : ''}}" data-endpoint="{{item}}" data-field="characteristicUuid" bindinput="onGattInput" />
+      <view class="help-text" wx:if="{{card.gatt[item] && card.gatt[item].properties && card.gatt[item].properties.length}}">
+        规则属性：{{card.gatt[item].properties}} · 连接时自动检测并匹配，无需手动选择
+      </view>
+      <view class="help-text" wx:else>
+        尚未配置 Characteristic Properties。建议通过 AI 配置导入通信说明，属性将由规则自动提供。
+      </view>
     </block>
 
     <view class="protocol-head">
@@ -275,6 +275,12 @@
         <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览当前颜色命令</button>
       </block>
       <block wx:elif="{{item.type === 'display'}}">
+        <view wx:if="{{card.protocol.receiveText.encoding !== 'hex' || item.textBinding}}" class="config-guide">
+          <text class="config-guide-title">ASCII / UTF-8 文本显示</text>
+          <text>按前缀、后缀及分隔符提取数据，可设置状态文字映射。清空规则可取消。</text>
+          <button class="preview-button" data-id="{{item.id}}" data-field="textBinding" bindtap="onTextRuleEdit">{{card.protocol.receiveText.encoding === 'hex' ? '清除 HEX 模式下不支持的旧规则' : (item.textBinding ? '编辑文本提取规则' : '添加文本提取规则')}}</button>
+        </view>
+        <view wx:else>
         <view class="config-guide">
           <text class="config-guide-title">数据显示怎么配置？</text>
           <text>推荐先在上方“接收帧设计器”定义字段，再在这里直接选择字段。没有协议字段时，才使用字节位置兼容模式。</text>
@@ -337,8 +343,13 @@
           <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewDisplay">试算显示结果</button>
           <text wx:if="{{displayPreviewResults[item.id]}}" class="display-preview-result">{{displayPreviewResults[item.id]}}</text>
         </view>
+        </view>
       </block>
       <view wx:if="{{item.type === 'button' || item.type === 'pairing' || item.type === 'text' || item.type === 'slider' || item.type === 'choice' || item.type === 'color'}}" class="command-format-panel">
+        <view wx:if="{{item.type === 'pairing'}}" class="config-guide">
+          <text>此控件发送设备协议定义的应用层配对请求，不代表 BLE 安全配对或链路加密已经完成。</text>
+        </view>
+        <button wx:if="{{(card.protocol.receiveText.encoding !== 'hex' && (item.type !== 'slider' || item.sendMode !== 'realtime')) || item.command.response}}" class="preview-button" data-id="{{item.id}}" data-field="command" bindtap="onTextRuleEdit">{{item.type === 'slider' && item.sendMode === 'realtime' ? '清除实时滑条不支持的响应规则' : (card.protocol.receiveText.encoding === 'hex' ? '清除 HEX 模式下不支持的旧规则' : (item.command.response ? '编辑命令响应规则' : '添加命令响应规则'))}}</button>
         <picker range="{{commandEncodingLabels}}" value="{{item.command.encoding === 'ascii' ? 2 : item.command.encoding === 'utf8' ? 1 : 0}}" data-id="{{item.id}}" data-command="command" bindchange="onCommandEncodingChange">
           <view class="picker-field">命令编码：{{item.command.encoding}} ›</view>
         </picker>
@@ -347,6 +358,10 @@
         </picker>
       </view>
       <view wx:if="{{item.type === 'toggle'}}" class="command-format-panel">
+        <view wx:if="{{card.protocol.receiveText.encoding !== 'hex' || item.onCommand.response || item.offCommand.response}}">
+          <button wx:if="{{card.protocol.receiveText.encoding !== 'hex' || item.onCommand.response}}" class="preview-button" data-id="{{item.id}}" data-field="onCommand" bindtap="onTextRuleEdit">{{card.protocol.receiveText.encoding === 'hex' ? '清除旧开启响应规则' : (item.onCommand.response ? '编辑开启响应规则' : '添加开启响应规则')}}</button>
+          <button wx:if="{{card.protocol.receiveText.encoding !== 'hex' || item.offCommand.response}}" class="preview-button" data-id="{{item.id}}" data-field="offCommand" bindtap="onTextRuleEdit">{{card.protocol.receiveText.encoding === 'hex' ? '清除旧关闭响应规则' : (item.offCommand.response ? '编辑关闭响应规则' : '添加关闭响应规则')}}</button>
+        </view>
         <text class="config-label">开启命令格式</text>
         <picker range="{{commandEncodingLabels}}" value="{{item.onCommand.encoding === 'ascii' ? 2 : item.onCommand.encoding === 'utf8' ? 1 : 0}}" data-id="{{item.id}}" data-command="onCommand" bindchange="onCommandEncodingChange">
           <view class="picker-field">编码：{{item.onCommand.encoding}} ›</view>

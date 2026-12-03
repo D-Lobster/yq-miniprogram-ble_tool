@@ -12,10 +12,11 @@ import {
   createDefaultProtocol,
   createEmptyCard,
   createId,
+  getEndpointProperties,
   normalizeUuid,
   validateCard,
 } from './custom-card-types'
-import type { CustomBleCard } from './custom-card-types'
+import type { CustomBleCard, GattEndpoint } from './custom-card-types'
 import { validateControlCommand } from './command-codec'
 import { validateFrameSchema } from './frame-parser'
 
@@ -69,12 +70,14 @@ function sortCards(cards: CustomBleCard[]): CustomBleCard[] {
   return cards.sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt)
 }
 
-function normalizeEndpoint<T extends { serviceUuid: string; characteristicUuid: string }>(endpoint?: T): T | undefined {
+function normalizeEndpoint(endpoint?: GattEndpoint): GattEndpoint | undefined {
   if (!endpoint) return undefined
+  const { expected: _legacyExpected, ...rest } = endpoint
   return {
-    ...endpoint,
+    ...rest,
     serviceUuid: normalizeUuid(endpoint.serviceUuid),
     characteristicUuid: normalizeUuid(endpoint.characteristicUuid),
+    properties: getEndpointProperties(endpoint),
   }
 }
 
@@ -199,7 +202,7 @@ export class CustomCardStore {
     if (remaining.length !== cards.length) writeCards(remaining)
   }
 
-  importCard(raw: unknown): CustomBleCard {
+  previewImport(raw: unknown): CustomBleCard {
     const source = migrateCard(raw)
     const now = Date.now()
     const imported: CustomBleCard = {
@@ -215,9 +218,21 @@ export class CustomCardStore {
       createdAt: now,
       updatedAt: now,
     }
-    const normalized = normalizeCard(imported)
-    writeCards([...this.list(), normalized])
+    return normalizeCard(imported)
+  }
+
+  commitImportPreview(preview: CustomBleCard): CustomBleCard {
+    const normalized = normalizeCard(preview, false)
+    const cards = this.list()
+    if (cards.some(card => card.id === normalized.id)) {
+      throw new Error('导入预览已存在，请重新生成预览后再试')
+    }
+    writeCards([...cards, normalized])
     return normalized
+  }
+
+  importCard(raw: unknown): CustomBleCard {
+    return this.commitImportPreview(this.previewImport(raw))
   }
 
   duplicate(id: string): CustomBleCard {

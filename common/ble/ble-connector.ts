@@ -37,6 +37,14 @@ export interface BLECharacteristic {
   }
 }
 
+/** One Service result from diagnostic discovery; null characteristics means that Service failed. */
+export interface BLEServiceDiscoveryResult {
+  uuid: string
+  isPrimary: boolean
+  characteristics: BLECharacteristic[] | null
+  error?: string
+}
+
 type NotifyCallback = (charId: string, data: ArrayBuffer, serviceId: string) => void
 type DisconnectCallback = () => void
 export type BleWriteType = 'write' | 'writeNoResponse'
@@ -365,6 +373,45 @@ class BleConnector {
     })
   }
 
+  /**
+   * 逐个发现 Service 的 Characteristics，并保留单个 Service 的失败结果。
+   *
+   * 与 discoverAllServices() 的 fail-fast 语义分开，供 GATT Inventory /
+   * 诊断工具使用；不改变现有业务调用的行为。
+   */
+  async discoverGattServicesDetailed(): Promise<BLEServiceDiscoveryResult[]> {
+    const deviceId = this.deviceId
+    if (!this.connected || !deviceId) {
+      throw new Error('设备尚未连接，无法发现 GATT 服务')
+    }
+
+    const services = await this.discoverServices()
+    this.assertDiscoveryConnection(deviceId)
+
+    const results: BLEServiceDiscoveryResult[] = []
+    for (const service of services) {
+      try {
+        const characteristics = await this.discoverCharacteristics(service.uuid)
+        this.assertDiscoveryConnection(deviceId)
+        results.push({
+          uuid: service.uuid,
+          isPrimary: service.isPrimary,
+          characteristics,
+        })
+      } catch (error) {
+        // 若连接已断开或已切换，属于整次发现取消，而不是单个 Service 失败。
+        this.assertDiscoveryConnection(deviceId)
+        results.push({
+          uuid: service.uuid,
+          isPrimary: service.isPrimary,
+          characteristics: null,
+          error: (error as Error).message || String(error),
+        })
+      }
+    }
+    return results
+  }
+
   /** 发现所有服务及特征 */
   async discoverAllServices(): Promise<BLEService[]> {
     const services = await this.discoverServices()
@@ -470,7 +517,7 @@ class BleConnector {
           this.readRejecter = null
           this.readCharId = null
           this.readServiceId = null
-          reject(new Error(parseBleError(res)))
+          reject(createBleError(res))
         },
       })
     })
@@ -533,10 +580,16 @@ class BleConnector {
         },
         fail: (res) => {
           console.error(`[BleConnector] notifyBLECharacteristicValueChange 失败 char=${charId}:`, res)
-          reject(new Error(parseBleError(res)))
+          reject(createBleError(res))
         },
       })
     })
+  }
+
+  private assertDiscoveryConnection(deviceId: string): void {
+    if (!this.connected || this.deviceId !== deviceId) {
+      throw new Error('GATT 服务发现期间连接已断开或已切换')
+    }
   }
 
   private discoverServices(): Promise<WechatMiniprogram.BLEService[]> {

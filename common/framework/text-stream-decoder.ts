@@ -54,6 +54,7 @@ export class TextStreamDecoder {
     const incoming = Array.from(new Uint8Array(data))
     if (this.delimiter === 'none') {
       if (incoming.length === 0) return { frames: [], errors: [] }
+      if (incoming.length > this.maxBufferLength) return { frames: [], errors: ['文本帧超过缓存上限'] }
       try {
         return { frames: [decodeFrame(incoming, this.encoding)], errors: [] }
       } catch (error) {
@@ -70,7 +71,9 @@ export class TextStreamDecoder {
     while (position >= 0) {
       const frame = this.buffer.slice(0, position)
       this.buffer.splice(0, position + separator.length)
-      if (frame.length > 0) {
+      if (frame.length > this.maxBufferLength) {
+        errors.push('文本帧超过缓存上限')
+      } else if (frame.length > 0) {
         try {
           frames.push(decodeFrame(frame, this.encoding))
         } catch (error) {

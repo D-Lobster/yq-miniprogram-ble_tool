@@ -47,7 +47,8 @@
         "pages/editor/index",
         "pages/create/index",
         "pages/device-bind/index",
-        "pages/control/index"
+        "pages/control/index",
+        "pages/device-profile/index"
       ]
     }
   ],

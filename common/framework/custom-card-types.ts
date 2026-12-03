@@ -84,7 +84,17 @@ export interface ProtocolConfig {
 export interface GattEndpoint {
   serviceUuid: string
   characteristicUuid: string
-  expected: EndpointCapability
+  /** Preferred/allowed Characteristic Properties, ordered by preference. */
+  properties?: EndpointCapability[]
+  /** @deprecated V4 legacy field. Imported cards are normalized to properties[]. */
+  expected?: EndpointCapability
+}
+
+export function getEndpointProperties(endpoint: GattEndpoint): EndpointCapability[] {
+  if (Array.isArray(endpoint.properties) && endpoint.properties.length > 0) {
+    return [...endpoint.properties]
+  }
+  return endpoint.expected ? [endpoint.expected] : []
 }
 
 export interface GattProfile {
@@ -101,7 +111,21 @@ export interface BoundDeviceSnapshot {
   lastSeenAt: number
 }
 
+export interface TextResponseRule {
+  match: 'exact' | 'prefix'
+  success: string[]
+  failure?: string[]
+  timeoutMs: number
+}
+export interface TextBinding {
+  prefix: string
+  suffix?: string
+  separator?: string
+  index?: number
+  mapping?: { value: string; label: string }[]
+}
 export interface CommandTemplate {
+  response?: TextResponseRule
   encoding: CommandEncoding
   template: string
   valueType?: NumericType
@@ -181,6 +205,7 @@ export interface TextInputControl extends BaseControl {
 }
 
 export interface DisplayControl extends BaseControl {
+  textBinding?: TextBinding
   type: 'display'
   unit?: string
   fieldName?: string
@@ -386,9 +411,18 @@ export function cloneCard(card: CustomBleCard): CustomBleCard {
       : undefined,
     gatt: {
       ...card.gatt,
-      write: card.gatt.write ? { ...card.gatt.write } : undefined,
-      rx: card.gatt.rx ? { ...card.gatt.rx } : undefined,
-      read: card.gatt.read ? { ...card.gatt.read } : undefined,
+      write: card.gatt.write ? {
+        ...card.gatt.write,
+        properties: card.gatt.write.properties ? [...card.gatt.write.properties] : undefined,
+      } : undefined,
+      rx: card.gatt.rx ? {
+        ...card.gatt.rx,
+        properties: card.gatt.rx.properties ? [...card.gatt.rx.properties] : undefined,
+      } : undefined,
+      read: card.gatt.read ? {
+        ...card.gatt.read,
+        properties: card.gatt.read.properties ? [...card.gatt.read.properties] : undefined,
+      } : undefined,
     },
     protocol: {
       ...card.protocol,
@@ -436,6 +470,12 @@ function validateEndpoint(endpoint: GattEndpoint | undefined, label: string, err
   try { normalizeUuid(endpoint.characteristicUuid) } catch (e) {
     errors.push(`${label} Characteristic ${(e as Error).message}`)
   }
+  const properties = getEndpointProperties(endpoint)
+  const allowed: EndpointCapability[] = ['write', 'writeNoResponse', 'notify', 'indicate', 'read']
+  if (!properties.length || properties.some(property => !allowed.includes(property)) ||
+    new Set(properties).size !== properties.length) {
+    errors.push(`${label} 必须配置有效且不重复的 Characteristic Properties`)
+  }
 }
 
 const CHECKSUM_ALGORITHMS: ChecksumAlgorithm[] = [
@@ -479,13 +519,20 @@ function validateGatt(gatt: GattProfile | undefined, errors: string[]): void {
   validateEndpoint(gatt?.write, '写入端点', errors)
   validateEndpoint(gatt?.rx, '接收端点', errors)
   validateEndpoint(gatt?.read, '读取端点', errors)
-  if (gatt?.write && !['write', 'writeNoResponse'].includes(gatt.write.expected)) {
-    errors.push('写入端点属性必须是 write 或 writeNoResponse')
+  const writeProperties = gatt?.write ? getEndpointProperties(gatt.write) : []
+  if (gatt?.write && (!writeProperties.length ||
+    writeProperties.some(property => property !== 'write' && property !== 'writeNoResponse'))) {
+    errors.push('写入端点只允许配置 write / writeNoResponse')
   }
-  if (gatt?.rx && !['notify', 'indicate'].includes(gatt.rx.expected)) {
-    errors.push('接收端点属性必须是 notify 或 indicate')
+  const rxProperties = gatt?.rx ? getEndpointProperties(gatt.rx) : []
+  if (gatt?.rx && (!rxProperties.length ||
+    rxProperties.some(property => property !== 'notify' && property !== 'indicate'))) {
+    errors.push('接收端点只允许配置 notify / indicate')
   }
-  if (gatt?.read && gatt.read.expected !== 'read') errors.push('读取端点属性必须是 read')
+  const readProperties = gatt?.read ? getEndpointProperties(gatt.read) : []
+  if (gatt?.read && (readProperties.length !== 1 || readProperties[0] !== 'read')) {
+    errors.push('读取端点必须配置 read')
+  }
 }
 
 function validateControl(control: ControlConfig, errors: string[]): void {
@@ -521,6 +568,17 @@ function validateControl(control: ControlConfig, errors: string[]): void {
     control.commandOffset < -1 || !Number.isInteger(control.commandValue) ||
     control.commandValue < 0 || control.commandValue > 255)) {
     errors.push(`${control.label}：接收命令筛选参数无效`)
+  }
+  if (control.type === 'display' && control.textBinding) {
+    const b = control.textBinding
+    if (typeof b.prefix !== 'string' || !b.prefix.length || b.prefix.length > 256 ||
+      (b.suffix !== undefined && typeof b.suffix !== 'string') ||
+      (b.separator !== undefined && (typeof b.separator !== 'string' || !b.separator.length)) ||
+      (b.index !== undefined && (!Number.isInteger(b.index) || b.index < 0 || b.index > 63)) ||
+      (b.mapping !== undefined && (!Array.isArray(b.mapping) || b.mapping.length > 64 ||
+        b.mapping.some(x => !x || typeof x.value !== 'string' || typeof x.label !== 'string')))) {
+      errors.push(control.label + '：文本绑定参数无效')
+    }
   }
   const feedback = control.feedback
   if (feedback && (!Number.isInteger(feedback.commandOffset) || feedback.commandOffset < -1 ||

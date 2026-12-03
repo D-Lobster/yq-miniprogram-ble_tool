@@ -47,25 +47,43 @@ export class WriteQueue {
     this.generation += 1
     const pending = this.items.splice(0)
     pending.forEach(item => item.reject(new Error(reason)))
+    this.resolveIdle()
+  }
+
+  waitForIdle(): Promise<void> {
+    if (!this.running && this.items.length === 0) return Promise.resolve()
+    return new Promise(resolve => this.idleWaiters.push(resolve))
+  }
+
+  private idleWaiters: Array<() => void> = []
+
+  private resolveIdle(): void {
+    if (this.running || this.items.length > 0) return
+    const waiters = this.idleWaiters.splice(0)
+    waiters.forEach(resolve => resolve())
   }
 
   private async drain(): Promise<void> {
     if (this.running) return
     this.running = true
-    while (this.items.length > 0) {
-      const item = this.items.shift()!
-      if (item.generation !== this.generation) {
-        item.reject(new Error('写入会话已失效'))
-        continue
+    try {
+      while (this.items.length > 0) {
+        const item = this.items.shift()!
+        if (item.generation !== this.generation) {
+          item.reject(new Error('写入会话已失效'))
+          continue
+        }
+        try {
+          await this.writer(item.payload)
+          if (item.generation === this.generation) item.resolve()
+          else item.reject(new Error('写入完成时会话已失效'))
+        } catch (e) {
+          item.reject(e as Error)
+        }
       }
-      try {
-        await this.writer(item.payload)
-        if (item.generation === this.generation) item.resolve()
-        else item.reject(new Error('写入完成时会话已失效'))
-      } catch (e) {
-        item.reject(e as Error)
-      }
+    } finally {
+      this.running = false
+      this.resolveIdle()
     }
-    this.running = false
   }
 }

@@ -1,0 +1,519 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:yq:smart-ble:device-profile:v5",
+  "title": "YQ Smart BLE Engine Device Profile V5",
+  "description": "Device identity and GATT candidate profile. Independent from CustomBleCard schema V4.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "matchRules",
+    "variants"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 5
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "controlPanel": {
+      "$ref": "#/$defs/controlPanel"
+    },
+    "matchRules": {
+      "$ref": "#/$defs/matchRules"
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/variant"
+      }
+    },
+    "observedDevice": {
+      "$ref": "#/$defs/observedDevice"
+    },
+    "source": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/manualSource"
+        },
+        {
+          "$ref": "#/$defs/migratedSource"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "uuid": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 38,
+      "pattern": "^(?:0[xX])?(?:[0-9A-Fa-f]{4}|[0-9A-Fa-f]{8}|[0-9A-Fa-f]{32}|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12})$"
+    },
+    "stringList": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "matchRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "advertisedName": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "exact": {
+              "$ref": "#/$defs/stringList"
+            },
+            "prefixes": {
+              "$ref": "#/$defs/stringList"
+            }
+          },
+          "anyOf": [
+            {
+              "required": [
+                "exact"
+              ]
+            },
+            {
+              "required": [
+                "prefixes"
+              ]
+            }
+          ]
+        },
+        "advertisedServiceUuidsAnyOf": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        }
+      }
+    },
+    "firmwareVersion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serviceUuid",
+        "characteristicUuid",
+        "encoding"
+      ],
+      "properties": {
+        "serviceUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "characteristicUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "encoding": {
+          "enum": [
+            "hex",
+            "ascii",
+            "utf8"
+          ]
+        },
+        "exact": {
+          "$ref": "#/$defs/stringList"
+        },
+        "prefixes": {
+          "$ref": "#/$defs/stringList"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "exact"
+          ]
+        },
+        {
+          "required": [
+            "prefixes"
+          ]
+        }
+      ]
+    },
+    "fingerprintCharacteristic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serviceUuid",
+        "characteristicUuid"
+      ],
+      "properties": {
+        "serviceUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "characteristicUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "propertiesAnyOf": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "write",
+              "writeNoResponse",
+              "notify",
+              "indicate",
+              "read"
+            ]
+          }
+        }
+      }
+    },
+    "gattFingerprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requiredServiceUuids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        },
+        "requiredCharacteristics": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/fingerprintCharacteristic"
+          }
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "requiredServiceUuids"
+          ]
+        },
+        {
+          "required": [
+            "requiredCharacteristics"
+          ]
+        }
+      ]
+    },
+    "variantMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "firmwareVersion": {
+          "$ref": "#/$defs/firmwareVersion"
+        },
+        "gattFingerprint": {
+          "$ref": "#/$defs/gattFingerprint"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "firmwareVersion"
+          ]
+        },
+        {
+          "required": [
+            "gattFingerprint"
+          ]
+        }
+      ]
+    },
+    "writeCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serviceUuid",
+        "characteristicUuid",
+        "properties"
+      ],
+      "properties": {
+        "serviceUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "characteristicUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "properties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "write",
+              "writeNoResponse"
+            ]
+          }
+        }
+      }
+    },
+    "rxCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serviceUuid",
+        "characteristicUuid",
+        "properties"
+      ],
+      "properties": {
+        "serviceUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "characteristicUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "properties": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "notify",
+              "indicate"
+            ]
+          }
+        }
+      }
+    },
+    "readCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "serviceUuid",
+        "characteristicUuid",
+        "properties"
+      ],
+      "properties": {
+        "serviceUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "characteristicUuid": {
+          "$ref": "#/$defs/uuid"
+        },
+        "properties": {
+          "const": [
+            "read"
+          ]
+        }
+      }
+    },
+    "deviceGatt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "write",
+        "rx",
+        "read"
+      ],
+      "properties": {
+        "write": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/writeCandidate"
+          }
+        },
+        "rx": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/rxCandidate"
+          }
+        },
+        "read": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "$ref": "#/$defs/readCandidate"
+          }
+        },
+        "mtu": {
+          "type": "integer",
+          "minimum": 23,
+          "maximum": 517
+        }
+      }
+    },
+    "variant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "priority",
+        "fallback",
+        "gatt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "fallback": {
+          "type": "boolean"
+        },
+        "match": {
+          "$ref": "#/$defs/variantMatch"
+        },
+        "gatt": {
+          "$ref": "#/$defs/deviceGatt"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "fallback": {
+                "const": true
+              }
+            },
+            "required": [
+              "fallback"
+            ]
+          },
+          "then": {
+            "properties": {
+              "priority": {
+                "const": 0
+              }
+            },
+            "not": {
+              "required": [
+                "match"
+              ]
+            }
+          },
+          "else": {
+            "properties": {
+              "priority": {
+                "minimum": 1
+              }
+            },
+            "required": [
+              "match"
+            ]
+          }
+        }
+      ]
+    },
+    "controlPanel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "controls"
+      ],
+      "properties": {
+        "icon": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "protocol": {
+          "type": "object",
+          "description": "ProtocolConfig: checksum, receiveChecksum, receiveFrame, lengthAdjustment and optional receiveText."
+        },
+        "controls": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "ControlConfig[]: button, pairing, toggle, slider, choice, color, text, display or group.",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "observedDevice": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "advertisedServiceUuids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/uuid"
+          }
+        }
+      }
+    },
+    "manualSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "const": "manual"
+        }
+      }
+    },
+    "migratedSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "sourceCardId",
+        "sourceCardSchemaVersion"
+      ],
+      "properties": {
+        "kind": {
+          "const": "migrated-v4-card"
+        },
+        "sourceCardId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceCardSchemaVersion": {
+          "const": 4
+        }
+      }
+    }
+  }
+}

@@ -5,10 +5,12 @@
  */
 
 import { BleConnector } from '../ble/ble-connector'
-import type { BLECharacteristic, BLEService } from '../ble/ble-connector'
-import { normalizeUuid } from './custom-card-types'
-import type { GattEndpoint, GattProfile } from './custom-card-types'
+import type { BLECharacteristic, BLEService, BleWriteType } from '../ble/ble-connector'
+import { getEndpointProperties, normalizeUuid } from './custom-card-types'
+import type { EndpointCapability, GattEndpoint, GattProfile } from './custom-card-types'
+import { listActualGattProperties, resolveGattProperty } from './gatt-properties'
 import { WriteQueue } from './write-queue'
+import { bleSecurityManager } from '../ble/ble-security-manager'
 
 export type GattSessionState = 'idle' | 'connecting' | 'discovering' | 'ready' | 'disconnected' | 'error'
 export type DisconnectReason = 'user' | 'switch' | 'pageUnload' | 'error' | 'background'
@@ -30,6 +32,7 @@ function normalizeEndpoint(endpoint: GattEndpoint): GattEndpoint {
     ...endpoint,
     serviceUuid: normalizeUuid(endpoint.serviceUuid),
     characteristicUuid: normalizeUuid(endpoint.characteristicUuid),
+    properties: getEndpointProperties(endpoint),
   }
 }
 
@@ -56,9 +59,10 @@ function findCharacteristic(services: BLEService[], endpoint: GattEndpoint): BLE
   return service?.characteristics.find(item => normalizeUuid(item.uuid) === characteristicId)
 }
 
-function supports(characteristic: BLECharacteristic, expected: GattEndpoint['expected']): boolean {
-  if (expected === 'write') return characteristic.properties.write || characteristic.properties.writeDefault
-  return characteristic.properties[expected]
+interface ResolvedWriteEndpoint {
+  writeType: BleWriteType
+  characteristic: BLECharacteristic
+  preferredProperties: EndpointCapability[]
 }
 
 export class CustomGattSession {
@@ -75,12 +79,14 @@ export class CustomGattSession {
   constructor(private connectorFactory: BleConnectorFactory = () => new BleConnector()) {}
 
   get currentCardId(): string { return this.cardId }
+  get currentDeviceId(): string { return this.connector?.getDeviceId() || '' }
   get currentState(): GattSessionState { return this.state }
 
   async connect(cardId: string, deviceId: string, profile: GattProfile): Promise<void> {
     const normalizedProfile = normalizeProfile(profile)
     await this.disconnect('switch')
     const generation = ++this.generation
+    bleSecurityManager.beginSession(deviceId)
     this.cardId = cardId
     this.profile = normalizedProfile
     this.setState('connecting')
@@ -97,17 +103,36 @@ export class CustomGattSession {
       this.setState('discovering')
       const services = await connector.discoverAllServices()
       await this.assertActive(generation, connector)
-      this.validateProfile(services, normalizedProfile)
+      const resolvedWrite = this.validateProfile(services, normalizedProfile)
       this.maxPayload = normalizedProfile.mtu ? await connector.setMtu(normalizedProfile.mtu) : 20
       await this.assertActive(generation, connector)
 
       const write = normalizedProfile.write
-      this.queue = new WriteQueue(payload => connector.write(
-        write.serviceUuid,
-        write.characteristicUuid,
-        payload,
-        write.expected === 'writeNoResponse' ? 'writeNoResponse' : 'write',
-      ))
+      const writeSecurityEndpoint = write.serviceUuid + '/' + write.characteristicUuid
+      this.queue = new WriteQueue(async payload => {
+        try {
+          await connector.write(
+            write.serviceUuid,
+            write.characteristicUuid,
+            payload,
+            resolvedWrite.writeType,
+          )
+          bleSecurityManager.observeOperationSuccess(deviceId, 'write', writeSecurityEndpoint)
+        } catch (error) {
+          const security = bleSecurityManager.observeOperationFailure(deviceId, 'write', error, writeSecurityEndpoint)
+          if (security) {
+            throw new Error((error as Error).message + '；' + security.message)
+          }
+          if ((error as { code?: number }).code === 10007) {
+            const actual = listActualGattProperties(resolvedWrite.characteristic.properties).join(', ') || '无'
+            const preferred = resolvedWrite.preferredProperties.join(', ') || '未配置'
+            throw new Error(
+              `[10007] 系统拒绝 GATT 写入。规则允许属性：${preferred}；设备发现属性：${actual}；本次使用：${resolvedWrite.writeType === 'write' ? 'Write' : 'Write Without Response'}。为避免重复执行控制命令，未自动重试。请断开重连后重新发现 GATT。`,
+            )
+          }
+          throw error
+        }
+      })
 
       connector.onNotify((characteristicId, data, serviceId) => {
         if (generation !== this.generation) return
@@ -117,13 +142,23 @@ export class CustomGattSession {
         this.emitReceive(data)
       })
       if (normalizedProfile.rx) {
-        await connector.subscribeNotify(
-          normalizedProfile.rx.serviceUuid,
-          normalizedProfile.rx.characteristicUuid,
-        )
+        const notifySecurityEndpoint = normalizedProfile.rx.serviceUuid + '/' + normalizedProfile.rx.characteristicUuid
+        try {
+          await connector.subscribeNotify(
+            normalizedProfile.rx.serviceUuid,
+            normalizedProfile.rx.characteristicUuid,
+          )
+          bleSecurityManager.observeOperationSuccess(deviceId, 'notify', notifySecurityEndpoint)
+        } catch (error) {
+          const security = bleSecurityManager.observeOperationFailure(deviceId, 'notify', error, notifySecurityEndpoint)
+          if (security) throw new Error((error as Error).message + '；' + security.message)
+          throw error
+        }
         await this.assertActive(generation, connector)
       }
-      this.setState('ready')
+      const selectedLabel = resolvedWrite.writeType === 'write' ? 'Write' : 'Write Without Response'
+      const actualWriteProperties = listActualGattProperties(resolvedWrite.characteristic.properties).join(', ')
+      this.setState('ready', `GATT 属性匹配成功：写入采用 ${selectedLabel}；设备实际属性：${actualWriteProperties}`)
     } catch (e) {
       if (generation === this.generation) this.setState('error', (e as Error).message, cardId)
       await connector.disconnect()
@@ -147,12 +182,32 @@ export class CustomGattSession {
     return this.queue.enqueue(payload, mergeKey)
   }
 
+  async waitForWrites(): Promise<void> {
+    const queue = this.queue
+    if (this.state !== 'ready' || !queue) throw new Error('设备尚未连接')
+    await queue.waitForIdle()
+    if (this.state !== 'ready' || this.queue !== queue) {
+      throw new Error('等待写入完成期间 BLE 连接已变化')
+    }
+  }
+
   async read(): Promise<ArrayBuffer> {
     if (this.state !== 'ready' || !this.connector || !this.profile?.read) throw new Error('未配置读取端点')
-    const data = await this.connector.read(
-      this.profile.read.serviceUuid,
-      this.profile.read.characteristicUuid,
-    )
+    const deviceId = this.connector.getDeviceId()
+    let data: ArrayBuffer
+    try {
+      data = await this.connector.read(
+        this.profile.read.serviceUuid,
+        this.profile.read.characteristicUuid,
+      )
+      const readSecurityEndpoint = this.profile.read.serviceUuid + '/' + this.profile.read.characteristicUuid
+      bleSecurityManager.observeOperationSuccess(deviceId, 'read', readSecurityEndpoint)
+    } catch (error) {
+      const readSecurityEndpoint = this.profile.read.serviceUuid + '/' + this.profile.read.characteristicUuid
+      const security = bleSecurityManager.observeOperationFailure(deviceId, 'read', error, readSecurityEndpoint)
+      if (security) throw new Error((error as Error).message + '；' + security.message)
+      throw error
+    }
     if (!sameEndpoint(this.profile.rx, this.profile.read)) this.emitReceive(data)
     return data
   }
@@ -160,6 +215,7 @@ export class CustomGattSession {
   async disconnect(reason: DisconnectReason): Promise<void> {
     const generation = ++this.generation
     const disconnectedCardId = this.cardId
+    const disconnectedDeviceId = this.connector?.getDeviceId() || ''
     this.queue?.cancel(`会话已结束：${reason}`)
     this.queue = null
     const connector = this.connector
@@ -168,6 +224,7 @@ export class CustomGattSession {
     this.maxPayload = 20
     this.cardId = ''
     if (connector) await connector.disconnect()
+    if (disconnectedDeviceId) bleSecurityManager.clear(disconnectedDeviceId)
     if (generation === this.generation) {
       this.setState(reason === 'error' ? 'error' : 'idle', undefined, disconnectedCardId)
     }
@@ -191,15 +248,40 @@ export class CustomGattSession {
     return () => { this.rxCallbacks = this.rxCallbacks.filter(item => item !== callback) }
   }
 
-  private validateProfile(services: BLEService[], profile: GattProfile): void {
-    const endpoints = [profile.write, profile.rx, profile.read].filter(Boolean) as GattEndpoint[]
-    for (const endpoint of endpoints) {
+  private validateProfile(services: BLEService[], profile: GattProfile): ResolvedWriteEndpoint {
+    const writeEndpoint = profile.write
+    if (!writeEndpoint) throw new Error('缺少写入端点配置')
+    const endpoints: Array<{ endpoint: GattEndpoint; label: string }> = [
+      { endpoint: writeEndpoint, label: '写入' },
+      ...(profile.rx ? [{ endpoint: profile.rx, label: '接收' }] : []),
+      ...(profile.read ? [{ endpoint: profile.read, label: '读取' }] : []),
+    ]
+
+    let resolvedWrite: ResolvedWriteEndpoint | undefined
+    for (const { endpoint, label } of endpoints) {
       const characteristic = findCharacteristic(services, endpoint)
-      if (!characteristic) throw new Error(`未发现特征 ${endpoint.characteristicUuid}`)
-      if (!supports(characteristic, endpoint.expected)) {
-        throw new Error(`特征不支持 ${endpoint.expected}：${endpoint.characteristicUuid}`)
+      if (!characteristic) throw new Error(`未发现${label}特征 ${endpoint.characteristicUuid}`)
+      const preferredProperties = getEndpointProperties(endpoint)
+      const selected = resolveGattProperty(preferredProperties, characteristic.properties)
+      if (!selected) {
+        const actual = listActualGattProperties(characteristic.properties)
+        throw new Error(
+          `${label}特征 ${endpoint.characteristicUuid} 的 GATT 属性不匹配。规则要求：${preferredProperties.join(' / ') || '未配置'}；设备实际支持：${actual.join(' / ') || '无'}。请检查 AI 配置中的 Properties 或设备固件。`,
+        )
+      }
+      if (endpoint === writeEndpoint) {
+        if (selected !== 'write' && selected !== 'writeNoResponse') {
+          throw new Error(`写入特征 ${endpoint.characteristicUuid} 未配置可用的写入属性`)
+        }
+        resolvedWrite = {
+          writeType: selected === 'writeNoResponse' ? 'writeNoResponse' : 'write',
+          characteristic,
+          preferredProperties,
+        }
       }
     }
+    if (!resolvedWrite) throw new Error('无法解析写入特征属性')
+    return resolvedWrite
   }
 
   private async assertActive(generation: number, connector: BleConnector): Promise<void> {

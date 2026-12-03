@@ -68,7 +68,7 @@
     <view class="config-section">
       <view class="section-header section-header--config">
         <text class="section-title-text">设备配置</text>
-        <text class="section-meta">{{customCards.length}} 个配置</text>
+        <text class="section-meta">{{customCards.length + deviceProfiles.length}} 个配置</text>
       </view>
       <view class="config-grid">
         <view
@@ -99,6 +99,29 @@
         </view>
 
         <view
+          wx:for="{{deviceProfiles}}"
+          wx:key="id"
+          class="config-card"
+          bind:tap="onDeviceProfileTap"
+          bind:longpress="onDeviceProfileLongPress"
+          data-id="{{item.id}}"
+          hover-class="config-card--pressed"
+          hover-stay-time="80"
+        >
+          <view class="config-card-top">
+            <view class="config-icon">
+              <view class="config-chip"></view>
+            </view>
+            <text class="config-badge config-badge--ready">智能配置</text>
+          </view>
+          <view class="config-card-copy">
+            <text class="config-name">{{item.name}}</text>
+            <text class="config-description">{{item.controlPanel ? item.controlPanel.controls.length : 0}} 个控制项 · 扫描连接即可使用</text>
+          </view>
+          <text class="config-chevron">›</text>
+        </view>
+
+        <view
           class="create-card"
           bind:tap="onCreateCard"
           hover-class="create-card--pressed"
@@ -118,7 +141,7 @@
           <text class="create-chevron">›</text>
         </view>
       </view>
-      <text class="config-help" wx:if="{{customCards.length > 0}}">长按卡片可编辑、复制、分享或删除</text>
+      <text class="config-help" wx:if="{{customCards.length + deviceProfiles.length > 0}}">长按卡片可编辑、复制、分享或删除；智能配置可扫描连接或分享</text>
     </view>
 
     <text class="page-signature">YQ · DEVICE LAB</text>

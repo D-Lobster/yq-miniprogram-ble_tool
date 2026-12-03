@@ -1,0 +1,188 @@
+<view class="page">
+  <view class="page-header">
+    <text class="eyebrow">YQ SMART BLE</text>
+    <text class="title">设备配置</text>
+    <text class="subtitle">配置导入后，扫描设备并连接即可使用；服务特征由系统自动匹配</text>
+  </view>
+
+  <view class="section">
+    <view class="section-heading">
+      <view>
+        <text class="section-title">已导入配置</text>
+        <text class="section-caption">{{profileCount}} 个设备配置</text>
+      </view>
+    </view>
+
+    <view wx:if="{{profiles.length === 0}}" class="empty-card">
+      <text class="empty-title">还没有设备配置</text>
+      <text class="empty-description">请返回「新建设备」，通过 AI 配置导入或文件导入添加设备配置。</text>
+    </view>
+
+    <view wx:for="{{profileRows}}" wx:key="id" class="profile-card">
+      <view class="profile-main">
+        <text class="profile-name">{{item.name}}</text>
+        <text class="profile-id">{{item.id}}</text>
+        <view class="profile-meta">
+          <text>{{item.variantCount}} 种设备通信方案</text>
+          <text>{{item.nameRuleCount + (item.hasServiceUuidRule ? 1 : 0)}} 条自动识别规则</text>
+        </view>
+      </view>
+      <button class="small-button outline-button" data-id="{{item.id}}" bindtap="onExportProfile">分享</button>
+    </view>
+  </view>
+
+  <view class="section" id="scan-device-section">
+    <view class="section-heading">
+      <view>
+        <text class="section-title">扫描附近设备</text>
+        <text class="section-caption">{{targetProfileId ? '先依据广播证据筛选，再通过 GATT 完成最终验证' : '自动识别设备配置并匹配通信方案'}}</text>
+      </view>
+      <view class="scan-heading-actions">
+        <text class="section-caption">{{devices.length}} 台设备</text>
+        <text wx:if="{{devices.length > 0}}" class="section-toggle" bindtap="onToggleDeviceList">{{showDeviceList ? '收起' : '展开'}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{showDeviceList}}">
+      <button
+        class="action-button {{scanning ? 'stop-button' : 'primary-button'}}"
+        loading="{{stopping}}"
+        disabled="{{stopping || inspecting}}"
+        bindtap="onScanAction"
+      >{{scanning ? '停止扫描' : '开始扫描（20 秒）'}}</button>
+
+      <view wx:if="{{devices.length === 0}}" class="empty-card compact-empty">
+        <text class="empty-description">{{scanning ? '正在监听附近 BLE 广播…' : '扫描结果会显示在这里。'}}</text>
+      </view>
+      <view wx:for="{{devices}}" wx:key="deviceId" class="device-row" data-id="{{item.deviceId}}" bindtap="onSelectDevice">
+        <view class="device-copy">
+          <text class="device-name">{{item.name}}</text>
+          <text class="device-id">{{item.deviceId}}</text>
+          <text class="device-profile">{{item.profileLabel}}</text>
+        </view>
+        <view class="device-meta">
+          <text class="device-rssi">{{item.RSSI}} dBm</text>
+          <text class="match-pill {{item.matchLabel === '广播不匹配' || item.matchLabel === '配置无效' || item.matchLabel === '无匹配配置' ? 'match-pill--warning' : ''}}">{{item.matchLabel}}</text>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="collapsed-device-list" bindtap="onToggleDeviceList">
+      <view class="collapsed-device-copy">
+        <text>已发现 {{devices.length}} 台设备</text>
+        <text wx:if="{{selectedDevice}}">当前选择：{{selectedDevice.name}}</text>
+      </view>
+      <text class="section-toggle">展开设备列表</text>
+    </view>
+  </view>
+
+  <view wx:if="{{selectedDevice}}" class="section" id="selected-device-section">
+    <view class="section-heading">
+      <view>
+        <text class="section-title">{{inspecting ? '正在检查并连接设备' : '已选择设备'}}</text>
+        <text class="section-caption">系统自动检查服务、特征和通信属性</text>
+      </view>
+    </view>
+    <view class="selected-card">
+      <text class="selected-name">{{selectedDevice.name}}</text>
+      <text class="device-id">{{selectedDevice.deviceId}}</text>
+      <text class="match-result">{{selectedMatchLabel}} · {{selectedMatchReason}}</text>
+      <view wx:if="{{connectionProgressText}}" class="connection-progress {{runtimeState === 'ready' ? 'connection-progress--ready' : ''}}">
+        <view class="progress-dot"></view>
+        <text>{{connectionProgressText}}</text>
+      </view>
+
+      <view wx:if="{{profileOptions.length > 0 && !targetProfileId && selectedMatchLabel !== '唯一匹配'}}" class="picker-block">
+        <text class="field-label">选择设备配置</text>
+        <picker range="{{profileOptions}}" range-key="label" value="{{profileIndex}}" bindchange="onProfilePickerChange">
+          <view class="picker-row">
+            <text>{{profileOptions[profileIndex].label}}</text>
+            <text class="picker-arrow">›</text>
+          </view>
+        </picker>
+        <text class="field-hint">只有无法唯一识别时才需要选择</text>
+      </view>
+
+      <view class="selected-actions">
+        <button
+          wx:if="{{!targetProfileId || (inspectionStatus && runtimeState !== 'ready')}}"
+          class="action-button primary-button"
+          loading="{{inspecting}}"
+          disabled="{{!selectedProfileId || inspecting || scanning || stopping}}"
+          bindtap="onInspectAndConnect"
+        >{{inspecting ? '正在检查并连接…' : (targetProfileId ? '重新检查并连接' : '连接并打开控制界面')}}</button>
+        <button
+          wx:if="{{inspectionStatus && inspectionStatus !== 'ready' && !inspecting}}"
+          class="action-button outline-button"
+          bindtap="onReselectDevice"
+        >重新选择设备</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{inspectionStatus}}" class="section" id="inspection-result-section">
+    <view class="section-heading">
+      <view>
+        <text class="section-title">通信检查</text>
+        <text class="section-caption">自动验证设备实际支持的服务与特征</text>
+      </view>
+      <text class="result-status">{{inspectionStatusText}}</text>
+    </view>
+    <view class="result-card">
+      <text class="result-reason">{{gattDiagnosisSummary || inspectionReason}}</text>
+      <text wx:if="{{selectedVariantId}}" class="result-line">通信方案：{{selectedVariantId}}</text>
+      <text wx:if="{{inventorySummary}}" class="result-line">{{inventorySummary}}</text>
+
+      <view wx:if="{{inventoryDetailSummary.length > 0 || inventoryDiagnosticSummary.length > 0 || endpointSummary.length > 0 || firmwareFailureSummary}}" class="diagnostic-actions">
+        <text class="section-toggle" bindtap="onToggleGattDetails">{{showGattDetails ? '收起完整 GATT 诊断' : '查看完整 GATT 诊断'}}</text>
+        <text class="section-toggle" bindtap="onCopyGattDiagnostics">复制诊断</text>
+      </view>
+
+      <view wx:if="{{showGattDetails}}">
+        <view wx:if="{{inventoryDetailSummary.length > 0}}" class="diagnostic-panel">
+          <text class="diagnostic-title">设备实际 GATT 清单</text>
+          <view wx:for="{{inventoryDetailSummary}}" wx:key="*this" class="diagnostic-line">
+            <text>{{item}}</text>
+          </view>
+        </view>
+
+        <view wx:if="{{inventoryDiagnosticSummary.length > 0}}" class="diagnostic-panel diagnostic-panel--warning">
+          <text class="diagnostic-title">GATT 发现诊断</text>
+          <view wx:for="{{inventoryDiagnosticSummary}}" wx:key="*this" class="diagnostic-line">
+            <text>{{item}}</text>
+          </view>
+        </view>
+
+        <view wx:if="{{endpointSummary.length > 0}}" class="diagnostic-panel">
+          <text class="diagnostic-title">通信端点匹配详情</text>
+          <view wx:for="{{endpointSummary}}" wx:key="*this" class="diagnostic-line">
+            <text>{{item}}</text>
+          </view>
+        </view>
+        <view wx:if="{{firmwareFailureSummary}}" class="warning-panel">
+          <text class="warning-title">固件版本读取信息</text>
+          <text>{{firmwareFailureSummary}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showDisconnect || runtimeMessage || lastRxHex}}" class="section">
+    <view class="section-heading">
+      <view>
+        <text class="section-title">连接状态</text>
+        <text class="section-caption">设备通信会话</text>
+      </view>
+      <text class="runtime-state {{runtimeState === 'ready' ? 'runtime-ready' : ''}}">{{runtimeStateText}}</text>
+    </view>
+    <view class="result-card">
+      <text wx:if="{{runtimeMessage}}" class="result-reason">{{runtimeMessage}}</text>
+      <view wx:if="{{lastRxHex}}" class="rx-panel">
+        <text class="field-label">最近收到的数据（HEX）</text>
+        <text class="rx-value">{{lastRxHex}}</text>
+      </view>
+      <button wx:if="{{showDisconnect}}" class="action-button stop-button" bindtap="onDisconnect">断开设备</button>
+    </view>
+  </view>
+
+  <view class="footer-note">导入配置只需一次。设备服务、特征和通信控件由配置自动匹配，不需要再次编辑。</view>
+</view>
