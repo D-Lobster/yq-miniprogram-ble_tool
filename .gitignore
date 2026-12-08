@@ -6,6 +6,10 @@ debug/
 *.py
 *.md
 !docs/AI_PROTOCOL_CONFIG_RULES.md
+!docs/SMART_DEVICE_CONFIG_RULES_V5.md
+!docs/BLE_SECURITY_MANAGER.md
+!docs/JPGU_FILE_TRANSFER_PROTOCOL.md
+!docs/YQ_SMART_BLE_IMPORT_AND_USE.md
 !docs/YQ_BLE_TOOL_V4_IMPLEMENTATION.md
 !docs/YQ_SMART_BLE_ENGINE_V5_PROFILE.md
 !docs/YQ_SMART_BLE_ENGINE_P2_GATT_INVENTORY.md
@@ -15,6 +19,8 @@ debug/
 !docs/YQ_SMART_BLE_ENGINE_P6_UI.md
 !docs/UI_DESIGN_SYSTEM_V1.md
 !docs/YQ_SMART_BLE_UI_DESIGN_SYSTEM_V3.md
+!test-cards/*.md
+!design-prototype/ui-harmony-hyperos/README.md
 *.png
 project.private.config.json
 PROJECT_HANDOFF.md

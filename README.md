@@ -61,3 +61,7 @@ npx tsc --noEmit -p tsconfig.json
 ## 贡献与问题反馈
 
 欢迎通过 GitHub Issues 反馈问题，或基于功能分支提交 Pull Request。涉及 BLE 协议、设备 Profile 或 OTA 行为的改动，请同时补充测试用例和目标设备验证说明。
+
+## 许可证
+
+本项目采用 [ISC License](LICENSE)。

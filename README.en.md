@@ -61,3 +61,7 @@ The tests cover BLE framework modules, device profiles, dynamic controls, config
 ## Contributions
 
 Please use feature branches and include regression tests for changes to BLE behavior, device profiles, protocol handling or OTA workflows. Hardware validation notes should identify the target device and firmware version.
+
+## License
+
+This project is licensed under the [ISC License](LICENSE).
