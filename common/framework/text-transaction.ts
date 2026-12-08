@@ -1,4 +1,28 @@
-import type { TextResponseRule, TextBinding } from './custom-card-types'
+import type { TextResponseRule, TextBinding, CommandTemplate } from './custom-card-types'
+
+/**
+ * Backward compatibility for TS-PKE firmware that reports CONNECTED without
+ * appending the optional Bonding field. This confirms the STATUS transaction
+ * completed, but does not claim that Bonding was queried or confirmed.
+ */
+export function resolveTextResponseRule(command: CommandTemplate): TextResponseRule | undefined {
+  const rule = command.response
+  if (!rule) return undefined
+
+  const template = command.template.trim().toUpperCase()
+  if (template === 'AT+STATUS?' &&
+    rule.match === 'exact' &&
+    rule.success.includes('AT+STATUS=CONNECTED,BONDED') &&
+    rule.success.includes('AT+STATUS=CONNECTED,UNBONDED') &&
+    !rule.success.includes('AT+STATUS=CONNECTED')) {
+    return {
+      ...rule,
+      success: [...rule.success, 'AT+STATUS=CONNECTED'],
+    }
+  }
+
+  return rule
+}
 
 export function extractText(frame: string, binding: TextBinding): string | undefined {
   if (!frame.startsWith(binding.prefix)) return undefined

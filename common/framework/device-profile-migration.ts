@@ -58,6 +58,7 @@ export function migrateV4CardToDeviceProfile(card: CustomBleCard): DeviceProfile
     controlPanel: {
       icon: card.icon,
       color: card.color,
+      ...(card.ui ? { ui: { ...card.ui } } : {}),
       protocol: JSON.parse(JSON.stringify(card.protocol)),
       controls: JSON.parse(JSON.stringify(card.controls)),
     },

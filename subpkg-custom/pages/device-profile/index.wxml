@@ -38,12 +38,24 @@
         <text class="section-caption">{{targetProfileId ? '先依据广播证据筛选，再通过 GATT 完成最终验证' : '自动识别设备配置并匹配通信方案'}}</text>
       </view>
       <view class="scan-heading-actions">
-        <text class="section-caption">{{devices.length}} 台设备</text>
+        <text class="section-caption">{{devices.length}} 台设备{{nameFilterValue !== 'all' ? ' · 已过滤' : ''}}</text>
         <text wx:if="{{devices.length > 0}}" class="section-toggle" bindtap="onToggleDeviceList">{{showDeviceList ? '收起' : '展开'}}</text>
       </view>
     </view>
 
     <view wx:if="{{showDeviceList}}">
+      <view wx:if="{{nameFilterOptions.length > 1}}" class="name-filter-panel">
+        <view class="name-filter-copy">
+          <text class="name-filter-title">设备名称过滤</text>
+          <text class="name-filter-hint">按导入规则中的名称缩小扫描结果</text>
+        </view>
+        <picker range="{{nameFilterOptions}}" range-key="label" value="{{nameFilterIndex}}" bindchange="onNameFilterChange">
+          <view class="name-filter-picker">
+            <text>{{nameFilterLabel}}</text>
+            <text class="name-filter-arrow">⌄</text>
+          </view>
+        </picker>
+      </view>
       <button
         class="action-button {{scanning ? 'stop-button' : 'primary-button'}}"
         loading="{{stopping}}"

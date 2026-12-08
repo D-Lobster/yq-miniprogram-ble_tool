@@ -523,9 +523,13 @@ class BleConnector {
     })
   }
 
-  /** 订阅 Notify */
-  async subscribeNotify(serviceId: string, charId: string): Promise<void> {
-    return this.setNotifyState(serviceId, charId, true)
+  /** 订阅 Notify/Indicate；可选在 GATT 属性刷新后等待指定时间再写 CCCD。 */
+  async subscribeNotify(
+    serviceId: string,
+    charId: string,
+    beforeEnableDelayMs = 0,
+  ): Promise<void> {
+    return this.setNotifyState(serviceId, charId, true, beforeEnableDelayMs)
   }
 
   /** 取消订阅 Notify */
@@ -559,12 +563,20 @@ class BleConnector {
 
   /** 统一设置 Notify 状态（subscribe/unsubscribe 的内部实现） */
   private async setNotifyState(
-    serviceId: string, charId: string, state: boolean
+    serviceId: string,
+    charId: string,
+    state: boolean,
+    beforeEnableDelayMs = 0,
   ): Promise<void> {
-    // Android/iOS 都需要在 notify 前重新获取特征值，确保平台 GATT 缓存同步
+    // Android/iOS 都需要在 notify 前重新获取特征值，确保平台 GATT 缓存同步。
     if (state) {
       await this.discoverServices()
       await this.discoverCharacteristics(serviceId)
+      if (beforeEnableDelayMs > 0) {
+        const delayMs = Math.min(Math.max(Math.floor(beforeEnableDelayMs), 0), 5000)
+        console.info(`[BleConnector] GATT 属性刷新完成，等待 ${delayMs}ms 后启用 Notify/Indicate`)
+        await new Promise<void>(resolve => setTimeout(resolve, delayMs))
+      }
     }
 
     return new Promise<void>((resolve, reject) => {

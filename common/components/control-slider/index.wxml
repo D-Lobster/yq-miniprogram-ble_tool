@@ -1,0 +1,18 @@
+<view class="control-slider">
+  <view class="control-value-row">
+    <view class="control-label-row">
+      <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
+      <view class="control-copy">
+        <text class="control-label">{{control.label}}</text>
+        <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
+      </view>
+    </view>
+    <text class="control-value">{{value}}{{control.unit}}</text>
+  </view>
+  <view class="control-range-inset">
+    <slider class="{{disabled ? 'control-range--disabled' : ''}}" min="{{control.min}}" max="{{control.max}}" step="{{control.step}}" value="{{value}}" disabled="{{disabled}}" block-size="28"
+      bindchanging="onChanging" bindchange="onChange" activeColor="{{accentColor}}" />
+  </view>
+  <view class="slider-scale"><text>{{control.min}}{{control.unit}}</text><text>{{control.max}}{{control.unit}}</text></view>
+  <text wx:if="{{operationState}}" class="control-status control-status--{{operationState}}">{{operationText}}</text>
+</view>

@@ -6,7 +6,7 @@
  */
 
 import { createDefaultProtocol, normalizeUuid, validateCard } from './custom-card-types'
-import type { ControlConfig, CustomBleCard, EndpointCapability, ProtocolConfig } from './custom-card-types'
+import type { CardUiConfig, ControlConfig, CustomBleCard, EndpointCapability, ProtocolConfig } from './custom-card-types'
 import { validateControlCommand } from './command-codec'
 import { validateFrameSchema } from './frame-parser'
 
@@ -89,7 +89,9 @@ export interface ObservedDeviceEvidence {
 }
 
 export interface DeviceProfileSource {
-  kind: 'manual' | 'migrated-v4-card'
+  kind: 'manual' | 'ai-generated' | 'migrated-v4-card'
+  /** Optional provenance text, preserved when importing early AI-generated profiles. */
+  description?: string
   sourceCardId?: string
   sourceCardSchemaVersion?: 4
 }
@@ -98,6 +100,7 @@ export interface DeviceProfileControlPanel {
   /** Optional presentation hints; controls are rendered by the V5 runtime, not stored as a V4 card. */
   icon?: string
   color?: string
+  ui?: CardUiConfig
   protocol: ProtocolConfig
   controls: ControlConfig[]
 }
@@ -436,6 +439,7 @@ export function validateDeviceProfile(profile: DeviceProfileV5): DeviceProfileVa
         icon: typeof panel.icon === 'string' ? panel.icon : 'bluetooth',
         color: typeof panel.color === 'string' ? panel.color : '#0EA5A0',
         description: typeof source.description === 'string' ? source.description : '',
+        ui: panel.ui as CardUiConfig | undefined,
         gatt: {},
         protocol,
         controls,
@@ -478,12 +482,23 @@ export function validateDeviceProfile(profile: DeviceProfileV5): DeviceProfileVa
   }
 
   if (source.source !== undefined) {
-    if (!isObject(source.source) || !['manual', 'migrated-v4-card'].includes(String(source.source.kind))) {
-      errors.push('source.kind 无效')
-    } else if (source.source.kind === 'migrated-v4-card') {
-      if (typeof source.source.sourceCardId !== 'string' || !source.source.sourceCardId.trim() ||
-        source.source.sourceCardSchemaVersion !== 4) {
-        errors.push('V4 迁移来源必须包含 sourceCardId 和 sourceCardSchemaVersion=4')
+    if (!isObject(source.source)) {
+      errors.push('source 必须是对象')
+    } else {
+      const sourceKind = String(source.source.kind)
+      const supportedSourceKinds = ['manual', 'ai-generated', 'migrated-v4-card']
+      if (!supportedSourceKinds.includes(sourceKind)) {
+        errors.push('source.kind 无效：' + sourceKind + '；允许值：manual、ai-generated、migrated-v4-card')
+      } else {
+        if (source.source.description !== undefined &&
+          (typeof source.source.description !== 'string' || source.source.description.length > 512)) {
+          errors.push('source.description 无效（最多 512 个字符）')
+        }
+        if (sourceKind === 'migrated-v4-card' &&
+          (typeof source.source.sourceCardId !== 'string' || !source.source.sourceCardId.trim() ||
+            source.source.sourceCardSchemaVersion !== 4)) {
+          errors.push('V4 迁移来源必须包含 sourceCardId 和 sourceCardSchemaVersion=4')
+        }
       }
     }
   }

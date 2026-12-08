@@ -1,0 +1,58 @@
+.control-metric {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10rpx;
+  width: 100%;
+  min-height: 104rpx;
+}
+.control-label-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  min-width: 0;
+}
+.control-icon-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 46rpx;
+  height: 46rpx;
+  border-radius: 14rpx;
+  background: var(--yq-icon-bg, #F1F3F4);
+  color: var(--yq-primary-strong, #117A69);
+}
+.metric-label {
+  color: var(--yq-text-secondary, #687782);
+  font-size: 20rpx;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.metric-value-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8rpx;
+  min-width: 0;
+}
+.metric-value {
+  overflow: hidden;
+  color: var(--yq-primary-strong, #128778);
+  font-family: var(--font-mono);
+  font-size: 46rpx;
+  font-weight: 760;
+  line-height: 1.08;
+  text-overflow: ellipsis;
+}
+.metric-unit {
+  flex: none;
+  color: var(--control-hint);
+  font-size: 20rpx;
+  font-weight: 600;
+}
+.control-hint {
+  display: block;
+  color: var(--control-hint);
+  font-size: 19rpx;
+  line-height: 1.4;
+}

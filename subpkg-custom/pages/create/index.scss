@@ -417,3 +417,230 @@
   line-height: 1.55;
 }
 
+
+/* Compact three-path creation flow: keep the first screen focused on the user's next action. */
+.page {
+  padding-top: 24rpx;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 40rpx);
+}
+.intro {
+  padding: 10rpx 6rpx 24rpx;
+}
+.title {
+  margin-top: 10rpx;
+  font-size: 44rpx;
+}
+.subtitle {
+  margin-top: 9rpx;
+  font-size: 23rpx;
+}
+.option-list {
+  gap: 13rpx;
+}
+.option-card {
+  align-items: center;
+  min-height: 126rpx;
+  padding: 19rpx 48rpx 19rpx 20rpx;
+  border-radius: 22rpx;
+  box-shadow: 0 2rpx 9rpx rgba(29, 55, 45, .035);
+}
+.option-card--primary {
+  border-color: rgba(14, 145, 132, .24);
+  background: linear-gradient(135deg, rgba(14, 145, 132, .075), var(--color-card) 72%);
+}
+.option-icon {
+  width: 66rpx;
+  height: 66rpx;
+  margin-right: 17rpx;
+  border-radius: 18rpx;
+}
+.plus-horizontal,
+.plus-vertical {
+  width: 28rpx;
+}
+.file-shape {
+  transform: scale(.86);
+}
+.option-title {
+  font-size: 26rpx;
+  line-height: 1.35;
+}
+.option-description {
+  margin-top: 5rpx;
+  font-size: 20rpx;
+  line-height: 1.42;
+}
+.option-tag {
+  margin-top: 7rpx;
+  padding: 4rpx 9rpx;
+  font-size: 17rpx;
+}
+.option-arrow {
+  right: 18rpx;
+  font-size: 34rpx;
+}
+.ai-rule-card {
+  margin-top: 12rpx;
+  padding: 22rpx;
+  border-radius: 21rpx;
+  box-shadow: none;
+}
+.ai-rule-header {
+  gap: 13rpx;
+}
+.ai-rule-icon {
+  width: 58rpx;
+  height: 58rpx;
+  border-radius: 16rpx;
+  font-size: 22rpx;
+}
+.ai-rule-title {
+  font-size: 25rpx;
+}
+.ai-rule-subtitle {
+  font-size: 19rpx;
+}
+.ai-rule-steps {
+  gap: 16rpx;
+  margin: 18rpx 0;
+  padding: 18rpx 16rpx;
+  border-radius: 15rpx;
+}
+.ai-rule-step {
+  gap: 12rpx;
+}
+.ai-rule-step-number {
+  width: 34rpx;
+  height: 34rpx;
+  font-size: 18rpx;
+}
+.ai-rule-step-title {
+  font-size: 21rpx;
+}
+.ai-rule-step-desc {
+  font-size: 18rpx;
+}
+.guide-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+.ai-rule-export-button,
+.guide-copy-button {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72rpx;
+  margin: 0;
+  border-radius: 13rpx;
+  font-size: 21rpx;
+  line-height: 72rpx;
+}
+.ai-rule-export-button {
+  background: var(--color-primary);
+}
+.guide-copy-button {
+  border: 1rpx solid var(--color-border);
+  background: #FFFFFF;
+  color: var(--color-text);
+}
+.guide-copy-button::after {
+  border: 0;
+}
+.ai-rule-note {
+  margin-top: 13rpx;
+  font-size: 18rpx;
+}
+.import-panel {
+  margin-top: -3rpx;
+  padding: 22rpx;
+  border-color: rgba(14, 145, 132, .2);
+  border-radius: 20rpx;
+}
+.panel-title {
+  font-size: 24rpx;
+}
+.panel-description {
+  font-size: 19rpx;
+}
+.file-import-button {
+  display: block;
+  width: 100%;
+  min-height: 68rpx;
+  margin: 18rpx 0 0;
+  border: 1rpx solid var(--color-border);
+  border-radius: 13rpx;
+  background: #FFFFFF;
+  color: var(--color-text);
+  font-size: 21rpx;
+  line-height: 68rpx;
+}
+.file-import-button::after,
+.preview-cancel-button::after {
+  border: 0;
+}
+.input-divider {
+  display: block;
+  margin: 18rpx 0 0;
+  color: var(--color-muted);
+  font-size: 18rpx;
+  text-align: center;
+}
+.config-input {
+  min-height: 190rpx;
+  margin-top: 12rpx;
+  font-size: 19rpx;
+}
+.import-button {
+  min-height: 76rpx;
+  margin-top: 15rpx;
+  border-radius: 13rpx;
+  font-size: 22rpx;
+  line-height: 76rpx;
+}
+.preview-card {
+  margin-top: 20rpx;
+  border-color: rgba(14, 145, 132, .22);
+  background: #FFFFFF;
+}
+.preview-facts {
+  gap: 10rpx;
+}
+.preview-facts text {
+  color: var(--color-text);
+  font-size: 20rpx;
+  line-height: 1.45;
+}
+.preview-cancel-button {
+  display: block;
+  min-width: 160rpx;
+  margin: 12rpx auto 0;
+  border: 1rpx solid var(--color-border);
+  border-radius: 11rpx;
+  background: #FFFFFF;
+  color: var(--color-muted);
+  font-size: 19rpx;
+}
+.bottom-tip {
+  margin-top: 20rpx;
+  font-size: 18rpx;
+}
+@media screen and (max-width: 360px) {
+  .page {
+    padding-right: 22rpx;
+    padding-left: 22rpx;
+  }
+  .option-card {
+    min-height: 118rpx;
+    padding-right: 42rpx;
+    padding-left: 16rpx;
+  }
+  .option-icon {
+    width: 58rpx;
+    height: 58rpx;
+    margin-right: 13rpx;
+  }
+  .option-description {
+    font-size: 19rpx;
+  }
+}

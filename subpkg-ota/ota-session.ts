@@ -10,9 +10,17 @@ import {
   buildStartReq, buildDigest, buildSignature, buildNewSector,
   buildIntegrityCheck, buildFinish, buildFinishFlags, buildSegment,
   parseAckBitmap, isStartRspOk, isIntegrityRspOk,
+  resolveOtaDataWriteType, supportsOtaControlProperties,
   sha256sum,
 } from './ota-core'
-import { isAndroidPlatform } from '../common/utils/platform'
+import { isAndroidPlatform, isHuaweiAndroidPlatform } from '../common/utils/platform'
+
+const HUAWEI_OTA_PRE_INDICATE_DELAY_MS = 2000
+const HUAWEI_OTA_POST_INDICATE_DELAY_MS = 2000
+
+function delay(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
 
 // ====== 状态枚举 ======
 
@@ -60,6 +68,7 @@ export class OtaSession {
   private waitTimer: number | null = null
   private dataWriteType: 'write' | 'writeNoResponse' = 'write'
   private dataWriteDelayMs = 0
+  private currentStage = '初始化'
   /** 最大写入重试次数 */
   private readonly MAX_WRITE_RETRIES = 3
 
@@ -139,7 +148,17 @@ export class OtaSession {
 
   private async doConnect(): Promise<void> {
     this.state = SessionState.CONNECTING
+    this.currentStage = '连接设备'
     this.callbacks.onProgress(0, '正在连接设备...')
+    const systemInfo = wx.getSystemInfoSync() as any
+    console.info('[OTA] platform snapshot', {
+      platform: systemInfo.platform,
+      brand: systemInfo.brand,
+      model: systemInfo.model,
+      system: systemInfo.system,
+      SDKVersion: systemInfo.SDKVersion,
+      huaweiCompatibility: isHuaweiAndroidPlatform(),
+    })
     await this.connector.connect(this.config!.deviceId)
     // Android 上尝试请求短连接间隔（不一定支持，见 requestHighConnectionPriority 注）
     await this.connector.requestHighConnectionPriority()
@@ -147,9 +166,11 @@ export class OtaSession {
 
   private async doNegotiate(): Promise<void> {
     this.state = SessionState.CONNECTED
+    this.currentStage = '验证 OTA GATT 属性'
     this.callbacks.onProgress(4, '正在验证 OTA 服务...')
     await this.validateOtaProfile()
 
+    this.currentStage = '协商 MTU'
     this.callbacks.onProgress(5, '协商 MTU...')
     const packetPayloadSize = await this.connector.setMtu(this.config!.mtu)
     // DATA 包格式为 [segmentIndex:1][data:N]，固件数据长度必须扣除 1 字节段号。
@@ -166,7 +187,29 @@ export class OtaSession {
       this.handleCtrlNotify(data).catch(() => { /* 防止未捕获 rejection */ })
     }
     this.connector.onNotify(this.notifyHandler)
-    await this.connector.subscribeNotify(OTA_SRV_UUID, OTA_CTRL_CHR)
+
+    const isHuawei = isHuaweiAndroidPlatform()
+    this.currentStage = '启用 OTA 控制特征 Indicate'
+    this.callbacks.onProgress(6, isHuawei ? '华为设备链路稳定中...' : '正在启用 OTA 响应通道...')
+    try {
+      await this.connector.subscribeNotify(
+        OTA_SRV_UUID,
+        OTA_CTRL_CHR,
+        isHuawei ? HUAWEI_OTA_PRE_INDICATE_DELAY_MS : 0,
+      )
+    } catch (error) {
+      throw new Error(
+        `OTA 控制特征订阅失败（${OTA_CTRL_CHR}，Indicate/Notify）：${(error as Error).message}`,
+      )
+    }
+
+    // Huawei Android GATT stacks can reject the first write if CCCD setup and
+    // the first ATT write are issued back-to-back. Keep the two operations apart.
+    if (isHuawei) {
+      this.callbacks.onProgress(7, '华为设备响应通道稳定中...')
+      console.info(`[OTA] Huawei compatibility: wait ${HUAWEI_OTA_POST_INDICATE_DELAY_MS}ms after Indicate enabled`)
+      await delay(HUAWEI_OTA_POST_INDICATE_DELAY_MS)
+    }
   }
 
   private async validateOtaProfile(): Promise<void> {
@@ -185,32 +228,46 @@ export class OtaSession {
     if (!ctrl) throw new Error('设备缺少 OTA 控制特征')
     if (!data) throw new Error('设备缺少 OTA 数据特征')
 
-    const ctrlCanWrite = ctrl.properties.write || ctrl.properties.writeDefault || ctrl.properties.writeNoResponse
-    if (!ctrlCanWrite || !(ctrl.properties.notify || ctrl.properties.indicate)) {
-      throw new Error('OTA 控制特征属性不支持')
+    // OTA 协议约定：控制通道使用 Write With Response + Indicate；
+    // 数据通道使用 Write Without Response，并通过 Read 回收扇区 ACK 位图。
+    if (!supportsOtaControlProperties(ctrl.properties)) {
+      throw new Error(
+        `OTA 控制特征属性不支持：需要 Write + Indicate；实际=${JSON.stringify(ctrl.properties)}`,
+      )
     }
     if (!data.properties.read) {
-      throw new Error('OTA 数据特征不支持 ACK 读取')
+      throw new Error(
+        `OTA 数据特征不支持 ACK 读取；实际=${JSON.stringify(data.properties)}`,
+      )
     }
-    if (!(data.properties.write || data.properties.writeDefault || data.properties.writeNoResponse)) {
-      throw new Error('OTA 数据特征不支持写入')
+    try {
+      // 5401 优先使用协议定义的 Write Without Response；没有该属性才回退 Write。
+      this.dataWriteType = resolveOtaDataWriteType(data.properties)
+    } catch (_error) {
+      throw new Error(
+        `OTA 数据特征不支持写入；实际=${JSON.stringify(data.properties)}`,
+      )
     }
-
-    // Android 优先用 write（带响应确认），天然背压防止 BLE 栈溢出（10008）。
-    // 仅当特征不支持 write 时才回退到 writeNoResponse。
-    if (isAndroidPlatform() && (data.properties.write || data.properties.writeDefault)) {
-      this.dataWriteType = 'write'
-    } else {
-      this.dataWriteType = data.properties.writeNoResponse ? 'writeNoResponse' : 'write'
-    }
-    // writeNoResponse 模式用 50ms 间隔（20ms 在默认 30-50ms 连接间隔下仍会溢出）
     this.dataWriteDelayMs = this.dataWriteType === 'writeNoResponse' ? 50 : 0
+
+    console.info('[OTA] GATT profile validated', {
+      service: OTA_SRV_UUID,
+      controlCharacteristic: OTA_CTRL_CHR,
+      controlProperties: ctrl.properties,
+      dataCharacteristic: OTA_DATA_CHR,
+      dataProperties: data.properties,
+      dataWriteType: this.dataWriteType,
+      dataWriteDelayMs: this.dataWriteDelayMs,
+      android: isAndroidPlatform(),
+      huawei: isHuaweiAndroidPlatform(),
+    })
   }
 
   private async doAuth(): Promise<void> {
     this.state = SessionState.AUTHING
 
     if (this.config!.signature && this.config!.signature.byteLength > 0) {
+      this.currentStage = '签名分包写入'
       this.callbacks.onProgress(8, '发送签名...')
       const sigPkts = buildSignature(new Uint8Array(this.config!.signature))
       for (const pkt of sigPkts) {
@@ -218,6 +275,7 @@ export class OtaSession {
       }
     }
 
+    this.currentStage = 'SHA-256 固件摘要写入'
     this.callbacks.onProgress(10, '发送固件摘要...')
     const hash = sha256sum(this.config!.firmware)
     const digestPkts = buildDigest(hash)
@@ -228,6 +286,7 @@ export class OtaSession {
 
   private async doStart(): Promise<void> {
     this.state = SessionState.STARTING
+    this.currentStage = 'START_REQ 控制命令写入'
     this.callbacks.onProgress(12, '正在等待设备允许升级...')
 
     // 设置 START_RSP 超时
@@ -241,6 +300,7 @@ export class OtaSession {
       this.segMaxSize,
     )
     await this.writeWithRetry(OTA_SRV_UUID, OTA_CTRL_CHR, startCmd, 'write')
+    this.currentStage = '等待设备 START_RSP'
     // 等待 Notify → START_RSP → handleCtrlNotify → continueAfterStartRsp
   }
 
@@ -261,6 +321,7 @@ export class OtaSession {
       this.callbacks.onProgress(pct, `正在传输第 ${this.sectorIndex + 1}/${this.sectorCount} 扇区`)
 
       // 发送 NEW_SECTOR（带 10008 重试）
+      this.currentStage = `第 ${this.sectorIndex + 1} 扇区 NEW_SECTOR 写入`
       const nsCmd = buildNewSector(this.sectorIndex)
       await this.writeWithRetry(OTA_SRV_UUID, OTA_CTRL_CHR, nsCmd, 'write')
 
@@ -274,6 +335,7 @@ export class OtaSession {
       }
 
       for (let segIdx = 0; segIdx < segmentCount; segIdx++) {
+        this.currentStage = `第 ${this.sectorIndex + 1} 扇区数据分包 ${segIdx + 1}/${segmentCount}`
         const segStart = this.segMaxSize * segIdx
         const segEnd = Math.min(segStart + this.segMaxSize, sectorData.length)
         const segData = new Uint8Array(sectorData.buffer, sectorData.byteOffset + segStart, segEnd - segStart)
@@ -284,6 +346,7 @@ export class OtaSession {
       }
 
       // 通过 read() 读回 DATA_CHR 上的 ACK
+      this.currentStage = `第 ${this.sectorIndex + 1} 扇区 ACK 位图读取`
       const ackBuf = await this.connector.read(OTA_SRV_UUID, OTA_DATA_CHR, this.SECTOR_ACK_TIMEOUT)
       const ackBytes = new Uint8Array(ackBuf)
 
@@ -305,6 +368,7 @@ export class OtaSession {
 
   private async doVerify(): Promise<void> {
     this.state = SessionState.VERIFYING
+    this.currentStage = 'INTEGRITY_REQ 完整性校验命令写入'
     this.callbacks.onProgress(95, '正在等待设备校验...')
 
     // 设置 INTEGRITY_RSP 超时
@@ -314,6 +378,7 @@ export class OtaSession {
 
     const cmd = buildIntegrityCheck()
     await this.writeWithRetry(OTA_SRV_UUID, OTA_CTRL_CHR, cmd, 'write')
+    this.currentStage = '等待设备 INTEGRITY_RSP'
     // 等待 Notify → INTEGRITY_RSP → handleCtrlNotify → continueAfterVerifyRsp
   }
 
@@ -327,6 +392,7 @@ export class OtaSession {
 
   private async doFinish(): Promise<void> {
     this.state = SessionState.FINISHING
+    this.currentStage = 'FINISH 完成命令写入'
     this.callbacks.onProgress(98, '正在发送完成指令...')
 
     const flags = buildFinishFlags(
@@ -343,15 +409,18 @@ export class OtaSession {
     let finishSent = false
     try {
       await this.withTimeout(
-        this.connector.write(OTA_SRV_UUID, OTA_CTRL_CHR, cmd),
+        this.writeWithRetry(OTA_SRV_UUID, OTA_CTRL_CHR, cmd, 'write'),
         3000,
         '发送完成指令超时',
       )
       finishSent = true
     } catch (e) {
-      // autoReboot=false → 正常传播异常
-      // autoReboot=true → 设备复位断连属预期行为，吞异常继续断开连接
-      if (!this.config!.autoReboot) throw e
+      // autoReboot=true 时，仅允许设备重启引起的“连接已断开”视为预期。
+      // 10007 属性错误、10008 系统错误和发送超时都不能被吞掉并误报成功。
+      const error = e as any
+      const expectedRebootDisconnect = error.code === 10006 ||
+        /\[10006\]|设备已断开|连接已断开/.test(error.message || '')
+      if (!(this.config!.autoReboot && expectedRebootDisconnect)) throw e
     }
 
     // 断开连接，带 3s 超时
@@ -414,8 +483,26 @@ export class OtaSession {
         await this.connector.write(serviceId, charId, data, wType)
         return
       } catch (err: any) {
+        const errorCode = typeof err.code === 'number' ? err.code : 0
+        console.error('[OTA] GATT write failed', {
+          stage: this.currentStage,
+          serviceId,
+          characteristicId: charId,
+          writeType: wType,
+          payloadBytes: data.byteLength,
+          errorCode,
+          error: err.message,
+          retry: retry + 1,
+        })
+
+        if (errorCode === 10007) {
+          throw new Error(
+            `${err.message}\nOTA 阶段：${this.currentStage}\nCharacteristic：${charId}\n写入方式：${wType}\n数据长度：${data.byteLength} B`,
+          )
+        }
+
         // 仅重试 10008（蓝牙栈溢出），其他错误（如断开连接）立即抛出
-        if (err.code !== 10008) throw err
+        if (errorCode !== 10008) throw err
         if (retry >= this.MAX_WRITE_RETRIES - 1) {
           throw new Error(`OTA 数据写入失败（已重试 ${this.MAX_WRITE_RETRIES} 次）: ${err.message}`)
         }
@@ -425,7 +512,7 @@ export class OtaSession {
     }
   }
 
-  /** 写入后微延迟，防止 BLE 协议栈写入过速。writeNoResponse 模式 20ms，write 模式无需延迟 */
+  /** 写入后微延迟，防止 BLE 协议栈写入过速。writeNoResponse 模式 50ms，write 模式无需延迟 */
   private async delayAfterDataWrite(): Promise<void> {
     if (this.dataWriteDelayMs <= 0) return
     await new Promise<void>((resolve) => {
@@ -438,7 +525,14 @@ export class OtaSession {
     this.clearWaitTimer()
     if (this.state === SessionState.ERROR) return // 避免重复处理
     this.state = SessionState.ERROR
-    this.callbacks.onError(err)
+    const reportedError = /OTA 阶段：/.test(err.message)
+      ? err
+      : new Error(`OTA 阶段：${this.currentStage}\n${err.message}`)
+    console.error('[OTA] session failed', {
+      stage: this.currentStage,
+      error: reportedError.message,
+    })
+    this.callbacks.onError(reportedError)
     if (this.notifyHandler) {
       this.connector.offNotify(this.notifyHandler)
       this.notifyHandler = null

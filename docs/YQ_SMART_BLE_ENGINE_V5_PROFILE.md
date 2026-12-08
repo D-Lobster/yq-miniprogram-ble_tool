@@ -26,9 +26,20 @@ V4 CustomBleCard 继续独立运行。V5 不创建、不保存、不覆盖 V4 �
 | variants | 固件 / GATT 结构分支 |
 | controlPanel | 协议、命令和动态控件定义 |
 | observedDevice | 历史观测信息，不作为自动识别规则 |
-| source | 配置来源和迁移追溯 |
+| source | 配置来源和迁移追溯，必须是带 kind 的对象，不允许使用自由文本字符串；可选 description 最多 512 字符 |
 
 controlPanel 为兼容旧版仅连接型 Profile 而保留可选。**新制作的可控制设备 Profile 必须提供 controlPanel.protocol 和 controlPanel.controls。** 缺少 controlPanel 的旧 Profile 可以用于 GATT 连接诊断，但没有业务控件可显示。
+
+### source 来源字段
+
+`source` 必须是对象，不允许直接写成自然语言字符串：
+
+- AI 生成：`{"kind":"ai-generated"}`。
+- 小程序手动创建：`{"kind":"manual"}`。
+- V4 迁移：`{"kind":"migrated-v4-card","sourceCardId":"原卡片 ID","sourceCardSchemaVersion":4}`。
+- 可选 `description` 用于保留来源说明，最多 512 个字符。
+
+导入器兼容早期 AI 生成的字符串型 `source`，会将其规范化为 `kind: "ai-generated"` 并把原文保存在 `description` 中。
 
 ## 3. 设备身份匹配
 

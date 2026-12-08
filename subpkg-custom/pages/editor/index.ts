@@ -96,7 +96,7 @@ Page({
     cardColorHue: 0,
     colorHues: {} as Record<string, number>,
     controlTypeLabels: {
-      button: '按钮', pairing: '配对请求', toggle: '开关', slider: '滑条', choice: '模式选择',
+      button: '按钮', pairing: '旧版配对（已停用）', toggle: '开关', slider: '滑条', choice: '模式选择',
       color: '颜色', text: '文本', display: '数据显示', group: '分组',
     },
   },
@@ -664,6 +664,10 @@ Page({
       return
     }
     const type = e.currentTarget.dataset.type as ControlConfig['type']
+    if (type === 'pairing') {
+      wx.showToast({ title: '小程序不再提供配对请求控件', icon: 'none' })
+      return
+    }
     const control = createDefaultControl(type, card.controls.length)
     const controlInputTexts = { ...this.data.controlInputTexts }
     if (control.type === 'display') {

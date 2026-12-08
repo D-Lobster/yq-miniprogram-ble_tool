@@ -12,3 +12,8 @@
 .empty { display:flex; flex-direction:column; align-items:center; gap:12rpx; padding:100rpx 12rpx; color:var(--color-desc); font-size:28rpx; } .hint { font-size:24rpx; color:var(--color-desc); } .error,.limit { font-size:24rpx; color:var(--color-warning); margin-top:12rpx; padding:8rpx; }
 
 .scan-diag { display:flex; justify-content:space-between; gap:8rpx; font-size:21rpx; color:var(--color-desc); padding:10rpx 6rpx 0; font-variant-numeric:tabular-nums; }
+.filter-bar { display:flex; align-items:center; gap:14rpx; padding:16rpx 6rpx 0; }
+.filter-btn { margin:0; flex-shrink:0; font-size:24rpx; color:var(--color-primary); background:var(--color-card); border:1rpx solid var(--color-border); border-radius:30rpx; line-height:56rpx; padding:0 20rpx; }
+.filter-btn::after { border:0; }
+.filter-copy { display:flex; align-items:center; flex-wrap:wrap; gap:8rpx 16rpx; min-width:0; font-size:22rpx; color:var(--color-desc); overflow-wrap:anywhere; }
+.filter-clear { color:var(--color-primary); white-space:nowrap; }

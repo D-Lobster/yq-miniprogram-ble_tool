@@ -6,6 +6,7 @@
 import { ScanSession } from '../../../common/framework/scan-session'
 import type { ScanDevice } from '../../../common/ble/ble-scanner'
 import { deviceProfileStore } from '../../../common/framework/device-profile-store'
+import { deviceProfileBindingStore } from '../../../common/framework/device-profile-binding-store'
 import type { DeviceProfileV5 } from '../../../common/framework/device-profile-types'
 import {
   matchProfilesForAdvertisement,
@@ -16,6 +17,7 @@ import type {
   ProfileAdvertisementSelectionStatus,
 } from '../../../common/framework/device-profile-binding'
 import { deviceProfileRuntimeSession } from '../../../common/framework/device-profile-runtime'
+import { shareTextFileFromTap } from '../../../common/framework/share-file'
 import { customGattSession } from '../../../common/framework/gatt-session'
 import type { GattSessionState } from '../../../common/framework/gatt-session'
 import {
@@ -122,6 +124,10 @@ Page({
     profileRows: [] as ProfileRow[],
     profileCount: 0,
     targetProfileId: '',
+    nameFilterOptions: [] as Array<{ value: string; label: string; type: 'all' | 'exact' | 'prefix' }>,
+    nameFilterIndex: 0,
+    nameFilterValue: 'all',
+    nameFilterLabel: '全部设备',
     devices: [] as DeviceRow[],
     scanning: false,
     stopping: false,
@@ -158,12 +164,14 @@ Page({
   selectedScanDevice: null as ScanDevice | null,
   activeProfileId: '',
   targetProfileId: '',
+  returnToControl: false,
   operationId: 0,
   removeRuntimeState: null as (() => void) | null,
   removeRuntimeReceive: null as (() => void) | null,
 
   onLoad(options: Record<string, string>) {
     this.targetProfileId = options.profileId || ''
+    this.returnToControl = options.returnToControl === '1'
     this.setData({ targetProfileId: this.targetProfileId })
     this.loadProfiles()
     this.removeRuntimeState = deviceProfileRuntimeSession.onStateChange((state, message, profileId) => {
@@ -225,7 +233,41 @@ Page({
           (profile.matchRules.advertisedName?.prefixes?.length || 0),
         hasServiceUuidRule: (profile.matchRules.advertisedServiceUuidsAnyOf?.length || 0) > 0,
       }))
-      this.setData({ profiles, profileRows, profileCount: profiles.length })
+      const nameFilterOptions: Array<{ value: string; label: string; type: 'all' | 'exact' | 'prefix' }> = [
+        { value: 'all', label: '全部设备', type: 'all' },
+      ]
+      const seenNameFilters = new Set<string>()
+      const filterProfiles = this.targetProfileId
+        ? profiles.filter(profile => profile.id === this.targetProfileId)
+        : profiles
+      filterProfiles.forEach(profile => {
+        const nameRule = profile.matchRules.advertisedName
+        ;(nameRule?.exact || []).forEach(name => {
+          const value = 'exact:' + name
+          if (seenNameFilters.has(value)) return
+          seenNameFilters.add(value)
+          nameFilterOptions.push({ value, label: name, type: 'exact' })
+        })
+        ;(nameRule?.prefixes || []).forEach(prefix => {
+          const value = 'prefix:' + prefix
+          if (seenNameFilters.has(value)) return
+          seenNameFilters.add(value)
+          nameFilterOptions.push({ value, label: prefix + '…', type: 'prefix' })
+        })
+      })
+      const currentFilterIndex = nameFilterOptions.findIndex(item => item.value === this.data.nameFilterValue)
+      const nameFilterIndex = currentFilterIndex >= 0 ? currentFilterIndex : 0
+      this.setData({
+        profiles,
+        profileRows,
+        profileCount: profiles.length,
+        nameFilterOptions,
+        nameFilterIndex,
+        nameFilterValue: nameFilterOptions[nameFilterIndex].value,
+        nameFilterLabel: nameFilterOptions[nameFilterIndex].label,
+      }, () => {
+        if (this.scanSession) this.refreshDeviceRows(this.scanSession)
+      })
     } catch (error) {
       wx.showModal({
         title: '读取设备配置失败',
@@ -243,21 +285,12 @@ Page({
       const text = deviceProfileStore.exportText(profileId)
       const safeName = profile.name.replace(/[\\/:*?"<>|]/g, '_')
       const filePath = wx.env.USER_DATA_PATH + '/yq-device-config-' + profile.id + '.json'
-      wx.getFileSystemManager().writeFile({
+      shareTextFileFromTap({
         filePath,
+        fileName: safeName + '.json',
         data: text,
-        encoding: 'utf8',
-        success: () => wx.shareFileMessage({
-          filePath,
-          fileName: safeName + '.json',
-          success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
-          fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
-        }),
-        fail: error => wx.showModal({
-          title: '导出设备配置失败',
-          content: error.errMsg,
-          showCancel: false,
-        }),
+        success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
+        fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
       })
     } catch (error) {
       wx.showModal({ title: '导出设备配置失败', content: (error as Error).message, showCancel: false })
@@ -359,6 +392,19 @@ Page({
     }
   },
 
+  onNameFilterChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
+    const index = Number(e.detail.value)
+    const option = this.data.nameFilterOptions[index]
+    if (!option) return
+    this.setData({
+      nameFilterIndex: index,
+      nameFilterValue: option.value,
+      nameFilterLabel: option.label,
+    }, () => {
+      if (this.scanSession) this.refreshDeviceRows(this.scanSession)
+    })
+  },
+
   onToggleDeviceList() {
     const showDeviceList = !this.data.showDeviceList
     this.setData({ showDeviceList }, () => {
@@ -446,6 +492,9 @@ Page({
     const devices: DeviceRow[] = session.getDevices().flatMap(device => {
       const name = (device.localName || device.name || '').trim()
       if (!name) return []
+      const selectedFilter = this.data.nameFilterOptions.find(item => item.value === this.data.nameFilterValue)
+      if (selectedFilter?.type === 'exact' && name !== selectedFilter.value.slice(6)) return []
+      if (selectedFilter?.type === 'prefix' && !name.startsWith(selectedFilter.value.slice(7))) return []
 
       const selection = matchProfilesForAdvertisement(profiles, device)
       const selectedProfile = selection.selectedProfileId
@@ -631,7 +680,8 @@ Page({
     if (sessionActive) {
       if (currentV5ProfileId === profileId &&
         deviceProfileRuntimeSession.currentDeviceId === device.deviceId) {
-        wx.showToast({ title: '当前设备已连接', icon: 'none' })
+        if (this.returnToControl) this.handoffToControl()
+        else wx.showToast({ title: '当前设备已连接', icon: 'none' })
         return
       }
       const confirm = await wx.showModal({
@@ -715,6 +765,22 @@ Page({
       this.activeProfileId = profile.id
       await deviceProfileRuntimeSession.connect(inspection, device.localName || device.name || profile.name)
       if (operationId !== this.operationId) return
+      try {
+        deviceProfileBindingStore.save({
+          profileId: profile.id,
+          deviceId: device.deviceId,
+          deviceName: device.localName || device.name || profile.name,
+          advertisedServiceUuids: device.advertisServiceUUIDs || [],
+          boundAt: Date.now(),
+          lastConnectedAt: Date.now(),
+        })
+      } catch (storageError) {
+        wx.showModal({
+          title: '设备已连接，但绑定记录保存失败',
+          content: (storageError as Error).message + '。下次进入时可能需要重新扫描绑定。',
+          showCancel: false,
+        })
+      }
       this.setData({
         runtimeState: deviceProfileRuntimeSession.currentState,
         runtimeStateText: '已连接',
@@ -723,14 +789,18 @@ Page({
         showDisconnect: true,
       })
       wx.showToast({ title: '设备连接成功', icon: 'success' })
-      wx.navigateTo({
-        url: '/subpkg-custom/pages/control/index?profileId=' + encodeURIComponent(profile.id),
-        fail: error => wx.showModal({
-          title: '已连接，但无法打开控制界面',
-          content: error.errMsg || '请返回设备配置页面重新连接',
-          showCancel: false,
-        }),
-      })
+      if (this.returnToControl) {
+        this.handoffToControl()
+      } else {
+        wx.navigateTo({
+          url: '/subpkg-custom/pages/control/index?profileId=' + encodeURIComponent(profile.id),
+          fail: error => wx.showModal({
+            title: '已连接，但无法打开控制界面',
+            content: error.errMsg || '请返回设备配置页面重新连接',
+            showCancel: false,
+          }),
+        })
+      }
     } catch (error) {
       if (operationId === this.operationId) {
         this.activeProfileId = ''
@@ -756,6 +826,26 @@ Page({
     } finally {
       if (operationId === this.operationId) this.setData({ inspecting: false })
     }
+  },
+
+  handoffToControl() {
+    const profileId = this.targetProfileId || this.data.selectedProfileId
+    if (!profileId) return
+    const url = '/subpkg-custom/pages/control/index?profileId=' + encodeURIComponent(profileId)
+    // The existing control page resumes ownership of the live V5 session.
+    // Clear this scanner page's cleanup ownership before it is unloaded.
+    this.activeProfileId = ''
+    wx.navigateBack({
+      delta: 1,
+      fail: () => wx.redirectTo({
+        url,
+        fail: error => wx.showModal({
+          title: '已连接，但无法返回控制界面',
+          content: error.errMsg || '请重新打开设备控制台',
+          showCancel: false,
+        }),
+      }),
+    })
   },
 
   async onDisconnect() {

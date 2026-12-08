@@ -1,0 +1,167 @@
+# YQ Smart BLE · UI/UX 视觉审查与原型 V2.0
+
+> 本目录仅用于 UI/UX 设计审查与视觉原型，不属于小程序运行代码。
+
+## 1. 本轮设计决策
+
+- 视觉方向：现代智能家居风格
+- 布局密度：智能自适应
+- 品牌色彩：暖白背景 + 青绿色
+- 设计基线：沿用仓库现有 docs/UI_DESIGN_SYSTEM_V1.md
+- 首个真实场景：PKE 智能钥匙控制台
+- 原则：保留 BLE / GATT / Profile / 指令收发 / 业务状态逻辑；视觉表现与协议执行边界分离
+
+## 2. 现状审查结论
+
+### 2.1 已有能力，应当保留
+
+1. common/framework/control-ui.ts 已有 CONTROL_UI_ENGINE_VERSION = 2，具备语义分组、action / metric / row / panel presentation、span 以及显式 group 处理。
+2. docs/UI_DESIGN_SYSTEM_V1.md 已定义七种业务控件、可选 UI hints、BLE 操作反馈语义、组件事件边界和旧 V4/V5 配置兼容要求。
+3. 控制页面已将连接状态、控件运行状态、收发日志和高级调试分离。
+4. 七种控件已经拆成独立组件；组件不直接访问 BLE，页面仍然是 BLE / GATT 业务状态的唯一协调者。
+5. 高级调试区默认折叠，这个信息架构应保留。
+
+### 2.2 当前主要问题
+
+| 编号 | 问题 | 当前实现证据 | 设计影响 |
+|---|---|---|---|
+| A1 | 控件容器重复 | control/index.wxml 对每个 item 都包一层 .control-surface；Button 组件内部又绘制完整按钮表面 | 一个动作同时出现外卡片与内按钮，产生双重边框和视觉噪声 |
+| A2 | 所有控件被同一种外壳包裹 | WXML 对 action / metric / row / panel 都统一输出 .control-surface | 不同语义的控件看起来像同一种卡片，组件差异被外层容器抹平 |
+| A3 | 连接状态与连接操作混合 | .connection-status 本身是 button，内部同时展示状态、点击行为和下拉箭头 | 用户不容易判断是状态标签、连接按钮还是设备选择入口 |
+| A4 | 页面信息重复 | 分组标题、描述、项目数量、控件说明多处同时出现 | 辅助信息竞争注意力，主操作不够突出 |
+| A5 | 自动布局仍偏规则驱动 | control-ui.ts 主要按控件类型决定 grid/list；窄屏单列断点写在页面样式中 | 已有语义布局基础，但“智能自适应”还没有形成完整的容器宽度与内容密度策略 |
+| A6 | 控件视觉层级未统一 | Button、Choice、Text、Color 各自定义按钮/输入外观，外层又统一加卡片 | 按钮高度、边框、背景、状态反馈不够一致 |
+| A7 | 数据与操作的视觉权重需要拉开 | Display/Metric 已独立组件，但现有页面外壳和动作卡片相近 | 实时状态应更像数据读数，不应像可点击操作 |
+| A8 | 品牌表现较弱 | 页面已有暖白和青绿 token，但控件密集区仍由大量白卡和浅边框构成 | 主题色没有形成清晰的视觉节奏与品牌识别 |
+
+### 2.3 需要避免的错误方向
+
+- 不重写 BLE 连接、GATT 发现、Profile 匹配、指令编码、Notify 解析、响应匹配或写队列。
+- 不把七种控件重新做成七套互不相关的视觉系统。
+- 不把每个控件都做成独立大白卡。
+- 不为了视觉效果把只读数据做成按钮。
+- 不将 GATT write 完成误显示为设备动作已确认。
+- 不删除高级调试、日志、Bonding / 安全状态等已有诊断能力。
+- 不强制所有设备都采用 PKE 的分组和卡片结构。
+
+## 3. V2.0 目标信息架构
+
+### 3.1 控制台顶部
+
+1. 设备身份：设备名、配置版本或简短描述。
+2. 连接控制条：蓝牙状态与连接入口在左，设备管理在右。
+3. 连接辅助提示：仅在未连接、连接中或异常时显示；连接成功后收起。
+
+### 3.2 动态控制区
+
+- 操作类：Button 使用单层 Action Tile；多项操作优先双列，窄屏自动单列。
+- 数据类：Display 使用 Metric Tile，数值和单位有明确主次，不呈现按钮外观。
+- 开关类：Toggle 使用紧凑设置行。
+- 选项类：Choice 使用明确的当前值和选择入口。
+- 连续调节类：Slider 使用整行面板，当前值突出。
+- 颜色类：Color 使用颜色预览、色相调节、预设和发送操作组成一个完整面板。
+- 文本类：Text 使用输入区和独立发送动作。
+- 复杂控件默认整行，不挤入双列网格。
+- 显式分组优先于自动分组；无 UI hints 的旧配置仍按稳定默认规则呈现。
+
+### 3.3 高级调试
+
+继续放在控制区之后，默认折叠。展开后才显示 GATT 读取、安全状态、TX/RX 日志和复制操作。
+
+## 4. 自适应布局建议
+
+| 条件 | 建议呈现 |
+|---|---|
+| 设备页面可用宽度较宽，且分组全为简单动作 | 双列 Action Tile |
+| 设备页面可用宽度较窄 | 单列 Action Tile |
+| Display 指标数量大于 1 | 指标网格；单个指标不强制占满整屏 |
+| Toggle / Choice 混合 | 设置行，默认单列 |
+| Slider / Color / Text | 完整宽度面板 |
+| 显式 span = 2 | 在网格中跨两列 |
+| 控件有明确 group | 按配置分组，不擅自合并语义 |
+| 没有 UI hints | 使用控件类型推断，保证旧配置兼容 |
+
+自适应阈值应在 HTML 原型与真机尺寸评审后确定，不在本轮直接写入运行引擎。
+
+## 5. 原型说明
+
+文件：yq-smart-ble-control-v2.html
+
+原型包含：
+- PKE 智能钥匙控制台主视图。
+- 未连接 / 已连接两种演示状态切换。
+- 解锁、闭锁、无感模式、数字钥匙等示例分组。
+- 七种动态控件的独立组件样式预览。
+- 暖白 / 青绿设计 Token。
+- 桌面评审布局与手机窄屏适配。
+
+所有点击和状态切换仅为 HTML 演示，不调用微信 API、不连接 BLE、不发送设备指令，也不读取真实设备数据。
+
+## 6. 正式渲染实施记录（2026-12-07）
+
+用户已确认本原型作为正式 UI 设计基线，开始实施控制页面渲染层改造。
+
+### 已修改
+
+- subpkg-custom/pages/control/index.wxml：顶部品牌标识、连接入口、分组标题层级。
+- subpkg-custom/pages/control/index.scss：暖白/青绿控制台、连接卡片、分组、Action / Metric / Row / Panel 容器及窄屏自适应。
+- common/components/control-button/index.wxml / index.scss：单层 Action Tile。
+- common/components/control-toggle/index.scss：紧凑开关设置行。
+- common/components/control-choice/index.scss：紧凑选项设置行。
+- common/components/control-slider/index.scss：整行数值调节面板。
+- common/components/control-color/index.scss：颜色预览、色相、预设与发送面板。
+- common/components/control-text/index.scss：命令输入与发送面板。
+- common/components/control-metric/index.scss：只读数据指标卡。
+
+### 明确未修改
+
+- 控制页 TypeScript 业务处理与 BLE 会话状态机。
+- common/framework/control-ui.ts 布局语义与 Profile UI hints。
+- BLE Connector、GATT、命令编码、Notify 解析、响应匹配、写队列。
+- app.scss 全局主题 Token。
+
+原有未提交研发文件均予以保留。正式渲染文件修改前已建立 16 个文件的逐文件备份。
+
+## 7. 验证记录
+
+- npm test：全部现有回归测试通过。
+- npx tsc --noEmit -p tsconfig.json：通过。
+- git diff --check：通过。
+- 仍待微信开发者工具页面编译及真机视觉验收；本轮未宣称完成真机验证。
+
+## 8. 下一阶段验收重点
+
+1. 微信开发者工具中确认 WXML / WXSS 编译。
+2. 真机检查连接入口在 idle / connecting / ready / error 四类状态下的显示。
+3. 验证 Button / Toggle / Slider / Choice / Color / Text / Display 七种控件。
+4. 验证宽屏双列、窄屏单列和 span=2。
+5. 验证发送中、等待响应、已发送未确认、已确认、超时、失败的视觉反馈。
+6. 展开高级调试，检查 GATT Read、安全状态、TX/RX 日志和复制功能。
+
+
+## 9. Runtime visual correction V2.1（2026-12-07）
+
+用户在真机预览中反馈首轮运行界面观感不佳。复核发现正式页面与本目录 V2.0 原型的视觉密度存在偏差：动作卡片高度不足、顶部连接区被拆成固定比例色块、动作组件仍被通用容器包裹，导致整体显得拥挤且层级不清。
+
+本轮按既有 V2.0 原型修正，而不是另起一套视觉方向：
+
+- 连接入口恢复为完整浅青绿色操作面，内部采用蓝牙图标、主状态、次状态提示和箭头；设备管理仍为独立白色次级操作。
+- 连接状态按 idle / ready / connecting / error 显示青绿、绿色、琥珀、红色语义底色。
+- Button 组件直接拥有 Action Tile 表面，移除外围通用 control-surface，避免重复容器。
+- Action Tile 最小高度调整为 158rpx（约 79px），图标区调整为 68rpx，提升触控面积和视觉重心。
+- Metric / Row / Panel 分别采用数据卡、设置行和复杂控件面板，不再统一套用相同卡片密度。
+- 页面标题、分组间距、控件文字和高级调试区按原型重新校准。
+- 保留窄屏单列、宽屏双列及 span=2 规则；未修改 control-ui.ts 和 BLE 业务逻辑。
+
+本轮修改前已备份 12 个 UI / 测试 / 设计文件，备份目录：
+`D:\YunQuan\client\YQ\_backup\pke-control-ui-v2.1_20261207`
+
+### V2.1 验证结果（2026-12-07）
+
+- `npm test`：17 个测试脚本全部通过，覆盖 framework、Control UI、7 个控件组件、连接入口、BLE MTU / Security / Pairing、GATT、Device Profile、诊断和 OTA。
+- `npx tsc --noEmit -p tsconfig.json`：通过。
+- `git diff --check`：通过；仅有仓库既有 LF/CRLF 提示，无空白错误。
+- 微信开发者工具 `cli preview`：退出码 0，Preview 编译成功。
+- Preview 包体：总计 899,885 bytes；主包 507,949 bytes；custom 分包 190,725 bytes。
+- 连接、控件事件及 BLE 业务 TypeScript 未修改；本轮只改渲染结构、样式、回归断言和设计记录。
+- 未提交、未推送；未宣称完成手机实机视觉验收。

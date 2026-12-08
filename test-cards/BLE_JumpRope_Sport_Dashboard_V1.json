@@ -1,0 +1,433 @@
+{
+  "format": "yq-ble-card",
+  "formatVersion": 1,
+  "card": {
+    "schemaVersion": 4,
+    "id": "jump_rope_sport_dashboard_v1",
+    "status": "draft",
+    "name": "智能跳绳",
+    "icon": "activity",
+    "color": "#168F83",
+    "description": "运动仪表盘界面。训练数据来自 0x03 参数响应；模式操作只发送模式设置指令。",
+    "ui": {
+      "template": "sport-dashboard"
+    },
+    "gatt": {
+      "write": {
+        "serviceUuid": "FFE5",
+        "characteristicUuid": "FFE9",
+        "properties": [
+          "write"
+        ]
+      },
+      "rx": {
+        "serviceUuid": "FFE0",
+        "characteristicUuid": "FFE4",
+        "properties": [
+          "notify"
+        ]
+      },
+      "read": {
+        "serviceUuid": "180A",
+        "characteristicUuid": "2A26",
+        "properties": [
+          "read"
+        ]
+      }
+    },
+    "protocol": {
+      "checksum": {
+        "algorithm": "sum8",
+        "startOffset": 0,
+        "excludeTail": 0,
+        "placement": "append",
+        "insertOffset": 0,
+        "byteOrder": "big"
+      },
+      "receiveChecksum": {
+        "algorithm": "sum8",
+        "startOffset": 0,
+        "excludeTail": 0,
+        "placement": "append",
+        "insertOffset": 0,
+        "byteOrder": "big"
+      },
+      "receiveFrame": {
+        "direction": "rx",
+        "mode": "length-field-frame",
+        "fields": [
+          {
+            "id": "rx_header",
+            "name": "header",
+            "kind": "header",
+            "byteLength": 1,
+            "fixedBytes": [
+              90
+            ],
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "id": "rx_length",
+            "name": "length",
+            "kind": "length",
+            "byteLength": 1,
+            "valueType": "uint8",
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "id": "rx_command",
+            "name": "command",
+            "kind": "value",
+            "byteLength": 1,
+            "valueType": "uint8",
+            "scale": 1,
+            "offset": 0,
+            "enumValues": [
+              {
+                "label": "密码响应",
+                "value": 1
+              },
+              {
+                "label": "状态/跳绳数据",
+                "value": 2
+              },
+              {
+                "label": "参数响应",
+                "value": 3
+              },
+              {
+                "label": "暂停开始响应",
+                "value": 4
+              },
+              {
+                "label": "结束响应",
+                "value": 5
+              },
+              {
+                "label": "校时响应",
+                "value": 6
+              },
+              {
+                "label": "历史记录",
+                "value": 7
+              },
+              {
+                "label": "体重响应",
+                "value": 8
+              },
+              {
+                "label": "模式响应",
+                "value": 9
+              },
+              {
+                "label": "学校信息响应",
+                "value": 19
+              }
+            ]
+          },
+          {
+            "id": "rx_payload",
+            "name": "payload",
+            "kind": "array",
+            "byteLength": 0,
+            "variableLength": true,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "id": "rx_checksum",
+            "name": "checksum",
+            "kind": "checksum",
+            "byteLength": 1,
+            "scale": 1,
+            "offset": 0
+          }
+        ],
+        "maxFrameLength": 32,
+        "lengthFieldId": "rx_length",
+        "lengthAdjustment": 0,
+        "checksum": {
+          "algorithm": "sum8",
+          "startOffset": 0,
+          "excludeTail": 0,
+          "placement": "append",
+          "insertOffset": 0,
+          "byteOrder": "big"
+        }
+      },
+      "lengthAdjustment": 0,
+      "receiveText": {
+        "encoding": "hex",
+        "delimiter": "none",
+        "maxBufferLength": 1024
+      }
+    },
+    "controls": [
+      {
+        "id": "training_data",
+        "type": "group",
+        "label": "训练数据",
+        "order": 0,
+        "description": "数据来自设备 0x03 参数响应；未收到有效数据时显示 --。"
+      },
+      {
+        "id": "current_count",
+        "type": "display",
+        "label": "当前跳绳次数",
+        "order": 1,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 4,
+        "valueType": "uint16_be",
+        "scale": 1,
+        "offset": 0,
+        "unit": "次",
+        "description": "主训练指标；计数模式的字段含义以设备实际上报为准。",
+        "ui": {
+          "role": "hero-metric"
+        }
+      },
+      {
+        "id": "runtime",
+        "type": "display",
+        "label": "运动时间",
+        "order": 2,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 8,
+        "valueType": "uint16_be",
+        "scale": 1,
+        "offset": 0,
+        "unit": "秒",
+        "description": "协议字段单位为秒，页面显示为 mm:ss。",
+        "ui": {
+          "role": "duration-metric"
+        }
+      },
+      {
+        "id": "battery",
+        "type": "display",
+        "label": "设备电量",
+        "order": 3,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 3,
+        "valueType": "uint8",
+        "scale": 1,
+        "offset": 0,
+        "unit": "%",
+        "description": "设备上报电量。",
+        "ui": {
+          "role": "metric"
+        }
+      },
+      {
+        "id": "calories_raw",
+        "type": "display",
+        "label": "卡路里原始值",
+        "order": 4,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 17,
+        "valueType": "uint16_be",
+        "scale": 1,
+        "offset": 0,
+        "unit": "",
+        "description": "协议单位换算尚未确认，当前仅展示原始值。",
+        "ui": {
+          "role": "metric"
+        }
+      },
+      {
+        "id": "rope_failures",
+        "type": "display",
+        "label": "绊绳次数",
+        "order": 5,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 12,
+        "valueType": "uint8",
+        "scale": 1,
+        "offset": 0,
+        "unit": "次",
+        "description": "设备上报绊绳次数。",
+        "ui": {
+          "role": "metric"
+        }
+      },
+      {
+        "id": "consecutive_count",
+        "type": "display",
+        "label": "连续跳绳个数",
+        "order": 6,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 13,
+        "valueType": "uint16_be",
+        "scale": 1,
+        "offset": 0,
+        "unit": "次",
+        "description": "设备上报连续跳绳个数。",
+        "ui": {
+          "role": "metric"
+        }
+      },
+      {
+        "id": "training_modes",
+        "type": "group",
+        "label": "训练模式",
+        "order": 7,
+        "description": "以下按钮发送 0x09 模式设置指令，不代表训练已经开始。"
+      },
+      {
+        "id": "mode_free",
+        "type": "button",
+        "label": "自由跳",
+        "order": 8,
+        "description": "不限次数 / 不限时间",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 00 00 00 00"
+        },
+        "ui": {
+          "role": "mode"
+        }
+      },
+      {
+        "id": "mode_countdown_30s",
+        "type": "button",
+        "label": "30 秒倒计时",
+        "order": 9,
+        "description": "按时间设置训练模式",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 00 00 00 1E"
+        },
+        "ui": {
+          "role": "mode"
+        }
+      },
+      {
+        "id": "mode_count_50",
+        "type": "button",
+        "label": "50 次倒计数",
+        "order": 10,
+        "description": "按次数设置训练模式",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 00 32 00 00"
+        },
+        "ui": {
+          "role": "mode"
+        }
+      },
+      {
+        "id": "mode_competition_800_300",
+        "type": "button",
+        "label": "竞赛模式",
+        "order": 11,
+        "description": "目标 800 次 / 300 秒",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 03 20 01 2C"
+        },
+        "ui": {
+          "role": "mode"
+        }
+      },
+      {
+        "id": "device_tools",
+        "type": "group",
+        "label": "设备工具",
+        "order": 12,
+        "description": "认证与数据读取；高级工具默认折叠。"
+      },
+      {
+        "id": "refresh_data",
+        "type": "button",
+        "label": "刷新运动数据",
+        "order": 13,
+        "description": "读取一条 0x03 参数响应。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 05 03 01"
+        },
+        "ui": {
+          "role": "primary-action"
+        }
+      },
+      {
+        "id": "auth_default",
+        "type": "button",
+        "label": "设备认证",
+        "order": 14,
+        "description": "发送协议示例默认密码 888888。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 0A 01 08 08 08 08 08 08"
+        },
+        "ui": {
+          "role": "utility"
+        }
+      },
+      {
+        "id": "auth_result",
+        "type": "display",
+        "label": "认证响应码",
+        "order": 15,
+        "commandOffset": 2,
+        "commandValue": 1,
+        "byteOffset": 3,
+        "valueType": "uint8",
+        "scale": 1,
+        "offset": 0,
+        "unit": "状态码",
+        "description": "0=密码错误，1=密码正确。",
+        "ui": {
+          "role": "utility"
+        }
+      },
+      {
+        "id": "params_stream",
+        "type": "button",
+        "label": "连续读取数据",
+        "order": 16,
+        "description": "持续接收 0x03 参数响应。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 05 03 00"
+        },
+        "ui": {
+          "role": "utility"
+        }
+      },
+      {
+        "id": "params_stop",
+        "type": "button",
+        "label": "停止连续读取",
+        "order": 17,
+        "description": "停止连续参数上报。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 05 03 05"
+        },
+        "ui": {
+          "role": "utility"
+        }
+      }
+    ],
+    "pinned": false,
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+}

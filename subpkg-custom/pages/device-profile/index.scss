@@ -507,3 +507,59 @@ page {
   line-height: 1.55;
   text-align: center;
 }
+
+
+.name-filter-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18rpx;
+  margin-top: 18rpx;
+  padding: 20rpx 22rpx;
+  border: 1rpx solid var(--color-border);
+  border-radius: 20rpx;
+  background: var(--color-card);
+}
+
+.name-filter-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name-filter-title {
+  color: var(--color-text);
+  font-size: 24rpx;
+  font-weight: 650;
+}
+
+.name-filter-hint {
+  margin-top: 6rpx;
+  color: var(--color-muted);
+  font-size: 19rpx;
+}
+
+.name-filter-picker {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  max-width: 340rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 14rpx;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+.name-filter-picker text:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name-filter-arrow {
+  flex-shrink: 0;
+  font-size: 24rpx;
+}

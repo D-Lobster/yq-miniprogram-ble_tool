@@ -13,6 +13,8 @@ import type {
 } from '../../../common/framework/custom-card-types'
 import { customCardStore } from '../../../common/framework/custom-card-store'
 import { deviceProfileStore } from '../../../common/framework/device-profile-store'
+import { deviceProfileBindingStore } from '../../../common/framework/device-profile-binding-store'
+import { DeviceProfileBindingEngine } from '../../../common/framework/device-profile-binding'
 import { deviceProfileRuntimeSession } from '../../../common/framework/device-profile-runtime'
 import { createDefaultProtocol } from '../../../common/framework/custom-card-types'
 import {
@@ -31,13 +33,20 @@ import { decodeNumeric } from '../../../common/framework/receive-parser'
 import { FrameStreamDecoder, parseFrame, roundValue } from '../../../common/framework/frame-parser'
 import type { ParsedFrame } from '../../../common/framework/frame-parser'
 import { TextStreamDecoder } from '../../../common/framework/text-stream-decoder'
-import { TextTransaction, extractText } from '../../../common/framework/text-transaction'
+import { TextTransaction, extractText, resolveTextResponseRule } from '../../../common/framework/text-transaction'
 import { WriteSupersededError } from '../../../common/framework/write-queue'
 import { hexToHue, hexToRgb, hueToHex } from '../../../common/framework/color-utils'
 import { safeNavigateBack } from '../../../common/utils/nav'
 import { bleSecurityManager } from '../../../common/ble/ble-security-manager'
 import type { BleSecuritySnapshot } from '../../../common/ble/ble-security-manager'
 import { queryBleSystemBonding } from '../../../common/ble/ble-system-pairing'
+import {
+  buildAdaptiveControlUiLayout,
+  buildSportDashboardLayout,
+  buildSportDashboardFallbackLayout,
+  matchesExpectedControlFeedback,
+} from '../../../common/framework/control-ui'
+import type { AdaptiveControlUiRegion, ControlUiSection, SportDashboardLayout } from '../../../common/framework/control-ui'
 
 interface LogEntry {
   id: number
@@ -70,6 +79,16 @@ function buildControlValues(card: CustomBleCard): Record<string, string | number
   return values
 }
 
+function formatDuration(value: string | number | boolean): string {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return '--:--'
+  const total = Math.floor(value)
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  const pad = (part: number) => String(part).padStart(2, '0')
+  return hours > 0 ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}` : `${pad(minutes)}:${pad(seconds)}`
+}
+
 type ReceiveBinding = FeedbackBinding | DisplayControl
 
 function readBoundValue(payload: ArrayBuffer, frame: ParsedFrame | undefined,
@@ -96,11 +115,36 @@ Page({
     isV5Profile: false,
     state: 'idle' as GattSessionState,
     statusText: '未连接',
+    hasBoundDevice: false,
+    boundDeviceName: '',
+    reconnectHint: '',
     controlValues: {} as Record<string, string | number | boolean>,
     textValues: {} as Record<string, string>,
     choiceIndexes: {} as Record<string, number>,
     colorValues: {} as Record<string, string>,
     colorHues: {} as Record<string, number>,
+    controlSections: [] as AdaptiveControlUiRegion[],
+    isSportDashboard: false,
+    sportLayout: {
+      heroMetric: null,
+      durationMetric: null,
+      metrics: [],
+      modes: [],
+      primaryAction: null,
+      utilities: [],
+      heroTitle: '本次训练',
+      modeTitle: '训练模式',
+      modeDescription: '',
+      utilityTitle: '设备工具',
+      utilityDescription: '',
+    } as SportDashboardLayout,
+    sportFallbackSections: [] as ControlUiSection[],
+    sportRuntimeText: '--:--',
+    sportToolsExpanded: false,
+    legacyPairingCount: 0,
+    controlStates: {} as Record<string, string>,
+    controlStateTexts: {} as Record<string, string>,
+    advancedExpanded: false,
     logs: [] as LogEntry[],
     lastLogId: '',
     logExpanded: false,
@@ -113,11 +157,11 @@ Page({
     securityBondText: '',
     securitySystemBondText: '',
     securityMessage: '',
-    pairingBusy: false,
   },
 
   active: false,
-  transaction: new TextTransaction(),
+  // Keep Page bootstrap data serializable; initialize the transaction manager in onLoad.
+  transaction: null as unknown as TextTransaction,
   removeStateListener: null as (() => void) | null,
   removeRxListener: null as (() => void) | null,
   removeSecurityListener: null as (() => void) | null,
@@ -125,6 +169,8 @@ Page({
   sliderTimers: {} as Record<string, number>,
   sliderPending: {} as Record<string, number>,
   sliderDragging: {} as Record<string, boolean>,
+  controlFeedbackTimers: {} as Record<string, number>,
+  pendingControlFeedback: {} as Record<string, number | boolean>,
   pendingLogs: [] as LogEntry[],
   logFlushTimer: null as number | null,
   displayErrors: {} as Record<string, string>,
@@ -134,8 +180,15 @@ Page({
   reloadAfterEdit: false,
   frameDecoder: null as FrameStreamDecoder | null,
   textDecoder: null as TextStreamDecoder | null,
+  textFlushTimer: null as number | null,
+  reconnectBindingEngine: new DeviceProfileBindingEngine(),
+  reconnectGeneration: 0,
+  reconnectInFlight: false,
+  autoReconnectAttempted: false,
+  userDisconnected: false,
 
   onLoad(options: Record<string, string>) {
+    this.transaction = new TextTransaction()
     this.profileId = options.profileId || ''
     this.isV5Profile = Boolean(this.profileId)
     this.cardId = options.cardId || (this.isV5Profile ? 'yq-v5:' + this.profileId : '')
@@ -156,11 +209,20 @@ Page({
         if (!this.active || profileId !== this.profileId) return
         this.setData({ state, statusText: stateText(state) })
         if (state === 'idle' || state === 'disconnected' || state === 'error') {
+          this.clearTextFlushTimer()
+          this.clearControlFeedbackTimers()
+          this.setData({ controlStates: {}, controlStateTexts: {} })
           this.frameDecoder?.reset()
           this.textDecoder?.reset()
           this.transaction.reset()
         }
         if (message) this.addLog(state === 'error' ? 'ERR' : 'SYS', message)
+        if ((state === 'idle' || state === 'disconnected' || state === 'error') &&
+          this.data.hasBoundDevice && !this.userDisconnected &&
+          !this.reconnectInFlight && !this.autoReconnectAttempted) {
+          this.autoReconnectAttempted = true
+          void this.reconnectBoundDevice(false)
+        }
       })
       this.removeRxListener = deviceProfileRuntimeSession.onReceive((data, profileId) => {
         if (!this.active || profileId !== this.profileId) return
@@ -171,6 +233,9 @@ Page({
         if (!this.active || cardId !== this.cardId) return
         this.setData({ state, statusText: stateText(state) })
         if (state === 'idle' || state === 'disconnected' || state === 'error') {
+          this.clearTextFlushTimer()
+          this.clearControlFeedbackTimers()
+          this.setData({ controlStates: {}, controlStateTexts: {} })
           this.frameDecoder?.reset()
           this.textDecoder?.reset()
           this.transaction.reset()
@@ -201,13 +266,111 @@ Page({
     }
     this.setData({ state, statusText: stateText(state) })
     this.refreshSecuritySnapshot()
+
+    if (this.isV5Profile) {
+      let binding: ReturnType<typeof deviceProfileBindingStore.get> = undefined
+      try { binding = deviceProfileBindingStore.get(this.profileId) }
+      catch (error) { this.addLog('ERR', '读取已绑定设备失败：' + (error as Error).message) }
+      this.setData({
+        hasBoundDevice: Boolean(binding),
+        boundDeviceName: binding?.deviceName || '',
+      })
+      const sessionBusy = state === 'ready' || state === 'connecting' || state === 'discovering'
+      if (binding && !sessionBusy && !this.userDisconnected && !this.autoReconnectAttempted) {
+        this.autoReconnectAttempted = true
+        void this.reconnectBoundDevice(false)
+      }
+    }
+  },
+
+  async reconnectBoundDevice(showFailureToast = false) {
+    if (!this.isV5Profile || !this.profileId || this.reconnectInFlight) return
+    let binding: ReturnType<typeof deviceProfileBindingStore.get>
+    try {
+      binding = deviceProfileBindingStore.get(this.profileId)
+    } catch (error) {
+      const message = (error as Error).message || String(error)
+      this.setData({ state: 'error', statusText: '绑定记录读取失败', reconnectHint: message })
+      this.addLog('ERR', '读取本地绑定记录失败：' + message)
+      return
+    }
+    if (!binding) {
+      this.setData({ hasBoundDevice: false, boundDeviceName: '', reconnectHint: '尚未绑定具体设备，请先扫描并绑定。' })
+      if (showFailureToast) this.openDeviceProfileScanner()
+      return
+    }
+
+    const profile = deviceProfileStore.get(this.profileId)
+    if (!profile) {
+      this.setData({ state: 'error', statusText: '设备配置不存在', reconnectHint: '请返回首页重新导入设备配置。' })
+      return
+    }
+
+    const generation = ++this.reconnectGeneration
+    this.reconnectInFlight = true
+    this.userDisconnected = false
+    this.setData({
+      hasBoundDevice: true,
+      boundDeviceName: binding.deviceName || profile.name,
+      state: 'connecting',
+      statusText: '正在恢复连接',
+      reconnectHint: '正在连接上次绑定的设备，并重新验证 GATT 服务…',
+    })
+    this.addLog('SYS', '正在恢复已绑定设备：' + (binding.deviceName || profile.name))
+
+    try {
+      const inspection = await this.reconnectBindingEngine.inspectDevice(profile, binding.deviceId)
+      if (generation !== this.reconnectGeneration || !this.active) return
+      if (inspection.status !== 'ready') {
+        throw new Error('已绑定设备 GATT 验证未通过：' + inspection.reason)
+      }
+
+      await deviceProfileRuntimeSession.connect(inspection, binding.deviceName || profile.name)
+      if (generation !== this.reconnectGeneration || !this.active) {
+        await deviceProfileRuntimeSession.disconnectProfile(this.profileId, 'pageUnload')
+        return
+      }
+
+      try { deviceProfileBindingStore.touchConnected(this.profileId) }
+      catch (storageError) {
+        this.addLog('ERR', '连接成功，但更新时间保存失败：' + (storageError as Error).message)
+      }
+      this.setData({
+        state: 'ready',
+        statusText: '已连接',
+        reconnectHint: '已恢复上次绑定设备连接。',
+      })
+      this.addLog('SYS', '已自动恢复上次绑定设备连接')
+      this.refreshSecuritySnapshot()
+    } catch (error) {
+      if (generation !== this.reconnectGeneration || !this.active) return
+      const message = (error as Error).message || String(error)
+      this.setData({
+        state: 'error',
+        statusText: '自动连接失败',
+        reconnectHint: '未能连接上次绑定设备。请确认设备已开机，或重新扫描 / 更换设备。',
+      })
+      this.addLog('ERR', '自动重连失败：' + message)
+      if (showFailureToast) wx.showToast({ title: '自动连接失败，请检查设备或重新扫描', icon: 'none' })
+    } finally {
+      if (generation === this.reconnectGeneration) this.reconnectInFlight = false
+    }
   },
 
   onHide() {
     this.active = false
-    this.setData({ pairingBusy: false })
+    this.autoReconnectAttempted = false
+    if (this.reconnectInFlight) {
+      this.reconnectGeneration += 1
+      this.reconnectInFlight = false
+      this.reconnectBindingEngine.cancel().catch(() => { /* 离页时释放临时检查连接 */ })
+    }
     this.transaction.cancel('页面离开，命令响应已取消；请重新连接设备后再操作')
     this.resetSliderState()
+    this.clearTextFlushTimer()
+    this.clearControlFeedbackTimers()
+    this.pendingControlFeedback = {}
+    this.setData({ controlStates: {}, controlStateTexts: {} })
     this.frameDecoder?.reset()
     this.textDecoder?.reset()
   },
@@ -319,28 +482,54 @@ Page({
   buildProfileCard(): CustomBleCard {
     const profile = deviceProfileStore.get(this.profileId)
     if (!profile) throw new Error('V5 Device Profile 不存在')
-    if (deviceProfileRuntimeSession.currentProfileId !== this.profileId ||
-      deviceProfileRuntimeSession.currentState !== 'ready') {
-      throw new Error('V5 设备连接已失效，请返回扫描页面重新连接')
+
+    const connected = deviceProfileRuntimeSession.currentProfileId === this.profileId &&
+      deviceProfileRuntimeSession.currentState === 'ready'
+    const runtimeGatt = connected ? deviceProfileRuntimeSession.currentGattProfile : null
+    const endpointFromProfile = (role: 'write' | 'rx' | 'read') => {
+      const candidate = profile.variants
+        .map(variant => variant.gatt[role][0])
+        .find(item => Boolean(item))
+      return candidate
+        ? {
+          serviceUuid: candidate.serviceUuid,
+          characteristicUuid: candidate.characteristicUuid,
+          properties: [...candidate.properties],
+        }
+        : undefined
     }
-    const gatt = deviceProfileRuntimeSession.currentGattProfile
-    const deviceId = deviceProfileRuntimeSession.currentDeviceId
-    if (!gatt || !deviceId) throw new Error('V5 Runtime 未提供已验证的 GATT 端点')
+    const fallbackVariant = profile.variants.find(variant => variant.fallback) || profile.variants[0]
+    // Before a device is selected these endpoints are display metadata only.
+    // V5 writes/reads remain disabled until the runtime owns a verified GATT session.
+    const gatt = runtimeGatt || {
+      write: endpointFromProfile('write'),
+      rx: endpointFromProfile('rx'),
+      read: endpointFromProfile('read'),
+      mtu: fallbackVariant?.gatt.mtu,
+    }
     const panel = profile.controlPanel
+    const deviceId = connected ? deviceProfileRuntimeSession.currentDeviceId : ''
+    const deviceName = connected
+      ? deviceProfileRuntimeSession.currentDeviceName || profile.name
+      : profile.observedDevice?.name || profile.name
+
     return {
       schemaVersion: 4,
       id: this.cardId,
-      status: 'verified',
+      status: connected ? 'verified' : 'draft',
       name: profile.name.slice(0, 24),
       icon: panel?.icon || 'bluetooth',
       color: panel?.color || '#0EA5A0',
       description: profile.description || '',
-      device: {
-        deviceId,
-        name: deviceProfileRuntimeSession.currentDeviceName || profile.name,
-        advertisedServiceUuids: [],
-        lastSeenAt: Date.now(),
-      },
+      ...(panel?.ui ? { ui: panel.ui } : {}),
+      device: connected && deviceId
+        ? {
+          deviceId,
+          name: deviceName,
+          advertisedServiceUuids: [],
+          lastSeenAt: Date.now(),
+        }
+        : undefined,
       gatt,
       protocol: panel?.protocol || createDefaultProtocol(),
       controls: panel?.controls || [],
@@ -371,14 +560,30 @@ Page({
       this.frameDecoder = !this.textDecoder && ['fixed-frame', 'length-field-frame'].includes(card.protocol.receiveFrame.mode)
         ? new FrameStreamDecoder(card.protocol.receiveFrame)
         : null
+      const uiLayout = buildAdaptiveControlUiLayout(card.controls)
+      const sportLayout = buildSportDashboardLayout(card.controls)
+      const sportFallbackLayout = buildSportDashboardFallbackLayout(card.controls, sportLayout)
+      const controlValues = buildControlValues(card)
       this.setData({
         card,
         isV5Profile: this.isV5Profile,
-        controlValues: buildControlValues(card),
+        isSportDashboard: card.ui?.template === 'sport-dashboard',
+        sportLayout,
+        sportFallbackSections: sportFallbackLayout.sections,
+        sportRuntimeText: sportLayout.durationMetric
+          ? formatDuration(controlValues[sportLayout.durationMetric.id])
+          : '--:--',
+        sportToolsExpanded: false,
+        controlValues,
         textValues: {},
         choiceIndexes,
         colorValues,
         colorHues,
+        controlSections: uiLayout.regions,
+        legacyPairingCount: uiLayout.hiddenLegacyPairingCount,
+        controlStates: {},
+        controlStateTexts: {},
+        advancedExpanded: false,
       })
       return true
     } catch (error) {
@@ -397,9 +602,25 @@ Page({
     if (!card) return
     if (this.isV5Profile) {
       if (this.data.state === 'ready') {
+        this.userDisconnected = true
         await deviceProfileRuntimeSession.disconnectProfile(this.profileId, 'user')
+        this.setData({ reconnectHint: '设备已手动断开，绑定关系仍保留。再次点击可重新连接。' })
+      } else if (this.data.state === 'connecting' || this.data.state === 'discovering') {
+        wx.showToast({ title: '设备正在连接，请稍候', icon: 'none' })
       } else {
-        wx.navigateBack()
+        this.userDisconnected = false
+        let hasBinding = false
+        try { hasBinding = Boolean(deviceProfileBindingStore.get(this.profileId)) }
+        catch (error) {
+          wx.showToast({ title: (error as Error).message, icon: 'none' })
+          return
+        }
+        if (hasBinding) {
+          this.autoReconnectAttempted = true
+          await this.reconnectBoundDevice(true)
+        } else {
+          this.openDeviceProfileScanner()
+        }
       }
       return
     }
@@ -438,6 +659,31 @@ Page({
     }
   },
 
+  openDeviceProfileScanner() {
+    if (!this.profileId) return
+    this.userDisconnected = false
+    const url = '/subpkg-custom/pages/device-profile/index?profileId=' +
+      encodeURIComponent(this.profileId) + '&returnToControl=1'
+    wx.navigateTo({
+      url,
+      fail: error => wx.showModal({
+        title: '无法打开设备扫描',
+        content: error.errMsg || '请稍后重试',
+        showCancel: false,
+      }),
+    })
+  },
+
+  onReconnectScanTap() {
+    this.userDisconnected = false
+    this.openDeviceProfileScanner()
+  },
+
+  onDeviceManagementTap() {
+    if (this.isV5Profile) this.openDeviceProfileScanner()
+    else this.onEditTap()
+  },
+
   async onEditTap() {
     if (this.isV5Profile) return
     const card = this.data.card
@@ -453,53 +699,40 @@ Page({
     })
   },
 
-  async onButtonTap(e: WechatMiniprogram.BaseEvent) {
-    const control = this.findControl(e.currentTarget.dataset.id)
+  async onButtonTap(e: WechatMiniprogram.CustomEvent<{ id: string }>) {
+    const control = this.findControl(e.detail.id)
     if (!control || control.type !== 'button') return
-    await this.sendCommand(control.command)
+    await this.sendCommand(control.command, undefined, undefined, control.id)
   },
 
-  async onPairingTap(e: WechatMiniprogram.BaseEvent) {
-    const control = this.findControl(e.currentTarget.dataset.id)
-    if (!control || control.type !== 'pairing') return
+  async onSportButtonTap(e: WechatMiniprogram.TouchEvent) {
+    const id = String(e.currentTarget.dataset.id || '')
+    const control = this.findControl(id)
+    if (!control || control.type !== 'button' || control.disabled) return
     if (this.data.state !== 'ready') {
       wx.showToast({ title: '请先连接设备', icon: 'none' })
       return
     }
-    if (this.data.pairingBusy) return
-    this.setData({ pairingBusy: true })
-    const deviceId = this.currentBleDeviceId()
-    try {
-      if (deviceId) bleSecurityManager.markApplicationPairingRequested(deviceId)
-      const sent = await this.sendCommand(control.command)
-      if (!sent && deviceId) {
-        bleSecurityManager.markApplicationPairingRequestFailed(
-          deviceId,
-          '配对请求未能完成发送或等待设备响应超时，请检查连接和设备状态后重试。',
-        )
-      }
-      if (sent) {
-        wx.showToast({ title: control.command.response ? '设备响应已收到' : '请求已发送', icon: 'success' })
-      }
-      // Refresh the Android OS bond database after the peripheral pairing flow.
-      // iOS returns an explicit system-managed / query-unavailable state.
-      await this.refreshSystemBondingStatus()
-    } finally {
-      if (this.active) this.setData({ pairingBusy: false })
-    }
+    await this.sendCommand(control.command, undefined, undefined, control.id)
   },
 
-  async onToggleChange(e: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
-    const control = this.findControl(e.currentTarget.dataset.id)
+  async onToggleChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: boolean }>) {
+    const control = this.findControl(e.detail.id)
     if (!control || control.type !== 'toggle') return
     const value = e.detail.value
     this.setData({ [`controlValues.${control.id}`]: value })
-    const sent = await this.sendCommand(value ? control.onCommand : control.offCommand)
+    const sent = await this.sendCommand(
+      value ? control.onCommand : control.offCommand,
+      undefined,
+      undefined,
+      control.id,
+      value ? 1 : 0,
+    )
     if (!sent) this.setData({ [`controlValues.${control.id}`]: !value })
   },
 
-  onSliderChanging(e: WechatMiniprogram.CustomEvent<{ value: number }>) {
-    const control = this.findControl(e.currentTarget.dataset.id)
+  onSliderChanging(e: WechatMiniprogram.CustomEvent<{ id: string; value: number }>) {
+    const control = this.findControl(e.detail.id)
     if (!control || control.type !== 'slider') return
     this.sliderDragging[control.id] = true
     this.setData({ [`controlValues.${control.id}`]: e.detail.value })
@@ -508,8 +741,8 @@ Page({
     }
   },
 
-  onSliderChange(e: WechatMiniprogram.CustomEvent<{ value: number }>) {
-    const control = this.findControl(e.currentTarget.dataset.id)
+  onSliderChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: number }>) {
+    const control = this.findControl(e.detail.id)
     if (!control || control.type !== 'slider') return
     this.sliderDragging[control.id] = false
     this.setData({ [`controlValues.${control.id}`]: e.detail.value })
@@ -524,43 +757,59 @@ Page({
     }
   },
 
-  onTextInput(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    const id = e.currentTarget.dataset.id as string
+  onTextInput(e: WechatMiniprogram.CustomEvent<{ id: string; value: string }>) {
+    const id = e.detail.id
     this.setData({ [`textValues.${id}`]: e.detail.value })
   },
 
-  async onTextSend(e: WechatMiniprogram.BaseEvent) {
-    const control = this.findControl(e.currentTarget.dataset.id)
+  async onTextSend(e: WechatMiniprogram.CustomEvent<{ id: string }>) {
+    const control = this.findControl(e.detail.id)
     if (!control || control.type !== 'text') return
-    await this.sendCommand(control.command, this.data.textValues[control.id] || '')
+    await this.sendCommand(
+      control.command,
+      this.data.textValues[control.id] || '',
+      undefined,
+      control.id,
+    )
   },
 
-  async onChoiceChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
-    const control = this.findControl(e.currentTarget.dataset.id)
+  async onChoiceChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: string }>) {
+    const control = this.findControl(e.detail.id)
     if (!control || control.type !== 'choice') return
     const index = Number(e.detail.value)
     const previous = this.data.choiceIndexes[control.id] || 0
     this.setData({ [`choiceIndexes.${control.id}`]: index })
-    const sent = await this.sendCommand(control.command, control.options[index].value)
+    const sent = await this.sendCommand(
+      control.command,
+      control.options[index].value,
+      undefined,
+      control.id,
+      control.options[index].value,
+    )
     if (!sent) this.setData({ [`choiceIndexes.${control.id}`]: previous })
   },
 
-  onColorHueChange(e: WechatMiniprogram.CustomEvent<{ value: number }>) {
-    const id = e.currentTarget.dataset.id as string
+  onColorHueChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: number }>) {
+    const id = e.detail.id
     const hue = Math.round(e.detail.value)
     this.setData({ [`colorHues.${id}`]: hue, [`colorValues.${id}`]: hueToHex(hue) })
   },
 
-  onColorPreset(e: WechatMiniprogram.BaseEvent) {
-    const id = e.currentTarget.dataset.id as string
-    const color = e.currentTarget.dataset.color as string
+  onColorPreset(e: WechatMiniprogram.CustomEvent<{ id: string; color: string }>) {
+    const id = e.detail.id
+    const color = e.detail.color
     this.setData({ [`colorHues.${id}`]: hexToHue(color), [`colorValues.${id}`]: color })
   },
 
-  async onColorSend(e: WechatMiniprogram.BaseEvent) {
-    const control = this.findControl(e.currentTarget.dataset.id)
+  async onColorSend(e: WechatMiniprogram.CustomEvent<{ id: string }>) {
+    const control = this.findControl(e.detail.id)
     if (!control || control.type !== 'color') return
-    await this.sendCommand(control.command, hexToRgb(this.data.colorValues[control.id]))
+    await this.sendCommand(
+      control.command,
+      hexToRgb(this.data.colorValues[control.id]),
+      undefined,
+      control.id,
+    )
   },
 
   async onReadTap() {
@@ -570,6 +819,14 @@ Page({
     } catch (e) {
       this.addLog('ERR', (e as Error).message)
     }
+  },
+
+  onToggleAdvanced() {
+    this.setData({ advancedExpanded: !this.data.advancedExpanded })
+  },
+
+  onToggleSportTools() {
+    this.setData({ sportToolsExpanded: !this.data.sportToolsExpanded })
   },
 
   onToggleLogs() { this.setData({ logExpanded: !this.data.logExpanded }) },
@@ -601,11 +858,59 @@ Page({
     return this.data.card?.controls.find(control => control.id === id)
   },
 
+  setControlOperationState(
+    id: string,
+    state: 'sending' | 'waiting' | 'sent' | 'success' | 'error' | 'timeout',
+  ) {
+    const labels = {
+      sending: '正在发送',
+      waiting: '等待设备响应 / 状态反馈',
+      sent: '已发送 · 尚未确认设备执行',
+      success: '设备响应 / 状态反馈已确认',
+      error: '操作失败',
+      timeout: '等待设备反馈超时',
+    }
+    if (state === 'sending') {
+      this.clearControlFeedbackTimer(id)
+      delete this.pendingControlFeedback[id]
+    } else if (state !== 'waiting') {
+      this.clearControlFeedbackTimer(id)
+    }
+    if (state === 'success' || state === 'error' || state === 'timeout' || state === 'sent') {
+      delete this.pendingControlFeedback[id]
+    }
+    this.setData({
+      ['controlStates.' + id]: state,
+      ['controlStateTexts.' + id]: labels[state],
+    })
+  },
+
+  clearControlFeedbackTimer(id: string) {
+    const timer = this.controlFeedbackTimers[id]
+    if (timer !== undefined) clearTimeout(timer)
+    delete this.controlFeedbackTimers[id]
+  },
+
+  clearControlFeedbackTimers() {
+    Object.keys(this.controlFeedbackTimers).forEach(id => this.clearControlFeedbackTimer(id))
+    this.pendingControlFeedback = {}
+  },
+
+  armControlFeedbackTimeout(id: string) {
+    this.clearControlFeedbackTimer(id)
+    this.controlFeedbackTimers[id] = setTimeout(() => {
+      delete this.controlFeedbackTimers[id]
+      if (this.data.controlStates[id] === 'waiting') {
+        this.setControlOperationState(id, 'timeout')
+      }
+    }, 3000) as unknown as number
+  },
+
   async sendSlider(control: SliderControl, displayValue: number, mergeKey?: string) {
     const protocolValue = mapSliderValue(
       displayValue, control.min, control.max, control.protocolMin, control.protocolMax,
     )
-    return this.sendCommand(control.command, protocolValue, mergeKey)
+    return this.sendCommand(control.command, protocolValue, mergeKey, control.id, displayValue)
   },
 
   scheduleSlider(control: SliderControl, displayValue: number) {
@@ -630,8 +935,11 @@ Page({
     command: CommandTemplate,
     value?: Parameters<typeof compileCommand>[1],
     mergeKey?: string,
+    controlId?: string,
+    expectedFeedbackValue?: number | boolean,
   ) {
     try {
+      if (controlId) this.setControlOperationState(controlId, 'sending')
       const card = this.data.card
       if (!card) throw new Error('卡片配置未加载')
       const payload = compileCommand(command, value, card.protocol)
@@ -640,7 +948,11 @@ Page({
         ? bufferToText(payload, command.encoding) : ''
       const txLog = text ? `${text} | HEX: ${rawHex}` : rawHex
 
-      if (command.response) {
+      const responseRule = resolveTextResponseRule(command)
+      if (controlId && expectedFeedbackValue !== undefined) {
+        this.pendingControlFeedback[controlId] = expectedFeedbackValue
+      }
+      if (responseRule) {
         await this.transaction.run(
           async () => {
             // Log at the point the GATT write is issued, not after waiting for RX.
@@ -648,22 +960,40 @@ Page({
             this.addLog('TX', txLog)
             if (this.isV5Profile) await deviceProfileRuntimeSession.write(payload, mergeKey)
             else await customGattSession.write(payload, mergeKey)
+            if (controlId) this.setControlOperationState(controlId, 'waiting')
           },
-          command.response,
+          responseRule,
           () => this.isV5Profile
             ? deviceProfileRuntimeSession.waitForWrites()
             : customGattSession.waitForWrites(),
         )
         this.addLog('SYS', '设备响应匹配成功')
+        if (controlId) this.setControlOperationState(controlId, 'success')
       } else {
         this.transaction.assertAvailable()
         this.addLog('TX', txLog)
         if (this.isV5Profile) await deviceProfileRuntimeSession.write(payload, mergeKey)
         else await customGattSession.write(payload, mergeKey)
+        if (controlId) {
+          if (expectedFeedbackValue !== undefined) {
+            if (this.data.controlStates[controlId] !== 'success') {
+              this.setControlOperationState(controlId, 'waiting')
+              this.armControlFeedbackTimeout(controlId)
+            }
+          } else {
+            this.setControlOperationState(controlId, 'sent')
+          }
+        }
       }
       return true
     } catch (e) {
-      if (!(e instanceof WriteSupersededError)) {
+      if (e instanceof WriteSupersededError) {
+        if (controlId) {
+          this.clearControlFeedbackTimer(controlId)
+          delete this.pendingControlFeedback[controlId]
+        }
+      } else {
+        if (controlId) this.setControlOperationState(controlId, 'error')
         const message = (e as Error).message
         this.addLog('ERR', message)
         if (!mergeKey) wx.showToast({ title: message, icon: 'none' })
@@ -672,25 +1002,50 @@ Page({
     }
   },
 
+  clearTextFlushTimer() {
+    if (this.textFlushTimer !== null) clearTimeout(this.textFlushTimer)
+    this.textFlushTimer = null
+  },
+
+  scheduleTextFlush() {
+    if (!this.textDecoder) return
+    this.clearTextFlushTimer()
+    // 250 ms of silence is treated as the end of a legacy text response
+    // without CRLF. New Notify fragments restart this timer and are joined.
+    this.textFlushTimer = setTimeout(() => {
+      this.textFlushTimer = null
+      if (!this.active || !this.textDecoder) return
+      this.processTextDecodeResult(this.textDecoder.flush())
+    }, 250) as unknown as number
+  },
+
+  processTextDecodeResult(result: ReturnType<TextStreamDecoder['push']>) {
+    result.errors.forEach(error => this.addLog('ERR', `文本组帧：${error}`))
+    const encoding = this.data.card?.protocol.receiveText?.encoding || 'ascii'
+    result.frames.forEach(frame => {
+      this.addLog('RX', encoding.toUpperCase() + ': ' + frame)
+      const deviceId = this.currentBleDeviceId()
+      if (deviceId) bleSecurityManager.observeDeviceMessage(deviceId, frame)
+      if (frame.trim().toUpperCase() === 'AT+STATUS=CONNECTED') {
+        this.addLog('SYS', '设备已确认连接；本次响应未包含 Bonding 状态。')
+      }
+      this.transaction.receive(frame)
+      const updates: Record<string, string> = {}
+      for (const control of this.data.card?.controls || []) {
+        if (control.type !== 'display' || !control.textBinding) continue
+        const value = extractText(frame, control.textBinding)
+        if (value !== undefined) updates['controlValues.' + control.id] = value
+      }
+      if (Object.keys(updates).length) this.setData(updates)
+    })
+  },
+
   handleReceive(data: ArrayBuffer) {
     if (this.textDecoder) {
       this.addLog('RX', `HEX: ${bufferToHex(data)}`)
       const result = this.textDecoder.push(data)
-      result.errors.forEach(error => this.addLog('ERR', `文本组帧：${error}`))
-      const encoding = this.data.card?.protocol.receiveText?.encoding || 'ascii'
-      result.frames.forEach(frame => {
-        this.addLog('RX', encoding.toUpperCase() + ': ' + frame)
-        const deviceId = this.currentBleDeviceId()
-        if (deviceId) bleSecurityManager.observeDeviceMessage(deviceId, frame)
-        this.transaction.receive(frame)
-        const updates: Record<string, string> = {}
-        for (const control of this.data.card?.controls || []) {
-          if (control.type !== 'display' || !control.textBinding) continue
-          const value = extractText(frame, control.textBinding)
-          if (value !== undefined) updates['controlValues.' + control.id] = value
-        }
-        if (Object.keys(updates).length) this.setData(updates)
-      })
+      this.processTextDecodeResult(result)
+      this.scheduleTextFlush()
       return
     }
     this.addLog('RX', bufferToHex(data))
@@ -728,7 +1083,7 @@ Page({
         return
       }
     }
-    const updates: Record<string, number | boolean> = {}
+    const updates: Record<string, string | number | boolean> = {}
     for (const control of card.controls) {
       try {
         if (control.type === 'display') {
@@ -750,12 +1105,27 @@ Page({
           const index = control.options.findIndex(option => option.value === value)
           if (index >= 0) updates[`choiceIndexes.${control.id}`] = index
         }
+        const expected = this.pendingControlFeedback[control.id]
+        const matchesExpected = expected !== undefined &&
+          matchesExpectedControlFeedback(control, value, expected)
+        if (matchesExpected) {
+          delete this.pendingControlFeedback[control.id]
+          updates[`controlStates.${control.id}`] = 'success'
+          updates[`controlStateTexts.${control.id}`] = '设备反馈已确认'
+          this.clearControlFeedbackTimer(control.id)
+        }
         delete this.displayErrors[control.id]
       } catch (e) {
         const message = `${control.label}: ${(e as Error).message}`
         if (this.displayErrors[control.id] !== message) this.addLog('ERR', message)
         this.displayErrors[control.id] = message
       }
+    }
+    const durationMetric = this.data.sportLayout.durationMetric
+    if (durationMetric) {
+      const durationValue = updates['controlValues.' + durationMetric.id] ??
+        this.data.controlValues[durationMetric.id]
+      if (typeof durationValue === 'number') updates.sportRuntimeText = formatDuration(durationValue)
     }
     if (Object.keys(updates).length > 0) this.setData(updates)
   },
@@ -777,8 +1147,13 @@ Page({
 
   async onUnload() {
     this.active = false
+    this.reconnectGeneration += 1
+    this.reconnectInFlight = false
+    this.reconnectBindingEngine.cancel().catch(() => { /* 离页时释放临时检查连接 */ })
     this.transaction.cancel()
     this.resetSliderState()
+    this.clearControlFeedbackTimers()
+    this.pendingControlFeedback = {}
     if (this.logFlushTimer !== null) clearTimeout(this.logFlushTimer)
     this.logFlushTimer = null
     this.pendingLogs = []

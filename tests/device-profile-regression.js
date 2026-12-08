@@ -113,6 +113,27 @@ function testV4Migration() {
   assert.throws(() => migration.migrateV4CardToDeviceProfile({ ...card, schemaVersion: 3 }), /V4/)
 }
 
+function testV4MigrationPreservesUiTemplate() {
+  const card = makeV4Card()
+  card.ui = { template: 'sport-dashboard' }
+  const hero = cardTypes.createDefaultControl('display', 0)
+  hero.ui = { role: 'hero-metric' }
+  const mode = cardTypes.createDefaultControl('button', 1)
+  mode.ui = { role: 'mode' }
+  card.controls = [hero, mode]
+
+  const profile = migration.migrateV4CardToDeviceProfile(card)
+  assert.deepStrictEqual(profile.controlPanel.ui, { template: 'sport-dashboard' })
+  assert.strictEqual(types.validateDeviceProfile(profile).valid, true)
+
+  const imported = smartTransfer.parseSmartDeviceConfigText(JSON.stringify({
+    format: 'yq-ble-card',
+    formatVersion: 1,
+    card,
+  }))
+  assert.deepStrictEqual(imported.profile.controlPanel.ui, { template: 'sport-dashboard' })
+}
+
 function testEmptyLegacyGattMigration() {
   const card = makeV4Card()
   card.gatt = {}
@@ -125,6 +146,21 @@ function testEmptyLegacyGattMigration() {
 function testProfileValidation() {
   const profile = validProfile()
   assert.deepStrictEqual(types.validateDeviceProfile(profile), { valid: true, errors: [] })
+
+  const aiGeneratedProfile = JSON.parse(JSON.stringify(profile))
+  aiGeneratedProfile.source = { kind: 'ai-generated' }
+  assert.deepStrictEqual(types.validateDeviceProfile(aiGeneratedProfile), { valid: true, errors: [] })
+
+  const unsupportedSource = JSON.parse(JSON.stringify(profile))
+  unsupportedSource.source = { kind: 'generated-by-ai' }
+  assert(types.validateDeviceProfile(unsupportedSource).errors.some(e => /source.kind 无效.*generated-by-ai/.test(e)))
+
+  const profileSchema = JSON.parse(fs.readFileSync(path.join(__dirname, '../docs/yq-device-profile.schema.json'), 'utf8'))
+  assert(profileSchema.properties.source.oneOf.some(ref => ref.$ref === '#/$defs/aiGeneratedSource'))
+  assert.strictEqual(profileSchema.$defs.aiGeneratedSource.properties.kind.const, 'ai-generated')
+
+  const rulesSource = fs.readFileSync(path.join(__dirname, '../docs/SMART_DEVICE_CONFIG_RULES_V5.md'), 'utf8')
+  assert(rulesSource.includes('{"kind":"ai-generated"}'), 'V5 AI rules must define the exact source.kind object')
 
   const noFallback = JSON.parse(JSON.stringify(profile))
   noFallback.variants = [noFallback.variants[0]]
@@ -205,6 +241,22 @@ function testTransfer() {
   const imported = transfer.parseDeviceProfileText(exported)
   assert.deepStrictEqual(imported, profile)
   assert.deepStrictEqual(transfer.parseDeviceProfileText(JSON.stringify(profile)), profile)
+
+  // Backward compatibility for early AI-generated V5 JSON that used a string source.
+  const sourceDescription = 'TS800x ble_app_hids_keyboard V100；现有 MCU 通信协议及 YQ Smart BLE 设备配置生成规则。'
+  const legacyAiSourceProfile = { ...profile, source: sourceDescription }
+  const normalizedAiSourceProfile = transfer.parseDeviceProfileText(JSON.stringify(legacyAiSourceProfile))
+  assert.deepStrictEqual(normalizedAiSourceProfile.source, {
+    kind: 'ai-generated',
+    description: sourceDescription,
+  })
+  const wrappedAiSourceProfile = transfer.parseDeviceProfileText(JSON.stringify({
+    format: 'yq-ble-device-profile',
+    formatVersion: 1,
+    profile: legacyAiSourceProfile,
+  }))
+  assert.deepStrictEqual(wrappedAiSourceProfile.source, normalizedAiSourceProfile.source)
+
   assert.throws(() => transfer.parseDeviceProfileText('{bad json'), /JSON/)
   assert.throws(() => transfer.parseDeviceProfileText(JSON.stringify({
     format: 'yq-ble-device-profile', formatVersion: 99, profile,
@@ -241,6 +293,12 @@ function testSmartDeviceConfigImport() {
   assert.strictEqual(importedDoorLock.profile.controlPanel.controls.length, 9)
   assert.strictEqual(importedDoorLock.profile.controlPanel.protocol.receiveText.encoding, 'ascii')
 
+  const aiGeneratedProfile = validProfile()
+  aiGeneratedProfile.source = { kind: 'ai-generated' }
+  const importedAiGenerated = smartTransfer.parseSmartDeviceConfigText(JSON.stringify(aiGeneratedProfile))
+  assert.strictEqual(importedAiGenerated.sourceKind, 'device-profile')
+  assert.deepStrictEqual(importedAiGenerated.profile, aiGeneratedProfile)
+
   const profile = validProfile()
   const currentEnvelope = transfer.serializeDeviceProfile(profile)
   const importedCurrent = smartTransfer.parseSmartDeviceConfigText(currentEnvelope)
@@ -248,6 +306,15 @@ function testSmartDeviceConfigImport() {
   assert.deepStrictEqual(importedCurrent.profile, profile)
   const importedRawCurrent = smartTransfer.parseSmartDeviceConfigText(JSON.stringify(profile))
   assert.deepStrictEqual(importedRawCurrent.profile, profile)
+
+  const sourceDescription = 'TS800x ble_app_hids_keyboard V100；现有 MCU 通信协议及 YQ Smart BLE 设备配置生成规则。'
+  const importedAiSource = smartTransfer.parseSmartDeviceConfigText(JSON.stringify({
+    ...profile,
+    source: sourceDescription,
+  }))
+  assert.strictEqual(importedAiSource.profile.source.kind, 'ai-generated')
+  assert.strictEqual(importedAiSource.profile.source.description, sourceDescription)
+
   const importedWrappedCurrent = smartTransfer.parseSmartDeviceConfigText(JSON.stringify({ profile }))
   assert.deepStrictEqual(importedWrappedCurrent.profile, profile)
   const incompleteProfile = JSON.parse(JSON.stringify(profile))
@@ -290,6 +357,7 @@ function testProfileStore() {
 
 function run() {
   testV4Migration()
+  testV4MigrationPreservesUiTemplate()
   testEmptyLegacyGattMigration()
   testProfileValidation()
   testControlPanelValidation()

@@ -23,6 +23,14 @@
         "type": "folder"
       },
       {
+        "value": ".backup",
+        "type": "folder"
+      },
+      {
+        "value": "design-prototype",
+        "type": "folder"
+      },
+      {
         "value": "signal-poetics.png",
         "type": "file"
       },

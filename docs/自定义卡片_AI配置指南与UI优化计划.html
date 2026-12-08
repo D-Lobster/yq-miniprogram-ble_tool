@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自定义卡片 · AI 配置生成指南与 UI 修改计划</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f5f5f0;color:#202d2b;font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}main{max-width:1040px;margin:auto;padding:42px clamp(16px,4vw,56px) 76px;background:white}header{border-bottom:3px solid #16847d;padding-bottom:18px}h1,h2,h3{line-height:1.35;color:#183532}h1{font-size:clamp(27px,4vw,39px);margin:6px 0 12px}h2{font-size:24px;margin:42px 0 12px;padding-top:8px}h3{font-size:18px;margin:23px 0 8px}p,ul,ol{margin:8px 0 13px}li{margin:5px 0}ul,ol{padding-left:1.45em}small,figcaption{color:#536861}a{color:#116c68;text-underline-offset:3px}nav{display:flex;flex-wrap:wrap;gap:8px 21px;margin-top:19px}nav a{font-size:14px}code{font: .91em/1.5 Consolas,"Microsoft YaHei",monospace;overflow-wrap:anywhere;background:#f0f5f3;padding:1px 4px;border-radius:4px}.table{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:580px;font-size:15px;line-height:1.6}th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #dbe4df}th{background:#edf4f1;color:#23473f}td:first-child{font-weight:600;min-width:104px}.quote{padding:12px 16px;border-left:3px solid #16847d;background:#f3f8f6}.screens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.screen{margin:0;padding:14px;background:#f5f5f0;border:1px solid #dae2dc;border-radius:14px;font-size:14px}.screen figcaption{margin-bottom:12px}.mock{background:white;border-radius:9px;padding:12px;line-height:1.5}.mock b,.mock span{display:block}.mock b{font-size:18px}.mock span{padding:8px 0;border-bottom:1px solid #e7eae6}.mock .main{background:#116c68;color:white;border:0;border-radius:6px;text-align:center;margin-top:9px}.mock .quiet{color:#5c6561;font-size:13px}.sources{font-size:14px}.sources li{margin-bottom:6px}@media(max-width:720px){.screens{grid-template-columns:1fr}.screen{max-width:100%}main{padding-top:24px}}@media print{body,main{background:white}main{max-width:none;padding:0}nav{display:none}h2,h3,figcaption{break-after:avoid}tr,figure,.quote{break-inside:avoid}html{scroll-behavior:auto}.table{overflow:visible}table{min-width:0;font-size:10pt}.screens{grid-template-columns:repeat(3,1fr)}a{color:inherit}}
+</style>
+</head>
+<body><main>
+<header><small>YQ BLE 小程序 · 2026 年 12 月 8 日 · 修改计划</small>
+<h1>自定义卡片 · AI 配置生成指南与 UI 优化</h1>
+<p>用户拿着设备说明书时，应能找到规则、让 AI 生成可导入的配置，并在扫描前看懂这张卡会显示什么、可以操作什么。日常打开卡片时，应马上看见设备名称、连接状态和最常用的操作或读数。</p>
+</header>
+<nav aria-label="计划目录"><a href="#audit">现状与优先级</a><a href="#guide">指南改写</a><a href="#ui">界面方案</a><a href="#delivery">实施顺序</a><a href="#acceptance">验收</a><a href="#evidence">核查依据</a></nav>
+
+<section id="audit"><h2>现状与优先级</h2>
+<p>范围从首页「设备配置」中的自定义卡片入口开始，覆盖新建、AI 指南、导入预览、手动编辑、绑定和实际生成的控制页。首页只涉及这一区域。AI 在用户选择的外部工具中生成配置，小程序负责导出规则、校验、预览和运行。</p>
+<div class="table"><table><thead><tr><th>优先级</th><th>本次核查发现</th><th>对应修改</th></tr></thead><tbody>
+<tr><td>P0 · 指南来源</td><td>「导出并分享」使用 <code>SMART_DEVICE_CONFIG_RULES_TEXT</code>。现有生成脚本从 V4 Markdown 和 Schema 生成另一份常量。</td><td>给当前导出建立独立、可生成的权威源；用实际分享内容做一致性测试。</td></tr>
+<tr><td>P0 · 输出格式</td><td>导出规则开头要求单个 JSON，末尾又要求附加说明；统一导入器对整段内容执行 <code>JSON.parse</code>。此外，规则仍列出运行页隐藏的 <code>pairing</code>，并把执行控件概括为都用 <code>command</code>。</td><td>分成资料核对和生成文件两步。分别说明开关、动作、显示和分组的字段；旧配对控件仅进入兼容说明。</td></tr>
+<tr><td>P0 · 预览失效</td><td>加载「智能跳绳」预览，再把输入改为 <code>{}</code> 并校验失败，页面仍持有上一次的跳绳预览。确认按钮取的正是这份对象。</td><td>输入、选取文件、解析、确认使用同一份来源记录；内容变化或校验失败即撤销旧预览。</td></tr>
+<tr><td>P1 · 创建与编辑</td><td>新建页用三个高度至少 184rpx 的选项块分别展示手动、粘贴和文件，四步指南排在其后。手动编辑器同时呈现八种添加按钮、逐控件表单和页尾保存。</td><td>按用户手上的材料分入口；帮助按需展开；编辑器先显示控件清单，只展开当前项。</td></tr>
+<tr><td>P1 · 卡片控制面</td><td>标准页连接行和下方提示重复解释离线，运动页在连接行、主指标及模式按钮上重复报状态。运动模板还固定显示「刷新数据」、缺省单位「次」，仅挑选带指定角色的控件。</td><td>连接状态只报一次；业务动作和单位取自配置；为运动模板中尚未呈现的有效控件提供标准布局回退。</td></tr>
+</tbody></table></div></section>
+
+<section id="guide"><h2>把 AI 指南改成能照着完成一次导入的手册</h2>
+<p><strong>手机端回答「我要准备什么、接下来点哪里」；分享给 AI 的规则文件负责字段、约束和范例。</strong> 手机端提供「复制提示词」「导出完整规则」和「已有 JSON，去导入」。规则导出沿用现有微信分享手势和 TXT 文件名，入口直接写明要将规则和通信资料一起交给 AI。</p>
+<div class="table"><table><thead><tr><th>手册章节</th><th>必须写清的内容</th><th>读者应能完成</th></tr></thead><tbody>
+<tr><td>1. 准备资料</td><td>用一张清单收集型号及协议版本、广播依据、服务和特征 UUID、属性、每条命令及回包、编码、单位、帧样例和希望看到的操作。允许引用协议页码、表号或样本记录。</td><td>指出哪一项缺材料，以及它影响连接、发命令还是显示数值。</td></tr>
+<tr><td>2. 生成与分享</td><td>新生成统一用裸 Profile，<code>schemaVersion: 5</code>、稳定 ID、<code>source.kind: ai-generated</code>，自定义卡片导入入口要求 <code>controlPanel.protocol</code> 和 <code>controls</code>。另外列出支持的 V5 包装与旧 V4 卡片输入，说明同 ID 更新的效果。</td><td>拿到一份可以整段粘贴的 JSON。描述、待确认项和证据留在资料核对轮。</td></tr>
+<tr><td>3. 身份和通信分支</td><td>给出单分支与多固件决策表。恰好一个 fallback，优先级为 0 且省略 match；其余分支有匹配条件，优先级唯一且大于 0。解释名称、广播服务、GATT 指纹和固件版本读取各自何时可用。</td><td>只有一次扫描记录时，能区分历史观测和适合作为匹配条件的依据。</td></tr>
+<tr><td>4. GATT 端点</td><td>用收发方向解释 <code>write/rx/read</code> 数组、Service 与 Characteristic、候选顺序和 <code>properties</code> 偏好。注明每角色至多 8 个候选，MTU 可选。需要读固件时，读取特征须出现在该分支的 read 候选中。</td><td>能据说明书填写端点，并解释特征属性不匹配时该核对哪张表。</td></tr>
+<tr><td>5. 编码、帧和数据</td><td>分别走通 ASCII/UTF-8 文本和 HEX 二进制。文本示范结束符、分包、文本响应及提取；二进制示范字段顺序、偏移基准、大小端、倍率、收发校验覆盖范围。每种示范附输入和预期显示值，逐项标出协议出处。</td><td>从一帧已知输入算出界面上的值；能区分本地写入、收到数据和匹配到设备应答。</td></tr>
+<tr><td>6. 控件与布局</td><td>逐项列出输入、关键字段、是否会写 BLE、可用反馈和呈现方式。按钮使用 command，开关使用 onCommand/offCommand，滑条注明映射范围和发送时机，选项注明协议值；颜色、文本分别说明模板。display 读绑定，group 作分区。总数最多 20，含分组记录。</td><td>能判断查询按钮和查询结果应分开，读数有来源，动作有明确命令。</td></tr>
+<tr><td>7. 生成怎样的页面</td><td>普通卡默认 standard。说明显式 group 的优先级，以及 ui.group/layout/span/emphasis 的生效条件。运动卡说明 hero-metric、duration-metric、metric、mode、primary-action、utility 的类型、数量和回退。为两种布局各配一张带字段标注的示意图。</td><td>能从配置预测首屏，识别重复主操作和可能丢失的控件。</td></tr>
+<tr><td>8. 错误与修复</td><td>按「现象 → 字段路径 → 核对材料 → 重新预览」组织。覆盖混入 Markdown、缺 controlPanel、重复 fallback、属性方向错误、把 display 绑错字段、HEX 模式配置文本响应、真机端点不匹配。</td><td>能判断应改 JSON、补协议资料还是重新选择设备。</td></tr>
+</tbody></table></div>
+
+<h3>可直接复制的两段提示词草案</h3>
+<p class="quote"><strong>第一轮 · 核对资料</strong><br>请根据随附的规则和设备通信说明书，列出设备识别依据、GATT 端点、准备呈现的控件、每个控件对应的命令或上报字段，以及资料页码或样本。请逐项列出会阻断生成的缺失信息，并按标准卡片或运动卡片给出页面分组建议。</p>
+<p class="quote"><strong>第二轮 · 生成配置</strong><br>根据已核对的资料和随附规则，输出一份可直接粘贴导入的自定义卡片 JSON。采用裸 V5 Profile，包含协议和控件，标签与单位取自已确认资料。请从左花括号开始，到右花括号结束。仍缺必要信息时，仅返回具体的补充问题。</p>
+
+<h3>范例做到字段能对照、结果能复算</h3>
+<p>沿用仓库跳绳卡演示。其 <code>current_count</code> 是 <code>display</code>，命令筛选位置 2、值 3，从偏移 4 读取 <code>uint16_be</code>，倍率 1，单位「次」，运动角色为 <code>hero-metric</code>。教程可给出已通过筛选的教学字段片段 <code>00 2A</code>，推导显示「42 次」，清楚标注片段边界。相邻的「30 秒倒计时」来自独立的 <code>button</code>，角色为 <code>mode</code>。这两个例子可以同时教会字段绑定和页面编排。</p>
+<p>实施时交付一份能直接导入的原生 V5 标准卡和一份运动卡；分别附资料摘录、预期分区和状态截图。另用旧门锁卡示范兼容导入，以及逐项诊断一个有缺项的文件。每个「完整示例」都调用正式导入入口验证。示意片段在文档中标明用途，避免用户拿去整段导入。</p>
+
+<h3>让导出的规则与运行程序保持一致</h3>
+<p>新增当前版本的可维护规则源，扩展 <code>scripts/generate-ai-config-rules.js</code>，从规则、已校验样例与 Schema 生成 <code>SMART_DEVICE_CONFIG_RULES_TEXT</code>；现有 V4 规则单独标清兼容用途。V5 Schema 当前把 protocol 和每个 control 约束为普通对象，需补齐与模型一致的控件分型及字段引用。把「通用 Profile 合法」与「可从新建页导入的卡片」的附加要求写清，并用正式导入器验证跨字段约束。分享文件内的字段表和引用须可离线阅读。构建时检查源文件与产物一致，记录自定义分包体积变化。</p>
+</section>
+
+<section id="ui"><h2>界面按用户要做的事展开</h2>
+<p>沿用项目的暖白背景、白色内容面和青绿主色。每个状态只突出一个下一步。高频操作直接可见，字段说明、诊断和低频管理按需展开。下面是三处关键界面的信息顺序草图，数值为演示数据。</p>
+<div class="screens" aria-label="三张界面草图">
+<figure class="screen"><figcaption>新建入口 · 按已有材料选择</figcaption><div class="mock"><b>新建自定义卡片</b><span class="main">用设备说明书生成</span><span>导入已有配置　›</span><span>手动创建　›</span></div></figure>
+<figure class="screen"><figcaption>导入预览 · 确认将得到什么</figcaption><div class="mock"><b>智能跳绳</b><span>训练数据　次数、时长、电量</span><span>可用操作　自由跳、30 秒倒计时…</span><span class="quiet">查看通信配置　›</span><span class="main">保存并扫描设备</span></div></figure>
+<figure class="screen"><figcaption>运行页 · 已连接的运动卡片</figcaption><div class="mock"><b>智能跳绳</b><span>已连接　　　　　　　　断开</span><span><b>42 次</b>当前跳绳次数　·　00:30</span><span>训练模式　自由跳　倒计时</span><span class="quiet">设备工具　›　　　高级调试　›</span></div></figure>
+</div>
+<h3>逐页修改</h3>
+<ol>
+<li><strong>首页自定义区域。</strong>区标题用「自定义卡片」，把「＋ 新建」放在标题行，有多张卡时仍可直接找到。每张卡优先显示名字和可用动作或数据摘要。「草稿」「已验证」依实际来源显示，导入成功的卡在连接前不标记为已验证。保留既有长按菜单，可增加同一菜单的「更多」入口。手动卡和导入卡继续按各自能力提供编辑、分享等选项。</li>
+<li><strong>新建与指南。</strong>新建页按草图留三个轻量入口。点第一项进入指南视图，依次显示「准备资料 → 交给 AI → 导入结果」，可复制提示词、分享规则、直接切换导入。已有 JSON 的用户从第二项直接选择「粘贴文本 / 微信聊天文件」。去掉英文眉题、重复标签和底部承诺式文案。</li>
+<li><strong>导入与预览。</strong>限制文本框初始高度，保留滚动编辑。校验成功先展示最终名称、可执行操作、只读数据、模板和警告；数量由实际渲染结果计算，group 和隐藏 pairing 不计为可用操作。通信分支、候选端点和技术错误可展开。二次选文件或编辑内容时立即清除可确认状态，异步读取只接受最后一次有效结果。确认后沿用同 ID 更新确认、保存后定向扫描、已保存但导航失败的恢复提示。</li>
+<li><strong>手动编辑与绑定。</strong>编辑首页提供「基本信息」「设备与通信」「控制面板」三个摘要。控件列表显示标签、类型、是否已配置；点一项展开编辑。八个添加按钮收为「添加控件」选择器。将协议高级字段放回相关设置下，保留命令预览和原始校验；错误时展开并定位到第一项。保存按钮固定在安全区上方，键盘弹起仍可操作。手动绑定仍提供 Write 必选、Rx/Read 可选的实际特征选择；从绑定返回保留已有编辑与保存语义。</li>
+<li><strong>扫描与匹配。</strong>从导入卡定向进入时，首屏展示目标卡名、扫描状态和附近设备；已导入配置列表降为次级入口。选中后显示「正在验证服务」以及成功或失败原因。多配置待选、广播身份冲突和 GATT 属性不匹配各给一个明确下一步，完整诊断继续支持展开与复制。首页重开已保存卡仍先进可离线查看的控制页。</li>
+<li><strong>标准控制面。</strong>页头一行「卡片名 / 编辑或管理」，下一行连接状态与当前动作；移除重复离线横条。按已有显式分组组织内容，无分组按操作、数据归类。短动作在宽度允许时双列；开关、选项用整行；滑条、文本和颜色保留完整操作宽度。指标用「值＋单位＋标签」，无读数用占位，数值 0 正常显示。技术日志、主动读取、安全状态放在原高级区。</li>
+<li><strong>运动控制面。</strong>使用同一套连接与操作反馈。首屏突出一个主指标及可选时长，随后显示训练模式和次级数据。动作标题、单位和说明来自配置，删除硬编码「刷新」「跳绳」「次」及英文在线状态。时长按已确认单位格式化。按角色放置后，将剩余有效控件交给标准渲染器，使用 ID 去重；旧 pairing 继续隐藏。同一模式需有协议反馈才能显示为设备已选中。</li>
+</ol>
+<h3>视觉尺寸与状态反馈</h3>
+<p>建议从左右留白 28–32rpx、区块间距 24rpx、正文 28–30rpx、辅助字 24–26rpx 起排，复用全局间距、颜色及圆角变量。主要触控区以 375px 视口下至少 44px 为目标，窄屏实际测量。动作优先使用动词，数据项保留单位；长设备名、两行标签和大字号触发换行或单列。设备断开、正在连接、已连接和失败有文字区分。操作反馈使用已有发送中、等待、已发送待确认、设备已确认、超时、失败六类状态，并在对应控件旁显示。</p>
+</section>
+
+<section id="delivery"><h2>实施顺序与涉及文件</h2>
+<div class="table"><table><thead><tr><th>阶段</th><th>主要改动点</th><th>完成条件</th></tr></thead><tbody>
+<tr><td>1 · 规则与基线</td><td>协议开发维护 <code>common/framework/smart-device-config-rules.ts</code> 的生成来源、<code>docs/yq-device-profile.schema.json</code>、生成脚本与测试。依据 <code>device-profile-types.ts</code>、<code>custom-card-types.ts</code>、命令编解码及 UI 构建函数核对字段。</td><td>导出规则、正反例、可复制提示词齐备；导出文件与规则源一致；完成标准、运动两套现状截图。</td></tr>
+<tr><td>2 · 新建与预览</td><td>小程序前端先修预览生命周期，再改 <code>subpkg-custom/pages/create/</code> 和首页自定义区域。复用统一导入器和既有分享函数。使用同一布局函数生成预览摘要。</td><td>两种输入均能独立走通；A 改为 B、错误输入、取消选择、重复点击、异步结果逆序均不会误存卡片。</td></tr>
+<tr><td>3 · 卡片显示</td><td>设计与前端从标准与运动两份低保真稿开始，调整 <code>pages/control/</code>（自定义分包）、<code>common/framework/control-ui.ts</code> 和相应 <code>common/components/control-*</code>。页头和状态展示复用，发送与反馈继续走原处理函数。</td><td>两个模板覆盖每个有效控件一次；离线可浏览；业务写入只在允许的连接及控件状态下触发。</td></tr>
+<tr><td>4 · 编辑、绑定与扫描</td><td>修改自定义分包的 <code>pages/editor/</code>、<code>pages/device-bind/</code>、<code>pages/device-profile/</code>。明确手动卡与导入卡的返回目的地，复用原存储和匹配逻辑。</td><td>可保存编辑、返回绑定、导入后定向扫描、从控制页重连；多设备与失败状态能恢复。</td></tr>
+<tr><td>5 · 验收与交付</td><td>补预览失效、生成物一致性、旧卡迁移和运动模板回退的回归。更新依赖旧 CSS 字面量的断言，同时保留入口、禁用与反馈语义的测试。设计与测试共同核对手机画面。</td><td>提交检查结果、前后对照截图、两份可导入示例与设备实测记录；遗留项注明设备、现象及复验条件。</td></tr>
+</tbody></table></div>
+<p>阶段 1 和预览失效修复可以并行。模板呈现规则确定后，指南示例、导入预览和控制页共用一套控件分类。按阶段交付能先解决「配置能否生成、会不会导错」，再验证「生成后是否好用」。</p>
+</section>
+
+<section id="acceptance"><h2>验收矩阵</h2>
+<div class="table"><table><thead><tr><th>场景</th><th>可判定的通过条件</th></tr></thead><tbody>
+<tr><td>新用户与已有文件</td><td>在 375 × 667 逻辑像素的新建页首屏能看到三条路径；从新建页一次点击可找到规则分享或已有 JSON 的输入方式。用户能在指南内找到返回导入的入口。</td></tr>
+<tr><td>规则与校验</td><td>原生 V5、包装 V5、现有 V4 示例可从正常入口预览。将提示词的合格输出整段粘贴即可校验。非法 JSON、错误方向的属性、重复 fallback 和缺 controlPanel 各有定位提示；关键协议资料缺失时，提示词引导 AI 请求补充。</td></tr>
+<tr><td>预览一致性</td><td>A 预览成功后改成无效 B，确认入口失效。改成有效 C 后，确认保存的名称、控件和来源都是 C。快速选择 A/C，晚到的 A 不能覆盖 C。取消同 ID 更新保留原配置；保存成功后进入扫描，预览过程零业务写入。</td></tr>
+<tr><td>标准卡与运动卡</td><td>门锁样例、普通跳绳、运动跳绳分别核对操作及数据标签。运动卡主指标和模式各就其位；补一个合法无角色开关时仍可访问。把主操作标签改名、取消主指标单位、禁用某个按钮，界面逐项与配置一致。</td></tr>
+<tr><td>编辑与兼容</td><td>验证无 ui 提示、仅旧 pairing、空面板、含分组的 20 项卡片。长标签可读，折叠字段再展开不丢失输入。旧卡打开、分享、再次导入后，业务命令、端点、协议字段与布局含义保持一致。</td></tr>
+<tr><td>离线与真机</td><td>iOS、Android 各完成一次从规则分享、聊天文件导入、扫描到断线重连的流程。在指定测试设备验证一条有文档依据的写入及一条回传显示，核对实际字节和数值；匹配失败、响应超时能给出对应提示。离线浏览、仅预览或连接握手阶段产生零业务命令。</td></tr>
+<tr><td>视觉与工程</td><td>在 320、375、430px 逻辑宽度及大字号下检查首屏、换行、触控区、底部安全区和键盘遮挡。执行 <code>npx tsc --noEmit</code>、<code>npm test</code>，在微信开发者工具编译预览并记录分包体积。静态样式断言与实际截图分别留证。</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="evidence" class="sources"><h2>本次核查依据</h2>
+<p>已运行 TypeScript 全项目无输出类型检查，以及 control-components、control-entry、dynamic-ui-visual 三项仓库回归，均通过。已用当前 TypeScript 源码的正式导入函数在内存中读取门锁与两份跳绳 JSON，三份均经旧卡适配成功；另用页面处理函数复现了旧预览残留。本次 UI 判断依据为现行 WXML/SCSS、布局代码及仓库已有 PKE 手机宽度预览图；微信真机视觉与 BLE 操作列入实施验收。</p>
+<ul>
+<li>规则分享与文本来源：<a href="../subpkg-custom/pages/create/index.ts">创建页分享、预览与确认</a> · <a href="../common/framework/smart-device-config-rules.ts">当前导出的规则正文</a> · <a href="../scripts/generate-ai-config-rules.js">现有 V4 生成脚本</a>。</li>
+<li>模型与约束：<a href="../common/framework/smart-device-config-transfer.ts">统一导入器</a> · <a href="yq-device-profile.schema.json">V5 Schema</a> · <a href="../common/framework/device-profile-types.ts">Profile 校验</a> · <a href="../common/framework/custom-card-types.ts">控件类型与校验</a>。</li>
+<li>界面与原型：<a href="../subpkg-custom/pages/create/index.wxml">创建页</a> · <a href="../subpkg-custom/pages/editor/index.wxml">编辑页</a> · <a href="../subpkg-custom/pages/control/index.wxml">控制页</a> · <a href="../common/framework/control-ui.ts">布局引擎</a> · <a href="UI_DESIGN_SYSTEM_V1.md">项目设计规范</a> · <a href="../design-prototype/ui-v3/pke-smart-ble-control-v3.html">现有 PKE 原型</a>。</li>
+<li>回归样本：<a href="TS8001_TS8801_AI_DoorLock_Card_V1.json">门锁卡</a> · <a href="../test-cards/BLE_JumpRope_Protocol_1_2_AI_Test_V1.json">普通跳绳协议卡</a> · <a href="../test-cards/BLE_JumpRope_Sport_Dashboard_V1.json">运动仪表盘卡</a>。</li>
+</ul></section></main></body></html>

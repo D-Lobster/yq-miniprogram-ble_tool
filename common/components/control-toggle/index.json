@@ -1,0 +1,6 @@
+{
+  "component": true,
+  "usingComponents": {
+    "control-icon": "/common/components/control-icon/index"
+  }
+}

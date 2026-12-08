@@ -58,7 +58,19 @@ export function parseDeviceProfileText(text: string): DeviceProfileV5 {
   if (!profile || typeof profile !== 'object' || Array.isArray(profile)) {
     throw new Error('配置文件缺少 profile 对象')
   }
-  const candidate = profile as DeviceProfileV5
+  const rawCandidate = profile as Record<string, unknown>
+  // Compatibility: early AI-generated V5 profiles sometimes emitted source as
+  // a free-form string. Normalize it to the typed source object and preserve
+  // the original provenance text instead of rejecting an otherwise valid profile.
+  const candidate = (typeof rawCandidate.source === 'string'
+    ? {
+      ...rawCandidate,
+      source: {
+        kind: 'ai-generated',
+        ...(rawCandidate.source.trim() ? { description: rawCandidate.source.trim() } : {}),
+      },
+    }
+    : rawCandidate) as unknown as DeviceProfileV5
   if (candidate.schemaVersion !== DEVICE_PROFILE_SCHEMA_VERSION) {
     throw new Error('设备配置 Schema 版本不受支持')
   }

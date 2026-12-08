@@ -1,0 +1,393 @@
+{
+  "format": "yq-ble-card",
+  "formatVersion": 1,
+  "card": {
+    "schemaVersion": 4,
+    "id": "ai_jump_rope_ble_protocol_1_2_test_v1",
+    "status": "draft",
+    "name": "跳绳 BLE 协议测试 V1.2",
+    "icon": "activity",
+    "color": "#0E9188",
+    "description": "依据BLE APP通信协议1.2和YQ BLE Tool AI规则生成的HEX测试卡。FFE9按协议截图配置Write，FFE4为Notify；sum8校验。未明确指令不开放发送，尚待真机验证。",
+    "gatt": {
+      "write": {
+        "serviceUuid": "FFE5",
+        "characteristicUuid": "FFE9",
+        "properties": [
+          "write"
+        ]
+      },
+      "rx": {
+        "serviceUuid": "FFE0",
+        "characteristicUuid": "FFE4",
+        "properties": [
+          "notify"
+        ]
+      },
+      "read": {
+        "serviceUuid": "180A",
+        "characteristicUuid": "2A26",
+        "properties": [
+          "read"
+        ]
+      }
+    },
+    "protocol": {
+      "checksum": {
+        "algorithm": "sum8",
+        "startOffset": 0,
+        "excludeTail": 0,
+        "placement": "append",
+        "insertOffset": 0,
+        "byteOrder": "big"
+      },
+      "receiveChecksum": {
+        "algorithm": "sum8",
+        "startOffset": 0,
+        "excludeTail": 0,
+        "placement": "append",
+        "insertOffset": 0,
+        "byteOrder": "big"
+      },
+      "receiveFrame": {
+        "direction": "rx",
+        "mode": "length-field-frame",
+        "fields": [
+          {
+            "id": "rx_header",
+            "name": "header",
+            "kind": "header",
+            "byteLength": 1,
+            "fixedBytes": [
+              90
+            ],
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "id": "rx_length",
+            "name": "length",
+            "kind": "length",
+            "byteLength": 1,
+            "valueType": "uint8",
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "id": "rx_command",
+            "name": "command",
+            "kind": "value",
+            "byteLength": 1,
+            "valueType": "uint8",
+            "scale": 1,
+            "offset": 0,
+            "enumValues": [
+              {
+                "label": "密码响应",
+                "value": 1
+              },
+              {
+                "label": "状态/跳绳数据",
+                "value": 2
+              },
+              {
+                "label": "参数响应",
+                "value": 3
+              },
+              {
+                "label": "暂停开始响应",
+                "value": 4
+              },
+              {
+                "label": "结束响应",
+                "value": 5
+              },
+              {
+                "label": "校时响应",
+                "value": 6
+              },
+              {
+                "label": "历史记录",
+                "value": 7
+              },
+              {
+                "label": "体重响应",
+                "value": 8
+              },
+              {
+                "label": "模式响应",
+                "value": 9
+              },
+              {
+                "label": "学校信息响应",
+                "value": 19
+              }
+            ]
+          },
+          {
+            "id": "rx_payload",
+            "name": "payload",
+            "kind": "array",
+            "byteLength": 0,
+            "variableLength": true,
+            "scale": 1,
+            "offset": 0
+          },
+          {
+            "id": "rx_checksum",
+            "name": "checksum",
+            "kind": "checksum",
+            "byteLength": 1,
+            "scale": 1,
+            "offset": 0
+          }
+        ],
+        "maxFrameLength": 32,
+        "lengthFieldId": "rx_length",
+        "lengthAdjustment": 0,
+        "checksum": {
+          "algorithm": "sum8",
+          "startOffset": 0,
+          "excludeTail": 0,
+          "placement": "append",
+          "insertOffset": 0,
+          "byteOrder": "big"
+        }
+      },
+      "lengthAdjustment": 0,
+      "receiveText": {
+        "encoding": "hex",
+        "delimiter": "none",
+        "maxBufferLength": 1024
+      }
+    },
+    "controls": [
+      {
+        "id": "auth",
+        "type": "group",
+        "label": "密码认证",
+        "order": 0,
+        "description": "默认密码888888按文档示例编码为6个0x08；响应5A 05 01：00错误、01正确。"
+      },
+      {
+        "id": "auth_default",
+        "type": "button",
+        "label": "发送默认密码 888888",
+        "order": 1,
+        "description": "自动追加sum8；预期帧尾校验E0。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 0A 01 08 08 08 08 08 08"
+        }
+      },
+      {
+        "id": "auth_result",
+        "type": "display",
+        "label": "密码认证结果",
+        "order": 2,
+        "commandOffset": 2,
+        "commandValue": 1,
+        "byteOffset": 3,
+        "valueType": "uint8",
+        "scale": 1,
+        "offset": 0,
+        "unit": "状态码",
+        "description": "0=密码错误，1=密码正确。"
+      },
+      {
+        "id": "params",
+        "type": "group",
+        "label": "设备参数读取",
+        "order": 3,
+        "description": "0x03：00连续、01单条、05停止；0x14响应20字节。多字节参数按大端解析。"
+      },
+      {
+        "id": "params_stream",
+        "type": "button",
+        "label": "连续读取参数",
+        "order": 4,
+        "description": "持续接收参数；测试结束后发送停止读取。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 05 03 00"
+        }
+      },
+      {
+        "id": "params_once",
+        "type": "button",
+        "label": "单次读取参数",
+        "order": 5,
+        "description": "请求设备返回一条参数数据。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 05 03 01"
+        }
+      },
+      {
+        "id": "params_stop",
+        "type": "button",
+        "label": "停止读取参数",
+        "order": 6,
+        "description": "停止0x03连续参数上报。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 05 03 05"
+        }
+      },
+      {
+        "id": "status_query_pending",
+        "type": "button",
+        "label": "查询设备状态（待确认）",
+        "order": 7,
+        "description": "禁用：协议列出1字节请求字段，但未定义该字段取值。",
+        "disabled": true,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 05 02 00"
+        }
+      },
+      {
+        "id": "battery",
+        "type": "display",
+        "label": "当前电量",
+        "order": 8,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 3,
+        "valueType": "uint8",
+        "scale": 1,
+        "offset": 0,
+        "unit": "%",
+        "description": "0x03参数响应偏移3。"
+      },
+      {
+        "id": "current_count",
+        "type": "display",
+        "label": "当前次数",
+        "order": 9,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 4,
+        "valueType": "uint16_be",
+        "scale": 1,
+        "offset": 0,
+        "unit": "次",
+        "description": "计数模式可能递减；计时模式按协议说明递增。"
+      },
+      {
+        "id": "runtime",
+        "type": "display",
+        "label": "运行时间",
+        "order": 10,
+        "commandOffset": 2,
+        "commandValue": 3,
+        "byteOffset": 8,
+        "valueType": "uint16_be",
+        "scale": 1,
+        "offset": 0,
+        "unit": "秒",
+        "description": "0x03参数响应偏移8。"
+      },
+      {
+        "id": "jump_modes",
+        "type": "group",
+        "label": "跳绳模式",
+        "order": 11,
+        "description": "0x09：次数2字节大端、时间2字节大端；次数和时间均为0表示自由跳。"
+      },
+      {
+        "id": "mode_free",
+        "type": "button",
+        "label": "自由跳（0次 / 0秒）",
+        "order": 12,
+        "description": "预期sum8校验B6。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 00 00 00 00"
+        }
+      },
+      {
+        "id": "mode_countdown_30s",
+        "type": "button",
+        "label": "倒计时 30 秒",
+        "order": 13,
+        "description": "次数=0，时间=30秒；预期校验D4。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 00 00 00 1E"
+        }
+      },
+      {
+        "id": "mode_count_50",
+        "type": "button",
+        "label": "倒计数 50 次",
+        "order": 14,
+        "description": "次数=50，时间=0；预期校验E8。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 00 32 00 00"
+        }
+      },
+      {
+        "id": "mode_competition_800_300",
+        "type": "button",
+        "label": "竞赛：300秒完成800次",
+        "order": 15,
+        "description": "次数=0x0320(800)，时间=0x012C(300秒)；预期校验06。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 08 09 03 20 01 2C"
+        }
+      },
+      {
+        "id": "maintenance",
+        "type": "group",
+        "label": "时间校准 / 学校信息",
+        "order": 16,
+        "description": "0x06校时、0x13学校信息。暂停/结束、历史记录、体重指令因原文帧头、长度或字段含义冲突，暂不提供可发送按钮。"
+      },
+      {
+        "id": "set_time_sample",
+        "type": "button",
+        "label": "校准时间 2026-12-07 12:00:00",
+        "order": 17,
+        "description": "年份07EA大端；预期sum8校验C6。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 0B 06 07 EA 0C 07 0C 00 00"
+        }
+      },
+      {
+        "id": "set_school_sample",
+        "type": "button",
+        "label": "设置学校信息（序号1 / 组数1）",
+        "order": 18,
+        "description": "固定示例值；验证序号、组数下发。预期校验C0。",
+        "disabled": false,
+        "command": {
+          "encoding": "hex",
+          "template": "A5 06 13 01 01"
+        }
+      },
+      {
+        "id": "multiplayer",
+        "type": "group",
+        "label": "多人广播 / 测试状态",
+        "order": 19,
+        "description": "广播0xA5 09 02含次数/时间/环境；设备上报0x5A 11 02，状态00/80/84。校验公式与sum8不一致，传输方向待确认。"
+      }
+    ],
+    "pinned": false,
+    "createdAt": 0,
+    "updatedAt": 0
+  }
+}

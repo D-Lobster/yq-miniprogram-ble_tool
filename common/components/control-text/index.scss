@@ -1,0 +1,100 @@
+.control-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  width: 100%;
+}
+.control-label-row {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  min-width: 0;
+}
+.control-icon-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 16rpx;
+  background: var(--yq-primary-soft, #E4F5EF);
+  color: var(--yq-primary-strong, #128778);
+}
+.control-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4rpx;
+  min-width: 0;
+}
+.control-label {
+  color: var(--yq-text, #1F2A33);
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.control-hint {
+  display: block;
+  color: var(--control-hint);
+  font-size: 20rpx;
+  line-height: 1.45;
+}
+.text-send {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  width: 100%;
+}
+.text-send input {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  min-height: 68rpx;
+  padding: 0 18rpx;
+  border: 1rpx solid var(--yq-border, #DCE6E9);
+  border-radius: 14rpx;
+  background: var(--yq-surface-soft, #F2F7F6);
+  color: var(--yq-text, #1F2A33);
+  font-family: var(--font-mono);
+  font-size: 22rpx;
+}
+.text-send input::placeholder { color: var(--yq-text-muted, #89969E); }
+.action-button {
+  box-sizing: border-box;
+  min-width: 112rpx;
+  min-height: 68rpx;
+  margin: 0;
+  padding: 0 18rpx;
+  border: 1rpx solid var(--yq-primary-border, #B9E5D7);
+  border-radius: 14rpx;
+  background: var(--yq-primary-soft, #E4F5EF);
+  color: var(--yq-primary-strong, #128778);
+  font-size: 22rpx;
+  font-weight: 700;
+  line-height: 66rpx;
+}
+.action-button::after { border: 0; }
+.action-button--disabled {
+  border-color: var(--yq-disabled-border, #D3DEE1);
+  background: var(--yq-disabled-bg, #EEF2F1);
+  color: var(--yq-disabled-text, #63717A);
+  opacity: 1;
+}
+button.action-button.action-button--disabled {
+  border-color: var(--yq-disabled-border, #D3DEE1) !important;
+  background-color: var(--yq-disabled-bg, #EEF2F1) !important;
+  color: var(--yq-disabled-text, #63717A) !important;
+  opacity: 1 !important;
+}
+.control-status {
+  color: var(--control-hint);
+  font-size: 19rpx;
+  line-height: 1.4;
+}
+.control-status--sending,
+.control-status--waiting { color: var(--yq-warning, #A36C19); }
+.control-status--sent { color: var(--control-hint); }
+.control-status--success { color: var(--yq-success, #1AA878); }
+.control-status--error,
+.control-status--timeout { color: var(--yq-danger, #C65350); }

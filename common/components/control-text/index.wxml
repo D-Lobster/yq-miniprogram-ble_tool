@@ -1,0 +1,15 @@
+<view class="control-text">
+  <view class="control-label-row">
+    <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
+    <view class="control-copy">
+      <text class="control-label">{{control.label}}</text>
+      <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
+    </view>
+  </view>
+  <view class="text-send">
+    <input value="{{textValue}}" maxlength="{{control.maxLength}}" placeholder="{{control.placeholder || '输入内容'}}" bindinput="onInput" />
+    <button class="action-button {{disabled || operationState === 'sending' || operationState === 'waiting' ? 'action-button--disabled' : ''}}" disabled="{{disabled || operationState === 'sending' || operationState === 'waiting'}}"
+      loading="{{operationState === 'sending' || operationState === 'waiting'}}" bindtap="onSend">发送</button>
+  </view>
+  <text wx:if="{{operationState}}" class="control-status control-status--{{operationState}}">{{operationText}}</text>
+</view>

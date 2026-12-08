@@ -1,36 +1,63 @@
-# yq-miniprogram-ble_tool
+# YQ BLE Tool
 
-#### Description
-YQ小程序平台
+YQ BLE Tool is a WeChat Mini Program for configuring and debugging YQ Bluetooth Low Energy devices. It is built with TypeScript, WXML and WXSS, with a profile-driven architecture for reusable device configuration and control interfaces.
 
-#### Software Architecture
-Software architecture description
+## Modules
 
-#### Installation
+- **BLE transport**: scanning, connection management, GATT service/characteristic discovery, reads, writes and notifications.
+- **Device profile engine**: describes device capabilities, parameters and controls through device profiles.
+- **Dynamic control UI**: renders reusable buttons, switches, sliders, selectors, color controls and metric cards from profile data.
+- **Protocol and data processing**: text stream decoding, transaction handling, configuration rules and device data parsing.
+- **OTA**: firmware update workflow components; actual support depends on the target device profile and firmware.
+- **Device-specific tools**: dedicated configuration and diagnostic pages, including TPMS workflows.
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## Requirements
 
-#### Instructions
+- WeChat Mini Program Developer Tools
+- Node.js and npm
+- TypeScript
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## Local development
 
-#### Contribution
+1. Clone the development branch:
 
-1.  Fork the repository
-2.  Create Feat_xxx branch
-3.  Commit your code
-4.  Create Pull Request
+   ```bash
+   git clone -b feat/tpms-yq-config https://github.com/D-Lobster/yq-miniprogram-ble_tool.git
+   cd yq-miniprogram-ble_tool
+   ```
 
+2. Install dependencies:
 
-#### Gitee Feature
+   ```bash
+   npm install
+   ```
 
-1.  You can use Readme\_XXX.md to support different languages, such as Readme\_en.md, Readme\_zh.md
-2.  Gitee blog [blog.gitee.com](https://blog.gitee.com)
-3.  Explore open source project [https://gitee.com/explore](https://gitee.com/explore)
-4.  The most valuable open source project [GVP](https://gitee.com/gvp)
-5.  The manual of Gitee [https://gitee.com/help](https://gitee.com/help)
-6.  The most popular members  [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+3. Import the project root in WeChat Developer Tools.
+4. Configure the Mini Program AppID for your own account. Machine-specific settings belong in `project.private.config.json`, which is excluded from Git.
+
+## Tests
+
+Run the regression suite from the project root:
+
+```bash
+npm test
+npx tsc --noEmit -p tsconfig.json
+```
+
+The tests cover BLE framework modules, device profiles, dynamic controls, configuration rules and OTA logic. Hardware-dependent behavior still requires validation on the target device.
+
+## Repository layout
+
+- `common/ble/`: BLE connection and GATT transport
+- `common/framework/`: device profiles, protocol, configuration and dynamic UI framework
+- `common/components/`: reusable control components
+- `subpkg-custom/`: generic device control, profile and editor pages
+- `subpkg-ota/`: OTA implementation
+- `subpkg-tpms/`: TPMS-specific workflows
+- `test-cards/`: device profile and test fixtures
+- `tests/`: regression tests
+- `design-prototype/`: UI prototypes
+
+## Contributions
+
+Please use feature branches and include regression tests for changes to BLE behavior, device profiles, protocol handling or OTA workflows. Hardware validation notes should identify the target device and firmware version.

@@ -7,6 +7,10 @@
     <button class="scan-btn" size="mini" disabled="{{busy}}" bind:tap="onToggleScan">{{busy ? '处理中…' : isScanning ? '停止扫描' : '开始扫描'}}</button>
   </view>
   <view class="scan-diag"><text>全部 RX:{{totalRx}}</text><text>胎压 RX:{{tpmsRx}}</text><text>最后接收 {{lastRxText}}</text></view>
+  <view class="filter-bar">
+    <button class="filter-btn" size="mini" bind:tap="onScanQrFilter">{{filterMac ? '重扫二维码' : '扫码筛选设备'}}</button>
+    <view class="filter-copy" wx:if="{{filterMac}}"><text>仅显示 {{filterMac}}</text><text class="filter-clear" bind:tap="onClearFilter">取消筛选</text></view>
+  </view>
   <view class="error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
   <view class="limit" wx:if="{{limitReached}}">已达到 100 台上限，请清空后检测下一批</view>
   <view class="toolbar">
@@ -21,5 +25,5 @@
       <view class="metadata"><text>电量 {{item.batteryText}}</text><text>RX:{{item.rx}}</text><text>{{item.rssi}} dBm</text></view>
     </view>
   </view>
-  <view class="empty" wx:if="{{devices.length === 0}}"><text>暂无胎压广播设备</text><text class="hint">常压保活可能间隔 120 秒，请保持扫描</text></view>
+  <view class="empty" wx:if="{{devices.length === 0}}"><text>{{filterMac ? '暂未收到该 MAC 的胎压广播' : '暂无胎压广播设备'}}</text><text class="hint">常压保活可能间隔 120 秒，请保持扫描</text></view>
 </view>

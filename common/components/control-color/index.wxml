@@ -1,0 +1,24 @@
+<view class="control-color">
+  <view class="control-value-row">
+    <view class="control-label-row">
+      <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
+      <view class="control-copy">
+        <text class="control-label">{{control.label}}</text>
+        <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
+      </view>
+    </view>
+    <view class="color-preview" style="background: {{colorValue}}"></view>
+  </view>
+  <view class="color-picker-row">
+    <view class="color-strip {{disabled ? 'color-strip--disabled' : ''}}">
+      <slider min="0" max="359" step="1" value="{{colorHue}}" disabled="{{disabled}}" bindchanging="onHueChange" bindchange="onHueChange"
+        activeColor="transparent" backgroundColor="transparent" block-color="{{colorValue}}" block-size="24" />
+    </view>
+    <button class="color-send-button {{disabled || operationState === 'sending' || operationState === 'waiting' ? 'color-send-button--disabled' : ''}}" disabled="{{disabled || operationState === 'sending' || operationState === 'waiting'}}" bindtap="onSend">发送</button>
+  </view>
+  <view class="color-presets">
+    <view class="color-preset-option {{colorValue === '#FFFFFF' ? 'selected' : ''}}" data-color="#FFFFFF" bindtap="onPreset"><view class="color-preset preset-white"></view><text>白色</text></view>
+    <view class="color-preset-option {{colorValue === '#000000' ? 'selected' : ''}}" data-color="#000000" bindtap="onPreset"><view class="color-preset preset-off"></view><text>关闭</text></view>
+  </view>
+  <text wx:if="{{operationState}}" class="control-status control-status--{{operationState}}">{{operationText}}</text>
+</view>

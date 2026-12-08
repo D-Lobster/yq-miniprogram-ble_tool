@@ -1,0 +1,66 @@
+.control-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  width: 100%;
+  min-height: 80rpx;
+}
+.control-label-row {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12rpx;
+  min-width: 0;
+}
+.control-icon-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 16rpx;
+  background: var(--yq-primary-soft, #E4F5EF);
+  color: var(--yq-primary-strong, #128778);
+}
+.control-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4rpx;
+  min-width: 0;
+}
+.control-label {
+  color: var(--yq-text, #1F2A33);
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.control-hint {
+  display: block;
+  color: var(--control-hint);
+  font-size: 20rpx;
+  line-height: 1.45;
+}
+.control-toggle switch {
+  flex: none;
+  margin: 0 2rpx 0 10rpx;
+  transform: scale(1);
+  transform-origin: right center;
+}
+.control-toggle switch.control-input--disabled { opacity: .82; }
+.control-status {
+  width: 100%;
+  margin-top: 2rpx;
+  color: var(--control-hint);
+  font-size: 19rpx;
+  line-height: 1.4;
+}
+.control-status--sending,
+.control-status--waiting { color: var(--yq-warning, #A36C19); }
+.control-status--sent { color: var(--control-hint); }
+.control-status--success { color: var(--yq-success, #1AA878); }
+.control-status--error,
+.control-status--timeout { color: var(--yq-danger, #C65350); }

@@ -1,0 +1,11 @@
+<view class="control-metric">
+  <view class="control-label-row">
+    <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
+    <text class="metric-label">{{control.label}}</text>
+  </view>
+  <view class="metric-value-row">
+    <text class="metric-value">{{value}}</text>
+    <text wx:if="{{control.unit}}" class="metric-unit">{{control.unit}}</text>
+  </view>
+  <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
+</view>

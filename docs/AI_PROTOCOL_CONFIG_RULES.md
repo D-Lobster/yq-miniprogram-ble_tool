@@ -1,25 +1,27 @@
-# YQ BLE Tool — AI 协议配置生成规则
+# YQ BLE Tool — V4 历史卡片兼容规则（Legacy）
 
-版本：V4 / Card Schema 4  
+⚠️ **仅用于解释和维护历史 V4 Card / Card Schema 4 文件，不用于生成新配置。** 新设备配置必须使用 `docs/SMART_DEVICE_CONFIG_RULES_V5.md` 与 `docs/yq-device-profile.schema.json`；小程序仍保留 V4 导入迁移能力。
+
+版本：V4 / Card Schema 4（仅兼容）
+
 交换文件格式：yq-ble-card / formatVersion 1
 
-本文档供 AI 阅读，用于把客户提供的 BLE 通信说明书转换成 YQ BLE Tool 可导入的 JSON 卡片配置。AI 只能生成声明式 JSON，不得生成或嵌入 JavaScript、TypeScript、WXML、脚本或可执行表达式。
+本文档仅供 AI 阅读和维护已经存在的 V4 历史卡片，帮助理解 V4 字段、排查旧配置及验证迁移结果。不得将本文档用于新设备配置生成；新配置必须使用 docs/SMART_DEVICE_CONFIG_RULES_V5.md。AI 只能生成声明式 JSON，不得生成或嵌入 JavaScript、TypeScript、WXML、脚本或可执行表达式。
 
-## 1. 工作流程
+## 1. 适用范围与工作流程
 
-1. 阅读客户提供的协议说明书。
-2. 提取 BLE GATT、发送编码、接收编码、命令、响应、帧结构和控件需求。
-3. 只使用本文档定义的字段生成 JSON。
-4. 对说明书没有提供的参数，不得猜测；保持默认值或明确标记为待确认。
-5. 输出完整的 yq-ble-card JSON。
-6. 用户在小程序“新建设备 → AI 配置导入”中粘贴 JSON，或通过“从文件导入”选择 JSON 文件，执行校验并创建卡片。
-7. 创建后用户仍需检查配置、扫描绑定真实设备，并通过真机验证。
+1. 只有用户明确要求分析、复现或维护历史 V4 Card 时，才参考本文档。
+2. 阅读历史 V4 JSON 与原始协议资料，核对旧字段、GATT、命令、响应、帧结构和控件定义。
+3. 本文档只描述 V4 Card，不定义 V5 Device Profile；不得将 V4 字段结构直接用于新配置。
+4. 若目标是创建新设备配置或从 V4 迁移到当前小程序，请改用 `docs/SMART_DEVICE_CONFIG_RULES_V5.md` 和 `docs/yq-device-profile.schema.json`。
+5. 只有用户明确要求保留旧格式、做 V4 历史文件回写或兼容复现时，才输出本文档定义的 yq-ble-card JSON。
+6. 旧 V4 文件可通过小程序导入器迁移到 V5；迁移后仍需扫描设备、核对 GATT 并进行真机验证。
 
-普通用户使用本规则的方式：先在“新建设备 → AI 配置生成指南”导出规则文件，再将规则文件与设备 BLE 通信说明书一起提供给 AI。要求 AI 严格遵守规则和附带的 JSON Schema 生成完整 JSON 配置。
+兼容用途：仅当用户明确要求维护旧 V4 Card、复现历史配置或分析 V4 → V5 迁移时参考本文档。小程序新建入口导出的规则文件已切换为 V5，不再导出本文档。
 
-## 2. 输出文件格式
+## 2. V4 历史文件格式（仅供兼容识别）
 
-AI 必须优先输出以下包装格式：
+以下包装格式仅用于读取、解释和迁移已经存在的 V4 历史卡片。只有用户明确要求维护旧 V4 文件时才使用；新配置必须输出 V5 Device Profile。
 
 ~~~json
 {

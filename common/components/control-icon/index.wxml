@@ -1,0 +1,6 @@
+<view class="control-icon control-icon--{{name}} control-icon--size-{{size}} control-icon--tone-{{tone}}">
+  <view class="icon-part icon-part--one"></view>
+  <view class="icon-part icon-part--two"></view>
+  <view class="icon-part icon-part--three"></view>
+  <view class="icon-part icon-part--four"></view>
+</view>

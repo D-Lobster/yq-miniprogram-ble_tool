@@ -1,6 +1,8 @@
 node_modules/
 tmp/
 debug/
+.backup/
+.agents/
 *.py
 *.md
 !docs/AI_PROTOCOL_CONFIG_RULES.md
@@ -11,5 +13,8 @@ debug/
 !docs/YQ_SMART_BLE_ENGINE_P4_BINDING.md
 !docs/YQ_SMART_BLE_ENGINE_P5_RUNTIME.md
 !docs/YQ_SMART_BLE_ENGINE_P6_UI.md
+!docs/UI_DESIGN_SYSTEM_V1.md
+!docs/YQ_SMART_BLE_UI_DESIGN_SYSTEM_V3.md
 *.png
 project.private.config.json
+PROJECT_HANDOFF.md

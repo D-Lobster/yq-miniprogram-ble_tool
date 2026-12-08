@@ -1,6 +1,8 @@
 import { ScanSession, ScanSessionState } from '../../../common/framework/scan-session'
 import { BleCore } from '../../../common/ble/ble-core'
 import { AdvTpmsData, parseTpmsAdvertisement } from '../../tpms-adv-parser'
+import { parseTpmsQrPayload } from '../../tpms-parser'
+import { normalizeMac } from '../../tpms-bind'
 
 type Unit = 'kPa' | 'bar' | 'psi'
 interface DeviceRow extends AdvTpmsData {
@@ -30,6 +32,7 @@ Page({
     totalRx: 0,
     tpmsRx: 0,
     lastRxText: '--',
+    filterMac: '',
   },
   session: null as ScanSession | null,
   rows: new Map<string, DeviceRow>(),
@@ -121,7 +124,17 @@ Page({
       if (this.active && gen === this.generation) await this.syncScanState()
     } catch (e: any) {
       if (this.active && gen === this.generation) {
-        this.setData({ isScanning: false, busy: false, errorMsg: e?.message || '扫描失败，请检查蓝牙权限' })
+        const locationPermissionDenied = /location permission is denied|location.*permission.*denied/i.test(e?.message || '')
+        this.setData({ isScanning: false, busy: false,
+          errorMsg: locationPermissionDenied ? '位置权限未开启，无法扫描胎压设备' : e?.message || '扫描失败，请检查蓝牙权限' })
+        if (locationPermissionDenied) {
+          wx.showModal({
+            title: '需要位置权限',
+            content: '华为等 Android 手机扫描蓝牙设备需要位置权限。请检查：\n1. 手机“位置信息”已开启；\n2. 系统设置中允许微信使用位置；\n3. 微信小程序设置中允许本程序使用位置。\n完成后返回此页，点击“开始扫描”。',
+            showCancel: false,
+            confirmText: '知道了',
+          })
+        }
       }
     }
   },
@@ -171,6 +184,7 @@ Page({
     const d = parseTpmsAdvertisement({ ...input, ...metadata })
     if (!d) return
     this.tpmsRxCount++
+    if (this.data.filterMac && normalizeMac(d.mac) !== normalizeMac(this.data.filterMac)) return
     const old = this.rows.get(d.key)
     if (!old && this.rows.size >= MAX_DEVICES) {
       if (!this.data.limitReached) this.setData({ limitReached: true })
@@ -201,6 +215,31 @@ Page({
     if (this.flushTimer) clearTimeout(this.flushTimer)
     this.flushTimer = null
     this.setData({ devices: [], limitReached: false })
+  },
+  onScanQrFilter() {
+    wx.scanCode({
+      scanType: ['qrCode'],
+      success: res => {
+        const payload = parseTpmsQrPayload(res.result)
+        if (!payload) {
+          wx.showToast({ title: '无法识别胎压传感器二维码', icon: 'none' })
+          return
+        }
+        this.rows.clear()
+        if (this.flushTimer) clearTimeout(this.flushTimer)
+        this.flushTimer = null
+        this.setData({ filterMac: payload.mac, devices: [], limitReached: false })
+      },
+      fail: err => {
+        if (!/cancel/i.test(err?.errMsg || '')) wx.showToast({ title: '扫码失败，请重试', icon: 'none' })
+      },
+    })
+  },
+  onClearFilter() {
+    this.rows.clear()
+    if (this.flushTimer) clearTimeout(this.flushTimer)
+    this.flushTimer = null
+    this.setData({ filterMac: '', devices: [], limitReached: false })
   },
   onUnit(e: WechatMiniprogram.BaseEvent) {
     const unit = e.currentTarget.dataset.unit as Unit

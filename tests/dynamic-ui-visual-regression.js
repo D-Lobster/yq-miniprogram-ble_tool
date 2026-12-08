@@ -1,0 +1,160 @@
+const assert = require('assert')
+const fs = require('fs')
+const path = require('path')
+const root = path.resolve(__dirname, '..')
+
+function read(file) {
+  return fs.readFileSync(path.join(root, file), 'utf8')
+}
+
+const tokens = read('app.scss')
+for (const token of [
+  '--control-primary-soft',
+  '--control-primary-border',
+  '--control-disabled-bg',
+  '--control-disabled-border',
+  '--control-disabled-text',
+  '--control-hint',
+  '--control-surface-radius',
+]) {
+  assert.ok(tokens.includes(token), 'Missing shared control design token: ' + token)
+}
+
+const page = read('subpkg-custom/pages/control/index.scss')
+assert.ok(page.includes('.control-surface--action') && page.includes('.control-surface--metric'),
+  'Action and metric surfaces must have distinct presentation styles')
+assert.ok(page.includes('.connection-hint'), 'Disconnected/connecting state needs a visible explanation')
+assert.ok(page.includes('background: var(--yq-canvas, #F4F5F6);') &&
+  tokens.includes('--yq-canvas: #F4F5F6;') &&
+  (tokens.match(/--yq-canvas:/g) || []).length === 1,
+  'All standard and sport card pages must share the single neutral canvas token')
+assert.ok(page.includes('-webkit-line-clamp: 2;'),
+  'Device descriptions must be limited to two lines')
+const metricRuleStart = page.lastIndexOf('.control-surface--metric {')
+const metricRuleEnd = page.indexOf('}', metricRuleStart)
+const metricRule = page.slice(metricRuleStart, metricRuleEnd)
+assert.ok(metricRule.includes('background: var(--yq-surface, #FFFFFF);') &&
+  metricRule.includes('border-color: var(--yq-border, #E3E6EA);'),
+  'Read-only metric cards must use solid white surfaces and neutral borders')
+assert.ok(page.includes('.control-slider .control-range-inset') && page.includes('padding-right: 44rpx;'),
+  'Slider thumbs must have safe horizontal inset on every device profile')
+
+assert.ok(read('common/components/control-metric/index.scss').includes('background: var(--yq-icon-bg, #F1F3F4);'),
+  'Metric icons must use a neutral icon well instead of a mint tile')
+assert.ok(page.includes('.device-header') && page.includes('background: #FFFFFF;'),
+  'Device header must use a solid white surface')
+
+const componentStyles = [
+  'control-button',
+  'control-toggle',
+  'control-slider',
+  'control-choice',
+  'control-color',
+  'control-text',
+  'control-metric',
+]
+for (const name of componentStyles) {
+  const scss = read('common/components/' + name + '/index.scss')
+  assert.ok(scss.includes('var(--control-hint)'), name + ' must use shared hint typography')
+}
+assert.ok(read('common/components/control-button/index.scss').includes('.action-button--disabled'),
+  'Buttons must keep readable disabled contrast')
+assert.ok(read('common/components/control-button/index.scss').includes('button.action-button.action-button--disabled') &&
+  read('common/components/control-button/index.scss').includes('color: var(--control-disabled-text) !important'),
+  'Native WeChat disabled button styles must not wash out action text')
+const actionButtonStyles = read('common/components/control-button/index.scss')
+assert.ok(actionButtonStyles.includes('.action-button--disabled {\n  border-color: var(--yq-disabled-border') &&
+  actionButtonStyles.includes('background: var(--yq-surface, #FFFFFF);'),
+  'Disconnected action tiles must retain a white, clearly separated surface')
+assert.ok(actionButtonStyles.includes('.action-button--disabled .action-label { color: var(--control-disabled-text); }'),
+  'Disabled action labels must use the readable disabled-text token')
+assert.ok(actionButtonStyles.includes('.action-button--disabled .action-icon') &&
+  actionButtonStyles.includes('color: var(--yq-text-secondary, #687782);'),
+  'Disabled action icons must remain legible in a muted teal tone')
+const prototype = read('design-prototype/ui-v3/pke-smart-ble-control-v3.html')
+assert.ok(prototype.includes('PKE 智能钥匙 · 控制台 V3.0'),
+  'The approved PKE prototype must be versioned as V3.0')
+assert.ok(prototype.includes('设备身份优先') && prototype.includes('连接信息只说一次'),
+  'The prototype must document the device identity and connection hierarchy')
+const prototypeDisabledStyle = prototype.match(/\.action:disabled\{[^}]*\}/)
+assert.ok(prototypeDisabledStyle && prototypeDisabledStyle[0].includes('background:#fff') &&
+  prototypeDisabledStyle[0].includes('color:#53635D'),
+  'HTML prototype disabled tiles must match the readable runtime disabled state')
+const pageWxml = read('subpkg-custom/pages/control/index.wxml')
+assert.ok(pageWxml.includes('class="device-header"') && pageWxml.includes('class="device-heading-row"'),
+  'Runtime must use the same device-header hierarchy as the V3 prototype')
+assert.ok(read('common/components/control-button/index.wxml').includes('action-button--{{iconName}}'),
+  'Action tile must expose semantic styling hooks for unlock/lock and other action icons')
+
+assert.ok(read('common/components/control-text/index.scss').includes('button.action-button.action-button--disabled'),
+  'Text send button must override native disabled styling')
+assert.ok(read('common/components/control-color/index.scss').includes('button.color-send-button.color-send-button--disabled'),
+  'Color send button must override native disabled styling')
+assert.ok(read('common/components/control-choice/index.scss').includes('.choice-field--disabled'),
+  'Choice picker must visually identify its disabled state')
+assert.ok(read('common/components/control-color/index.scss').includes('.color-send-button--disabled'),
+  'Color send button must visually identify its disabled state')
+assert.ok(read('common/components/control-text/index.scss').includes('.action-button--disabled'),
+  'Text send button must visually identify its disabled state')
+
+const toggleWxml = read('common/components/control-toggle/index.wxml')
+assert.ok(toggleWxml.includes('control-input--disabled'), 'Toggle must expose disabled styling hook')
+const sliderWxml = read('common/components/control-slider/index.wxml')
+assert.ok(sliderWxml.includes('control-range--disabled'), 'Slider must expose disabled styling hook')
+const choiceWxml = read('common/components/control-choice/index.wxml')
+assert.ok(choiceWxml.includes('choice-field--disabled'), 'Choice must expose disabled styling hook')
+
+const iconWxml = read('common/components/control-icon/index.wxml')
+const iconScss = read('common/components/control-icon/index.scss')
+for (const name of ['bluetooth', 'settings', 'unlock', 'lock', 'refresh', 'mode', 'mode-state', 'radar', 'shield-check', 'toggle', 'slider', 'choice', 'color', 'text', 'metric', 'chevron-right']) {
+  assert.ok(iconScss.includes('.control-icon--' + name), 'Missing semantic icon style: ' + name)
+}
+assert.ok(iconWxml.includes('icon-part--four'), 'Shared icon must use the common shape structure')
+assert.ok(iconScss.includes('four-tooth gear'), 'Settings must render as a gear, not a crosshair')
+assert.ok(iconScss.includes('Radar / proximity'), 'No-feel mode must have a proximity/radar glyph')
+assert.ok(iconScss.includes('Connection authentication'), 'Authentication status must have a shield/check glyph')
+assert.ok(read('subpkg-custom/pages/control/index.wxml').includes('control-icon name="settings"'),
+  'Device management must use the shared settings icon')
+assert.ok(!read('subpkg-custom/pages/control/index.wxml').includes('⚙'),
+  'Emoji gear must be removed from the control page')
+assert.ok(!read('common/components/control-button/index.wxml').includes('↗'),
+  'Generic arrow glyph must be removed from action buttons')
+
+const sportPage = read('subpkg-custom/pages/control/index.wxml')
+for (const hook of [
+  'class="sport-dashboard"',
+  'class="sport-hero"',
+  'class="sport-metric-grid"',
+  'class="sport-mode-grid"',
+  'onSportButtonTap',
+  'onToggleSportTools',
+]) {
+  assert.ok(sportPage.includes(hook), 'Sport Dashboard WXML is missing: ' + hook)
+}
+const sportStyles = read('subpkg-custom/pages/control/index.scss')
+for (const selector of [
+  '.page--sport',
+  '.sport-hero-value',
+  '.sport-metric-card',
+  '.sport-mode-card',
+  '.sport-tools',
+]) {
+  assert.ok(sportStyles.includes(selector), 'Sport Dashboard styling is missing: ' + selector)
+}
+const sportCard = JSON.parse(read('test-cards/BLE_JumpRope_Sport_Dashboard_V1.json')).card
+assert.strictEqual(sportCard.ui.template, 'sport-dashboard')
+assert.ok(sportCard.controls.length <= 20, 'Sport card must stay within the schema control limit')
+assert.strictEqual(sportCard.controls.filter(control => control.ui && control.ui.role === 'hero-metric').length, 1)
+assert.ok(sportCard.controls.some(control => control.ui && control.ui.role === 'mode'))
+assert.ok(sportCard.controls.some(control => control.ui && control.ui.role === 'primary-action'))
+assert.ok(sportPage.includes('wx:else'), 'Standard control page must remain available for cards without a sport template')
+assert.ok(sportPage.includes('sportFallbackSections') && sportPage.includes('class="sport-fallback-controls"'),
+  'Valid controls without a sport semantic role must fall back to the standard renderer')
+assert.ok(sportPage.includes('sportLayout.heroTitle') && sportPage.includes('sportLayout.modeTitle') &&
+  sportPage.includes('sportLayout.utilityTitle') && sportPage.includes('sportLayout.primaryAction.label'),
+  'Sport section headings and primary action labels must come from the imported configuration')
+assert.ok(!sportPage.includes('刷新数据') && !sportPage.includes('连接跳绳设备') &&
+  !sportPage.includes('DEVICE ONLINE') && !sportPage.includes('DEVICE OFFLINE'),
+  'Sport template must not hard-code device-specific labels or repeat the connection state')
+
+console.log('Dynamic UI design-token and visual-state regression tests PASS')

@@ -1,0 +1,342 @@
+.control-icon {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 34rpx;
+  height: 34rpx;
+  color: var(--color-primary);
+}
+.control-icon--size-small { width: 28rpx; height: 28rpx; }
+.control-icon--size-large { width: 38rpx; height: 38rpx; }
+.control-icon--tone-muted { color: var(--yq-text-secondary, #687782); }
+.control-icon--tone-success { color: var(--yq-success, #1AA878); }
+.control-icon--tone-warning { color: var(--yq-warning, #A36C19); }
+.control-icon--tone-danger { color: var(--yq-danger, #C65350); }
+.control-icon--tone-inverse { color: var(--yq-surface, #FFFFFF); }
+.icon-part { position: absolute; box-sizing: border-box; }
+
+/* Bluetooth: central stem with the two characteristic branches. */
+.control-icon--bluetooth .icon-part--one {
+  left: 15rpx; top: 2rpx; width: 3rpx; height: 30rpx;
+  border-radius: 3rpx; background: currentColor;
+}
+.control-icon--bluetooth .icon-part--two {
+  left: 10rpx; top: 3rpx; width: 15rpx; height: 15rpx;
+  border-top: 3rpx solid currentColor; border-right: 3rpx solid currentColor;
+  transform: rotate(45deg);
+}
+.control-icon--bluetooth .icon-part--three {
+  left: 10rpx; bottom: 3rpx; width: 15rpx; height: 15rpx;
+  border-right: 3rpx solid currentColor; border-bottom: 3rpx solid currentColor;
+  transform: rotate(-45deg);
+}
+
+/* Settings: four-tooth gear with a clearly defined center. */
+.control-icon--settings .icon-part--one {
+  left: 4rpx; top: 4rpx; width: 26rpx; height: 26rpx;
+  border: 3rpx solid currentColor; border-radius: 50%; z-index: 2;
+}
+.control-icon--settings .icon-part--two {
+  left: 12rpx; top: 12rpx; width: 10rpx; height: 10rpx;
+  border: 3rpx solid currentColor; border-radius: 50%;
+  background: transparent; z-index: 3;
+}
+.control-icon--settings .icon-part--three {
+  left: 15rpx; top: 0; width: 4rpx; height: 34rpx;
+  background: transparent; z-index: 1;
+}
+.control-icon--settings .icon-part--three::before,
+.control-icon--settings .icon-part--three::after {
+  position: absolute; left: 0; width: 4rpx; height: 6rpx;
+  border-radius: 1rpx; background: currentColor; content: '';
+}
+.control-icon--settings .icon-part--three::before { top: 0; }
+.control-icon--settings .icon-part--three::after { bottom: 0; }
+.control-icon--settings .icon-part--four {
+  left: 0; top: 15rpx; width: 34rpx; height: 4rpx;
+  background: transparent; z-index: 1;
+}
+.control-icon--settings .icon-part--four::before,
+.control-icon--settings .icon-part--four::after {
+  position: absolute; top: 0; width: 6rpx; height: 4rpx;
+  border-radius: 1rpx; background: currentColor; content: '';
+}
+.control-icon--settings .icon-part--four::before { left: 0; }
+.control-icon--settings .icon-part--four::after { right: 0; }
+
+/* Lock and unlock. */
+.control-icon--lock .icon-part--one,
+.control-icon--unlock .icon-part--one {
+  left: 6rpx; top: 15rpx; width: 22rpx; height: 17rpx;
+  border: 3rpx solid currentColor; border-radius: 4rpx;
+}
+.control-icon--lock .icon-part--two,
+.control-icon--unlock .icon-part--two {
+  left: 9rpx; top: 2rpx; width: 16rpx; height: 18rpx;
+  border: 3rpx solid currentColor; border-bottom: 0;
+  border-radius: 12rpx 12rpx 0 0;
+}
+.control-icon--unlock .icon-part--two {
+  left: 5rpx; top: 1rpx; width: 17rpx;
+  border-right-color: transparent;
+  transform: rotate(-24deg);
+}
+.control-icon--lock .icon-part--three,
+.control-icon--unlock .icon-part--three {
+  left: 15rpx; top: 21rpx; width: 4rpx; height: 4rpx;
+  border-radius: 50%; background: currentColor;
+}
+
+/* Refresh / reset. */
+.control-icon--reset .icon-part--one {
+  left: 3rpx; top: 3rpx; width: 28rpx; height: 28rpx;
+  border: 3rpx solid currentColor; border-left-color: transparent;
+  border-radius: 50%; transform: rotate(-35deg);
+}
+.control-icon--reset .icon-part--two {
+  right: 0; top: 2rpx; width: 0; height: 0;
+  border-top: 7rpx solid transparent;
+  border-bottom: 7rpx solid transparent;
+  border-left: 9rpx solid currentColor;
+  transform: rotate(-28deg);
+}
+/* Refresh: opposing arrowheads make the circular refresh action unambiguous. */
+.control-icon--refresh .icon-part--one {
+  left: 3rpx; top: 3rpx; width: 28rpx; height: 28rpx;
+  border: 3rpx solid currentColor; border-left-color: transparent;
+  border-radius: 50%; transform: rotate(25deg);
+}
+.control-icon--refresh .icon-part--two {
+  right: 0; top: 3rpx; width: 0; height: 0;
+  border-top: 6rpx solid transparent; border-bottom: 6rpx solid transparent;
+  border-left: 8rpx solid currentColor; transform: rotate(38deg);
+}
+.control-icon--refresh .icon-part--three {
+  left: 3rpx; top: 3rpx; width: 28rpx; height: 28rpx;
+  border: 3rpx solid currentColor; border-right-color: transparent;
+  border-radius: 50%; transform: rotate(25deg);
+}
+.control-icon--refresh .icon-part--four {
+  left: 0; bottom: 3rpx; width: 0; height: 0;
+  border-top: 6rpx solid transparent; border-bottom: 6rpx solid transparent;
+  border-right: 8rpx solid currentColor; transform: rotate(38deg);
+}
+
+/* Mode and slider: three adjustment tracks with different thumb positions. */
+.control-icon--mode .icon-part--one,
+.control-icon--slider .icon-part--one,
+.control-icon--mode .icon-part--two,
+.control-icon--slider .icon-part--two,
+.control-icon--mode .icon-part--three,
+.control-icon--slider .icon-part--three {
+  left: 2rpx; width: 30rpx; height: 3rpx;
+  border-radius: 3rpx; background: currentColor;
+}
+.control-icon--mode .icon-part--one,
+.control-icon--slider .icon-part--one { top: 7rpx; }
+.control-icon--mode .icon-part--two,
+.control-icon--slider .icon-part--two { top: 15rpx; }
+.control-icon--mode .icon-part--three,
+.control-icon--slider .icon-part--three { top: 23rpx; }
+.control-icon--mode .icon-part--one::after,
+.control-icon--slider .icon-part--one::after,
+.control-icon--mode .icon-part--two::after,
+.control-icon--slider .icon-part--two::after,
+.control-icon--mode .icon-part--three::after,
+.control-icon--slider .icon-part--three::after {
+  position: absolute; top: -4rpx; width: 9rpx; height: 9rpx;
+  border: 2rpx solid currentColor; border-radius: 50%;
+  background: var(--yq-surface-soft, #F2F7F6); content: '';
+}
+.control-icon--mode .icon-part--one::after,
+.control-icon--slider .icon-part--one::after { left: 6rpx; }
+.control-icon--mode .icon-part--two::after,
+.control-icon--slider .icon-part--two::after { left: 18rpx; }
+.control-icon--mode .icon-part--three::after,
+.control-icon--slider .icon-part--three::after { left: 11rpx; }
+
+/* Toggle: native switch silhouette. */
+.control-icon--toggle .icon-part--one {
+  left: 1rpx; top: 7rpx; width: 32rpx; height: 20rpx;
+  border: 3rpx solid currentColor; border-radius: 999rpx;
+}
+.control-icon--toggle .icon-part--two {
+  left: 5rpx; top: 11rpx; width: 12rpx; height: 12rpx;
+  border-radius: 50%; background: currentColor;
+}
+
+/* Choice: three options and their labels. */
+.control-icon--choice .icon-part--one {
+  left: 3rpx; top: 6rpx; width: 4rpx; height: 4rpx;
+  border-radius: 50%; background: currentColor;
+  box-shadow: 0 9rpx 0 currentColor, 0 18rpx 0 currentColor;
+}
+.control-icon--choice .icon-part--two {
+  left: 12rpx; top: 7rpx; width: 19rpx; height: 2rpx;
+  border-radius: 2rpx; background: currentColor;
+  box-shadow: 0 9rpx 0 currentColor, 0 18rpx 0 currentColor;
+}
+
+/* Color palette. */
+.control-icon--color .icon-part--one {
+  left: 2rpx; top: 2rpx; width: 29rpx; height: 29rpx;
+  border: 3rpx solid currentColor; border-radius: 50%;
+}
+.control-icon--color .icon-part--two {
+  left: 9rpx; top: 9rpx; width: 5rpx; height: 5rpx;
+  border-radius: 50%; background: currentColor;
+  box-shadow: 10rpx 2rpx 0 currentColor, 4rpx 11rpx 0 currentColor;
+}
+
+/* Text / command entry. */
+.control-icon--text .icon-part--one {
+  left: 2rpx; top: 3rpx; width: 30rpx; height: 25rpx;
+  border: 3rpx solid currentColor; border-radius: 4rpx;
+}
+.control-icon--text .icon-part--two {
+  left: 8rpx; top: 11rpx; width: 17rpx; height: 2rpx;
+  border-radius: 2rpx; background: currentColor;
+}
+.control-icon--text .icon-part--three {
+  left: 8rpx; top: 18rpx; width: 11rpx; height: 2rpx;
+  border-radius: 2rpx; background: currentColor;
+}
+.control-icon--text .icon-part--four {
+  right: 5rpx; bottom: 0; width: 3rpx; height: 8rpx;
+  background: currentColor;
+}
+
+/* Read-only metric. */
+.control-icon--metric .icon-part--one {
+  left: 2rpx; bottom: 3rpx; width: 30rpx; height: 2rpx;
+  background: currentColor;
+}
+.control-icon--metric .icon-part--two {
+  left: 6rpx; bottom: 5rpx; width: 5rpx; height: 10rpx;
+  border-radius: 2rpx 2rpx 0 0; background: currentColor;
+}
+.control-icon--metric .icon-part--three {
+  left: 14rpx; bottom: 5rpx; width: 5rpx; height: 18rpx;
+  border-radius: 2rpx 2rpx 0 0; background: currentColor;
+}
+.control-icon--metric .icon-part--four {
+  left: 22rpx; bottom: 5rpx; width: 5rpx; height: 25rpx;
+  border-radius: 2rpx 2rpx 0 0; background: currentColor;
+}
+
+/* Search. */
+.control-icon--search .icon-part--one {
+  left: 2rpx; top: 2rpx; width: 20rpx; height: 20rpx;
+  border: 3rpx solid currentColor; border-radius: 50%;
+}
+.control-icon--search .icon-part--two {
+  left: 20rpx; top: 20rpx; width: 12rpx; height: 3rpx;
+  border-radius: 3rpx; background: currentColor; transform: rotate(45deg);
+}
+
+/* Generic action / play / stop / chevron / send. */
+.control-icon--command .icon-part--one {
+  left: 5rpx; top: 5rpx; width: 24rpx; height: 24rpx;
+  border: 3rpx solid currentColor; border-radius: 50%;
+}
+.control-icon--command .icon-part--two {
+  left: 13rpx; top: 13rpx; width: 8rpx; height: 8rpx;
+  border-radius: 50%; background: currentColor;
+}
+.control-icon--play .icon-part--one {
+  left: 10rpx; top: 5rpx; width: 0; height: 0;
+  border-top: 12rpx solid transparent;
+  border-bottom: 12rpx solid transparent;
+  border-left: 17rpx solid currentColor;
+}
+.control-icon--stop .icon-part--one {
+  left: 7rpx; top: 7rpx; width: 20rpx; height: 20rpx;
+  border: 3rpx solid currentColor; border-radius: 4rpx;
+}
+.control-icon--chevron-right .icon-part--one {
+  left: 9rpx; top: 9rpx; width: 12rpx; height: 12rpx;
+  border-top: 3rpx solid currentColor; border-right: 3rpx solid currentColor;
+  transform: rotate(45deg);
+}
+.control-icon--send .icon-part--one {
+  left: 4rpx; top: 15rpx; width: 24rpx; height: 3rpx;
+  border-radius: 3rpx; background: currentColor;
+}
+.control-icon--send .icon-part--two {
+  right: 3rpx; top: 5rpx; width: 15rpx; height: 15rpx;
+  border-top: 3rpx solid currentColor; border-right: 3rpx solid currentColor;
+}
+
+
+/* Light / illumination. */
+.control-icon--light .icon-part--one {
+  left: 7rpx; top: 1rpx; width: 20rpx; height: 20rpx;
+  border: 3rpx solid currentColor; border-radius: 50%;
+}
+.control-icon--light .icon-part--two {
+  left: 12rpx; top: 20rpx; width: 10rpx; height: 5rpx;
+  border-left: 3rpx solid currentColor; border-right: 3rpx solid currentColor;
+  border-bottom: 3rpx solid currentColor;
+}
+.control-icon--light .icon-part--three {
+  left: 13rpx; bottom: 1rpx; width: 8rpx; height: 3rpx;
+  border-radius: 2rpx; background: currentColor;
+}
+
+/* Radar / proximity: two open sensing arcs and a center emitter. */
+.control-icon--radar .icon-part--one {
+  left: 3rpx; top: 3rpx; width: 28rpx; height: 28rpx;
+  border: 3rpx solid currentColor; border-left-color: transparent;
+  border-bottom-color: transparent; border-radius: 50%;
+  transform: rotate(18deg);
+}
+.control-icon--radar .icon-part--two {
+  left: 9rpx; top: 9rpx; width: 16rpx; height: 16rpx;
+  border: 3rpx solid currentColor; border-left-color: transparent;
+  border-bottom-color: transparent; border-radius: 50%;
+  transform: rotate(18deg);
+}
+.control-icon--radar .icon-part--three {
+  left: 14rpx; top: 14rpx; width: 7rpx; height: 7rpx;
+  border-radius: 50%; background: currentColor;
+}
+.control-icon--radar .icon-part--four {
+  left: 16rpx; top: 4rpx; width: 3rpx; height: 14rpx;
+  border-radius: 3rpx; background: currentColor;
+  transform: rotate(42deg);
+}
+
+/* Current mode: a segmented selector, not a generic metric chart. */
+.control-icon--mode-state .icon-part--one {
+  left: 2rpx; top: 7rpx; width: 30rpx; height: 20rpx;
+  border: 3rpx solid currentColor; border-radius: 7rpx;
+}
+.control-icon--mode-state .icon-part--two {
+  left: 16rpx; top: 8rpx; width: 2rpx; height: 18rpx;
+  background: currentColor;
+}
+.control-icon--mode-state .icon-part--three {
+  left: 7rpx; top: 14rpx; width: 7rpx; height: 7rpx;
+  border-radius: 50%; background: currentColor;
+}
+.control-icon--mode-state .icon-part--four {
+  right: 6rpx; top: 14rpx; width: 7rpx; height: 7rpx;
+  border: 2rpx solid currentColor; border-radius: 50%;
+  background: var(--yq-primary-soft, #E4F5EF);
+}
+
+/* Connection authentication: shield outline with a visible check mark. */
+.control-icon--shield-check .icon-part--one {
+  left: 6rpx; top: 2rpx; width: 22rpx; height: 29rpx;
+  border: 3rpx solid currentColor; border-radius: 7rpx 7rpx 13rpx 13rpx;
+}
+.control-icon--shield-check .icon-part--two {
+  left: 9rpx; top: 16rpx; width: 8rpx; height: 3rpx;
+  border-radius: 2rpx; background: currentColor;
+  transform: rotate(45deg);
+}
+.control-icon--shield-check .icon-part--three {
+  left: 14rpx; top: 14rpx; width: 13rpx; height: 3rpx;
+  border-radius: 2rpx; background: currentColor;
+  transform: rotate(-48deg);
+}

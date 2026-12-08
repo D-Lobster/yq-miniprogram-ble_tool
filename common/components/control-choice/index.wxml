@@ -1,0 +1,14 @@
+<view class="control-choice">
+  <view class="control-label-row">
+    <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
+    <view class="control-copy">
+      <text class="control-label">{{control.label}}</text>
+      <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
+    </view>
+  </view>
+  <picker range="{{control.options}}" range-key="label" value="{{choiceIndex}}"
+    disabled="{{disabled || operationState === 'sending' || operationState === 'waiting'}}" bindchange="onChange">
+    <view class="choice-field {{disabled || operationState === 'sending' || operationState === 'waiting' ? 'choice-field--disabled' : ''}}">{{control.options[choiceIndex].label}} <control-icon name="chevron-right" size="small" tone="muted" /></view>
+  </picker>
+  <text wx:if="{{operationState}}" class="control-status control-status--{{operationState}}">{{operationText}}</text>
+</view>

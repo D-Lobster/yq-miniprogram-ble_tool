@@ -50,6 +50,35 @@ export class TextStreamDecoder {
     this.buffer = []
   }
 
+  /**
+   * Flush a trailing text response when a peripheral omits the configured
+   * line delimiter. The page calls this only after a quiet period, so adjacent
+   * Notify fragments are still accumulated before being emitted as one frame.
+   */
+  flush(): TextDecodeResult {
+    if (this.delimiter === 'none' || this.buffer.length === 0) {
+      return { frames: [], errors: [] }
+    }
+
+    const bytes = this.buffer
+    this.buffer = []
+    // A trailing CR is a complete CRLF delimiter whose LF was omitted.
+    const frame = this.delimiter === 'crlf' && bytes[bytes.length - 1] === 0x0D
+      ? bytes.slice(0, -1)
+      : bytes
+
+    if (frame.length === 0) return { frames: [], errors: [] }
+    if (frame.length > this.maxBufferLength) {
+      return { frames: [], errors: ['文本帧超过缓存上限'] }
+    }
+
+    try {
+      return { frames: [decodeFrame(frame, this.encoding)], errors: [] }
+    } catch (error) {
+      return { frames: [], errors: [(error as Error).message] }
+    }
+  }
+
   push(data: ArrayBuffer): TextDecodeResult {
     const incoming = Array.from(new Uint8Array(data))
     if (this.delimiter === 'none') {

@@ -11,8 +11,10 @@ import type { CustomBleCard } from '../../common/framework/custom-card-types'
 import { customCardStore } from '../../common/framework/custom-card-store'
 import { serializeCardConfig } from '../../common/framework/card-config-transfer'
 import { deviceProfileStore } from '../../common/framework/device-profile-store'
+import { deviceProfileBindingStore } from '../../common/framework/device-profile-binding-store'
 import type { DeviceProfileV5 } from '../../common/framework/device-profile-types'
 import { deviceProfileRuntimeSession } from '../../common/framework/device-profile-runtime'
+import { shareTextFileFromTap } from '../../common/framework/share-file'
 
 type HomeToolEntry = ToolEntry & {
   displayName: string
@@ -133,10 +135,7 @@ Page({
 
   async onDeviceProfileTap(e: WechatMiniprogram.BaseEvent) {
     const id = e.currentTarget.dataset.id as string
-    const currentProfileId = deviceProfileRuntimeSession.currentProfileId
-    const url = currentProfileId === id && deviceProfileRuntimeSession.currentState === 'ready'
-      ? '/subpkg-custom/pages/control/index?profileId=' + encodeURIComponent(id)
-      : '/subpkg-custom/pages/device-profile/index?profileId=' + encodeURIComponent(id)
+    const url = '/subpkg-custom/pages/control/index?profileId=' + encodeURIComponent(id)
     try { await navigateToCustomPage(url) }
     catch (error) {
       wx.showModal({ title: '无法打开设备', content: (error as Error).message, showCancel: false })
@@ -145,14 +144,54 @@ Page({
 
   onDeviceProfileLongPress(e: WechatMiniprogram.BaseEvent) {
     const id = e.currentTarget.dataset.id as string
+    let hasBinding = false
+    try { hasBinding = Boolean(deviceProfileBindingStore.get(id)) }
+    catch (error) {
+      wx.showToast({ title: (error as Error).message, icon: 'none' })
+    }
+    const itemList = hasBinding
+      ? ['打开控制台', '分享配置', '解除设备绑定', '删除配置']
+      : ['打开控制台', '分享配置', '删除配置']
     wx.showActionSheet({
-      itemList: ['扫描并连接', '分享配置', '删除配置'],
+      itemList,
       success: ({ tapIndex }) => {
         if (tapIndex === 0) this.onDeviceProfileTap(e)
         else if (tapIndex === 1) this.onShareDeviceProfile(id)
-        else if (tapIndex === 2) this.onDeleteDeviceProfile(id)
+        else if (hasBinding && tapIndex === 2) this.onUnbindDeviceProfile(id)
+        else if (tapIndex === (hasBinding ? 3 : 2)) this.onDeleteDeviceProfile(id)
       },
     })
+  },
+
+  async onUnbindDeviceProfile(id: string) {
+    const binding = deviceProfileBindingStore.get(id)
+    if (!binding) {
+      wx.showToast({ title: '该设备配置尚未绑定具体设备', icon: 'none' })
+      return
+    }
+    const profile = deviceProfileStore.get(id)
+    const result = await wx.showModal({
+      title: '解除设备绑定',
+      content: '确定解除「' + (profile?.name || binding.deviceName || '该设备') +
+        '」与当前 BLE 设备的绑定关系吗？设备配置会保留，下次使用需要重新扫描绑定。',
+      confirmText: '解除绑定',
+      cancelText: '取消',
+    })
+    if (!result.confirm) return
+
+    try {
+      await deviceProfileRuntimeSession.disconnectProfile(id, 'user')
+      const removed = deviceProfileBindingStore.remove(id)
+      if (!removed) throw new Error('本地设备绑定记录不存在或已变化')
+      this.loadCustomCards()
+      wx.showToast({ title: '设备绑定已解除', icon: 'success' })
+    } catch (error) {
+      wx.showModal({
+        title: '解除设备绑定失败',
+        content: (error as Error).message,
+        showCancel: false,
+      })
+    }
   },
 
   async onDeleteDeviceProfile(id: string) {
@@ -177,6 +216,9 @@ Page({
       await deviceProfileRuntimeSession.disconnectProfile(id, 'user')
       const removed = deviceProfileStore.remove(id)
       if (!removed) throw new Error('设备配置不存在或已被删除')
+      try { deviceProfileBindingStore.remove(id) } catch (_bindingError) {
+        wx.showToast({ title: '配置已删除，但绑定记录清理失败', icon: 'none' })
+      }
       this.loadCustomCards()
       wx.showToast({ title: '设备配置已删除', icon: 'success' })
     } catch (error) {
@@ -193,17 +235,12 @@ Page({
       const profile = deviceProfileStore.get(id)
       if (!profile) throw new Error('找不到要分享的设备配置')
       const filePath = wx.env.USER_DATA_PATH + '/yq-device-config-' + profile.id + '.json'
-      wx.getFileSystemManager().writeFile({
+      shareTextFileFromTap({
         filePath,
+        fileName: profile.name.replace(/[\\\\/:*?"<>|]/g, '_') + '.json',
         data: deviceProfileStore.exportText(id),
-        encoding: 'utf8',
-        success: () => wx.shareFileMessage({
-          filePath,
-          fileName: profile.name.replace(/[\\\\/:*?"<>|]/g, '_') + '.json',
-          success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
-          fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
-        }),
-        fail: error => wx.showModal({ title: '导出配置失败', content: error.errMsg, showCancel: false }),
+        success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
+        fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
       })
     } catch (error) {
       wx.showToast({ title: (error as Error).message, icon: 'none' })
@@ -214,18 +251,13 @@ Page({
     try {
       const card = customCardStore.get(id)
       if (!card) throw new Error('找不到要分享的卡片')
-      const filePath = `${wx.env.USER_DATA_PATH}/yq-ble-card-${card.id}.json`
-      wx.getFileSystemManager().writeFile({
+      const filePath = wx.env.USER_DATA_PATH + '/yq-ble-card-' + card.id + '.json'
+      shareTextFileFromTap({
         filePath,
+        fileName: card.name.replace(/[\\/:*?"<>|]/g, '_') + '.json',
         data: serializeCardConfig(card),
-        encoding: 'utf8',
-        success: () => wx.shareFileMessage({
-          filePath,
-          fileName: `${card.name.replace(/[\\\\/:*?\"<>|]/g, '_')}.json`,
-          success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
-          fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
-        }),
-        fail: error => wx.showModal({ title: '导出卡片失败', content: error.errMsg, showCancel: false }),
+        success: () => wx.showToast({ title: '已打开分享面板', icon: 'success' }),
+        fail: error => wx.showToast({ title: error.errMsg || '分享失败', icon: 'none' }),
       })
     } catch (error) {
       wx.showToast({ title: (error as Error).message, icon: 'none' })

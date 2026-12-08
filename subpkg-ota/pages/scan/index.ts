@@ -176,6 +176,7 @@ Page({
     // 参考项目做法：先连接设备检查 OTA 服务，通过后再跳转烧录页
     wx.showLoading({ title: '正在验证 OTA 服务…', mask: true })
     let connected = false
+    let navigateToFlash = false
     try {
       if (this.data.isScanning) {
         await this.session!.stop()
@@ -214,10 +215,8 @@ Page({
 
       wx.hideLoading()
       ;(this as any)._validatingDeviceId = null
-
-      wx.navigateTo({
-        url: `/subpkg-ota/pages/flash/index?deviceId=${deviceId}&mtu=${this.data.mtu}`,
-      })
+      // 先完成验证连接的关闭与 Android GATT 栈恢复，再进入真正的 OTA 会话。
+      navigateToFlash = true
 
     } catch (e: any) {
       wx.hideLoading()
@@ -229,7 +228,6 @@ Page({
       })
     } finally {
       ;(this as any)._validatingDeviceId = null
-      ;(this as any)._validatingLock = false
       if (connected) {
         await new Promise<void>((resolve) => {
           wx.closeBLEConnection({
@@ -238,7 +236,18 @@ Page({
             fail: () => resolve(),
           })
         })
+        if (wx.getSystemInfoSync().platform === 'android') {
+          // Android 尤其是部分 Huawei GATT 栈，在验证连接关闭后需要恢复窗口。
+          await new Promise<void>(resolve => setTimeout(resolve, 500))
+        }
       }
+      ;(this as any)._validatingLock = false
+    }
+
+    if (navigateToFlash) {
+      wx.navigateTo({
+        url: `/subpkg-ota/pages/flash/index?deviceId=${deviceId}&mtu=${this.data.mtu}`,
+      })
     }
   },
 

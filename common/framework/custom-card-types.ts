@@ -132,12 +132,43 @@ export interface CommandTemplate {
   lineEnding?: CommandLineEnding
 }
 
+export type ControlUiRole =
+  | 'hero-metric'
+  | 'duration-metric'
+  | 'metric'
+  | 'status'
+  | 'mode'
+  | 'primary-action'
+  | 'quick-action'
+  | 'setting'
+  | 'utility'
+  | 'advanced'
+
+export interface ControlUiHints {
+  group?: string
+  layout?: 'auto' | 'list' | 'grid'
+  emphasis?: 'normal' | 'primary'
+  span?: 1 | 2
+  /** Semantic role used by an optional device-specific layout template. */
+  role?: ControlUiRole
+}
+
+export type CardUiTemplate = 'standard' | 'sport-dashboard'
+
+export interface CardUiConfig {
+  /** Selects a presentation template only; it never changes BLE behavior. */
+  template: CardUiTemplate
+}
+
 interface BaseControl {
   id: string
   label: string
   order: number
+  description?: string
   disabled?: boolean
   feedback?: FeedbackBinding
+  /** Optional presentation-only hints; never affect BLE protocol semantics. */
+  ui?: ControlUiHints
 }
 
 export interface FeedbackBinding {
@@ -241,6 +272,8 @@ export interface CustomBleCard {
   icon: string
   color: string
   description?: string
+  /** Optional page-level presentation template; omitted cards use the standard layout. */
+  ui?: CardUiConfig
   device?: BoundDeviceSnapshot
   gatt: GattProfile
   protocol: ProtocolConfig
@@ -381,31 +414,35 @@ export function createDefaultControl(type: ControlType, order: number): ControlC
 
 export function cloneControl(control: ControlConfig): ControlConfig {
   const feedback = control.feedback ? { ...control.feedback } : undefined
+  const ui = control.ui ? { ...control.ui } : undefined
   if (control.type === 'toggle') {
     return {
       ...control,
       feedback,
+      ui,
       onCommand: { ...control.onCommand },
       offCommand: { ...control.offCommand },
     }
   }
   if (control.type === 'button' || control.type === 'pairing' || control.type === 'slider' || control.type === 'text' || control.type === 'color') {
-    return { ...control, feedback, command: { ...control.command } }
+    return { ...control, feedback, ui, command: { ...control.command } }
   }
   if (control.type === 'choice') {
     return {
       ...control,
       feedback,
+      ui,
       options: control.options.map(option => ({ ...option })),
       command: { ...control.command },
     }
   }
-  return { ...control, feedback }
+  return { ...control, feedback, ui }
 }
 
 export function cloneCard(card: CustomBleCard): CustomBleCard {
   return {
     ...card,
+    ...(card.ui ? { ui: { ...card.ui } } : {}),
     device: card.device
       ? { ...card.device, advertisedServiceUuids: [...card.device.advertisedServiceUuids] }
       : undefined,
@@ -541,6 +578,50 @@ function validateControl(control: ControlConfig, errors: string[]): void {
     return
   }
   if (typeof control.label !== 'string' || !control.label.trim()) errors.push('控件名称不能为空')
+  if (control.description !== undefined &&
+    (typeof control.description !== 'string' || control.description.length > 120)) {
+    errors.push(control.label + '：description 不能超过 120 个字符')
+  }
+  if (control.ui !== undefined) {
+    const ui = control.ui
+    if (!ui || typeof ui !== 'object' || Array.isArray(ui)) {
+      errors.push(control.label + '：ui 必须是对象')
+    } else {
+      if (ui.group !== undefined &&
+        (typeof ui.group !== 'string' || !ui.group.trim() || ui.group.length > 32)) {
+        errors.push(control.label + '：ui.group 必须是 1~32 个字符')
+      }
+      if (ui.layout !== undefined && !['auto', 'list', 'grid'].includes(ui.layout)) {
+        errors.push(control.label + '：ui.layout 无效')
+      }
+      if (ui.emphasis !== undefined && !['normal', 'primary'].includes(ui.emphasis)) {
+        errors.push(control.label + '：ui.emphasis 无效')
+      }
+      if (ui.span !== undefined && ui.span !== 1 && ui.span !== 2) {
+        errors.push(control.label + '：ui.span 只能为 1 或 2')
+      }
+      const roles: ControlUiRole[] = [
+        'hero-metric', 'duration-metric', 'metric', 'status', 'mode',
+        'primary-action', 'quick-action', 'setting', 'utility', 'advanced',
+      ]
+      if (ui.role !== undefined && !roles.includes(ui.role)) {
+        errors.push(control.label + '：ui.role 无效')
+      }
+      if (['status', 'hero-metric', 'duration-metric', 'metric'].includes(ui.role || '') &&
+        control.type !== 'display') {
+        errors.push(control.label + '：状态/指标角色只能用于 display 控件')
+      }
+      if (['mode', 'primary-action', 'quick-action'].includes(ui.role || '') && control.type !== 'button') {
+        errors.push(control.label + '：操作角色只能用于 button 控件')
+      }
+      if (ui.role === 'setting' && !['toggle', 'slider', 'choice', 'color', 'text'].includes(control.type)) {
+        errors.push(control.label + '：setting 角色只支持 toggle / slider / choice / color / text')
+      }
+      if (['utility', 'advanced'].includes(ui.role || '') && !['button', 'display'].includes(control.type)) {
+        errors.push(control.label + '：utility / advanced 角色只支持 button / display 控件')
+      }
+    }
+  }
   if (control.type === 'slider') {
     if (!(control.min < control.max)) errors.push(`${control.label}：最小值必须小于最大值`)
     if (!(control.step > 0)) errors.push(`${control.label}：步长必须大于 0`)
@@ -598,6 +679,13 @@ export function validateCard(card: CustomBleCard): CardValidationResult {
   if (!/^#[0-9A-F]{6}$/i.test(card?.color || '')) errors.push('主题色必须是 #RRGGBB')
   if (!Array.isArray(card?.controls)) errors.push('控件列表必须是数组')
   if ((card?.controls?.length || 0) > 20) errors.push('每张卡片最多 20 个控件')
+  if (card?.ui !== undefined) {
+    if (!card.ui || typeof card.ui !== 'object' || Array.isArray(card.ui)) {
+      errors.push('卡片 ui 必须是对象')
+    } else if (!['standard', 'sport-dashboard'].includes(card.ui.template)) {
+      errors.push('卡片 ui.template 不受支持')
+    }
+  }
 
   validateProtocol(card?.protocol, errors)
   validateGatt(card?.gatt, errors)
@@ -606,7 +694,8 @@ export function validateCard(card: CustomBleCard): CardValidationResult {
   const receiveFieldNames = new Set((card?.protocol?.receiveFrame?.fields || [])
     .filter(field => field.kind === 'value' || field.kind === 'length')
     .map(field => field.name))
-  for (const control of (Array.isArray(card?.controls) ? card.controls : [])) {
+  const controls = Array.isArray(card?.controls) ? card.controls : []
+  for (const control of controls) {
     if (!control || typeof control !== 'object') {
       errors.push('控件配置格式无效')
       continue
@@ -621,6 +710,22 @@ export function validateCard(card: CustomBleCard): CardValidationResult {
     const fieldName = control.type === 'display' ? control.fieldName : control.feedback?.fieldName
     if (fieldName && !receiveFieldNames.has(fieldName)) {
       errors.push(`${control.label}：绑定的接收字段 ${fieldName} 不存在或不是数值字段`)
+    }
+  }
+  if (card?.ui?.template === 'sport-dashboard') {
+    const roles = controls
+      .map(control => control?.ui?.role)
+      .filter((role): role is ControlUiRole => Boolean(role))
+    if (!roles.includes('hero-metric')) errors.push('运动仪表盘必须配置 hero-metric 主指标')
+    if (!roles.includes('mode')) errors.push('运动仪表盘必须配置至少一个 mode 训练模式')
+    if (roles.filter(role => role === 'hero-metric').length > 1) {
+      errors.push('运动仪表盘只能配置一个 hero-metric 主指标')
+    }
+    if (roles.filter(role => role === 'duration-metric').length > 1) {
+      errors.push('运动仪表盘最多配置一个 duration-metric 时间指标')
+    }
+    if (roles.filter(role => role === 'primary-action').length > 1) {
+      errors.push('运动仪表盘最多配置一个 primary-action 主操作')
     }
   }
   return { valid: errors.length === 0, errors }

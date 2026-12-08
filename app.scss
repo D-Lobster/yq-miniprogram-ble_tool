@@ -1,49 +1,59 @@
 /**
  * app.scss — YQ BLE 工具 全局设计系统
  *
- * 设计语言：澄明仪器（Lucid Instrument）
- * 暖白精密测量台风格 — 适合办公室日光的清晰仪表美学
+ * 设计语言：全局基础主题 + BLE 控制页独立主题
  *
- * 色谱：
- *   暖白基底  #F5F5F0 — 如高质纸张，温润不刺眼
- *   测量青绿  #0EA5A0 — 精确、冷静、有识别度
- *   仪表灰分  #E4E2DC — 柔和分隔，不抢视线
+ * 全局 legacy --color-* tokens 继续兼容既有页面。
+ * BLE 控制页使用独立的 YQ Neutral Premium V3.1 tokens（--yq-*）。
  *
- * @date 2026-07-06
+ * @date 2026-07-06 / Neutral Premium V3.1 added 2026-12-08
  */
 
 page {
   /* ====== 品牌色 ====== */
-  --color-primary:   #0EA5A0;   /* 测量青绿 — 核心交互色 */
-  --color-accent:    #D55D2C;   /* 烧陶橙 — OTA/强调动作 */
-  --color-success:   #059669;   /* 翠绿 — 连接/就绪 */
-  --color-warning:   #D97706;   /* 琥珀 — 阈值提醒 */
-  --color-danger:    #DC2626;   /* 朱红 — 告警/错误 */
+  --color-primary:   #16A892;   /* YQ 青绿 — 核心交互色 */
+  --color-accent:    #6B83A6;   /* 辅助蓝 — 次级信息 */
+  --color-success:   #1AA878;   /* 连接/确认 */
+  --color-warning:   #D99A35;   /* 待确认/提醒 */
+  --color-danger:    #D65B58;   /* 告警/错误 */
 
   /* ====== 扩展品牌色 ====== */
   --color-purple:    #7C3AED;   /* 紫罗兰 — 辅助标识 */
   --color-amber:     #D97706;   /* 琥珀 — 状态标记 */
 
-  /* ====== 中性色（暖白主题）====== */
-  --color-bg:        #F5F5F0;   /* 暖白基底 — 主背景 */
-  --color-surface:   #EEECE6;   /* 暖灰 — 次级面板 */
-  --color-card:      #FFFFFF;   /* 纯白 — 卡片表面 */
-  --color-text:      #1A1A2E;   /* 暖黑 — 主文本 */
-  --color-desc:      #787C8E;   /* 中灰 — 次要描述 */
-  --color-muted:     #A5A8B5;   /* 浅灰 — 静默/非活跃 */
-  --color-border:    #E4E2DC;   /* 暖灰 — 分界线/刻度 */
+  /* ====== 中性色（legacy app theme；BLE 控制页使用独立 YQ tokens）====== */
+  --color-bg:        #EEF3F6;
+  --color-surface:   #F2F7F6;
+  --color-card:      #FFFFFF;
+  --color-text:      #1F2A33;
+  --color-desc:      #687782;
+  --color-muted:     #93A0A8;
+  --color-border:    #DCE6E9;
+
+  /* ====== 动态 BLE 控件设计 Tokens ====== */
+  --control-primary-soft:       rgba(22,168,146,.10);
+  --control-primary-border:     rgba(22,168,146,.24);
+  --control-disabled-bg:        #EEF2F1;
+  --control-disabled-border:    #D3DEE1;
+  --control-disabled-text:      #63717A;
+  --control-hint:               #687782;
+  --control-surface-border:     #DCE6E9;
+  --control-surface-radius:     20rpx;
+  --control-surface-shadow:     0 4rpx 16rpx rgba(43,70,81,.055);
+
+  /* BLE control theme is defined once below; legacy app tokens remain untouched. */
 
   /* ====== 渐变 ====== */
-  --gradient-brand:    linear-gradient(135deg, #0EA5A0, #7C3AED);
-  --gradient-accent:   linear-gradient(135deg, #D55D2C, #D97706);
-  --gradient-card:     linear-gradient(180deg, #FFFFFF 0%, #FCFCF8 100%);
-  --gradient-glow:     radial-gradient(ellipse at 50% 0%, rgba(14,165,160,0.04) 0%, transparent 70%);
+  --gradient-brand:    linear-gradient(135deg, #16A892, #6B83A6);
+  --gradient-accent:   linear-gradient(135deg, #128778, #16A892);
+  --gradient-card:     linear-gradient(145deg, #FFFFFF 0%, #F6FAFA 100%);
+  --gradient-glow:     radial-gradient(ellipse at 50% 0%, rgba(22,168,146,0.06) 0%, transparent 70%);
 
-  /* ====== 阴影（暖调轻阴影）====== */
-  --shadow-sm: 0 1rpx 3rpx rgba(26,26,46,0.04);
-  --shadow-md: 0 4rpx 12rpx rgba(26,26,46,0.06);
-  --shadow-lg: 0 8rpx 24rpx rgba(26,26,46,0.08);
-  --shadow-glow: 0 0 12rpx rgba(14,165,160,0.08);
+  /* ====== 柔和空间阴影 ====== */
+  --shadow-sm: 0 2rpx 8rpx rgba(43,70,81,.035);
+  --shadow-md: 0 4rpx 16rpx rgba(43,70,81,.055);
+  --shadow-lg: 0 8rpx 24rpx rgba(43,70,81,.075);
+  --shadow-glow: 0 0 14rpx rgba(22,168,146,.09);
 
   /* ====== 圆角 ====== */
   --radius-sm:   8rpx;
@@ -66,6 +76,55 @@ page {
   --transition-fast:   150ms ease;
   --transition-normal: 250ms ease;
   --transition-slow:   400ms ease;
+
+  /* ====== YQ Neutral Premium UI V3.1 tokens ======
+   * BLE control pages use neutral canvas, white surfaces and restrained teal accents.
+   * Legacy --color-* tokens above remain unchanged for other application pages.
+   */
+  --yq-canvas: #F4F5F6;
+  --yq-canvas-highlight: #F4F5F6;
+  --yq-surface: #FFFFFF;
+  --yq-surface-soft: #F7F8F9;
+  --yq-surface-raised: #FFFFFF;
+  --yq-surface-glass: #FFFFFF;
+  --yq-border-glass: #E3E6EA;
+  --yq-primary: #168F7B;
+  --yq-primary-strong: #117A69;
+  --yq-primary-pressed: #0D6659;
+  --yq-primary-soft: #EEF5F2;
+  --yq-primary-border: #D4E5DE;
+  --yq-secondary: #68717B;
+  --yq-primary-rgb: 22, 143, 123;
+  --yq-text: #252A30;
+  --yq-text-secondary: #68717B;
+  --yq-text-muted: #929AA3;
+  --yq-border: #E3E6EA;
+  --yq-border-strong: #D4D9DE;
+  --yq-success: #168F7B;
+  --yq-success-rgb: 22, 143, 123;
+  --yq-success-soft: #F1F6F3;
+  --yq-success-border: #DCE8E1;
+  --yq-warning: #A36C19;
+  --yq-warning-rgb: 163, 108, 25;
+  --yq-warning-mark: #D99A35;
+  --yq-warning-soft: #FBF4E7;
+  --yq-warning-border: #EEDFBF;
+  --yq-danger: #C65350;
+  --yq-danger-rgb: 198, 83, 80;
+  --yq-danger-mark: #D65B58;
+  --yq-danger-soft: #FBEFEE;
+  --yq-danger-border: #F0D9D6;
+  --yq-disabled-bg: #F1F2F3;
+  --yq-disabled-border: #E1E4E8;
+  --yq-disabled-text: #747D86;
+  --yq-icon-bg: #F1F3F4;
+  --yq-icon-color: #117A69;
+  --yq-shadow-control: 0 2rpx 8rpx rgba(25,32,40,.035);
+  --yq-shadow-card: 0 3rpx 12rpx rgba(25,32,40,.045);
+  --yq-shadow-raised: 0 7rpx 20rpx rgba(25,32,40,.06);
+  --yq-radius-control: 22rpx;
+  --yq-radius-card: 28rpx;
+  --yq-radius-panel: 32rpx;
 
   box-sizing: border-box;
   font-family: var(--font-body);

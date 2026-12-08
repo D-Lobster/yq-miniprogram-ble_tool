@@ -1,0 +1,96 @@
+.control-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+  width: 100%;
+}
+.control-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14rpx;
+}
+.control-label-row {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12rpx;
+  min-width: 0;
+}
+.control-icon-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52rpx;
+  height: 52rpx;
+  border-radius: 16rpx;
+  background: var(--yq-primary-soft, #E4F5EF);
+  color: var(--yq-primary-strong, #128778);
+}
+.control-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4rpx;
+  min-width: 0;
+}
+.control-label {
+  color: var(--yq-text, #1F2A33);
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.control-hint {
+  display: block;
+  color: var(--control-hint);
+  font-size: 20rpx;
+  line-height: 1.45;
+}
+.control-value {
+  flex: none;
+  padding: 8rpx 13rpx;
+  border: 1rpx solid var(--yq-border, #DCE6E9);
+  border-radius: 12rpx;
+  background: var(--yq-surface-soft, #F2F7F6);
+  color: var(--yq-primary-strong, #128778);
+  font-family: var(--font-mono);
+  font-size: 27rpx;
+  font-weight: 750;
+}
+.control-range-inset {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 44rpx;
+  margin: 2rpx 0;
+}
+.control-range-inset slider {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 10rpx 0 2rpx;
+}
+.control-range-inset slider.control-range--disabled { opacity: .78; }
+.slider-scale {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 44rpx;
+  color: var(--control-hint);
+  font-family: var(--font-mono);
+  font-size: 19rpx;
+}
+@media screen and (max-width: 360px) {
+  .control-range-inset { padding-right: 34rpx; padding-left: 34rpx; }
+  .slider-scale { margin-right: 34rpx; margin-left: 34rpx; }
+}
+.control-status {
+  color: var(--control-hint);
+  font-size: 19rpx;
+  line-height: 1.4;
+}
+.control-status--sending,
+.control-status--waiting { color: var(--yq-warning, #A36C19); }
+.control-status--sent { color: var(--control-hint); }
+.control-status--success { color: var(--yq-success, #1AA878); }
+.control-status--error,
+.control-status--timeout { color: var(--yq-danger, #C65350); }

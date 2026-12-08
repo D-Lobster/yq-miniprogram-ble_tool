@@ -117,6 +117,26 @@ function testAsciiCodec() {
   result = statusDecoder.push(statusBytes.slice(20).buffer)
   assert.deepStrictEqual(result.frames, ['AT+STATUS=CONNECTED,BONDED'])
 
+  // Legacy firmware may send one complete AT response without CRLF.
+  const legacyStatusDecoder = new textDecoder.TextStreamDecoder('ascii', 'crlf', 1024)
+  const legacyStatusBytes = Buffer.from('AT+STATUS=CONNECTED', 'ascii')
+  result = legacyStatusDecoder.push(legacyStatusBytes.buffer.slice(
+    legacyStatusBytes.byteOffset,
+    legacyStatusBytes.byteOffset + legacyStatusBytes.byteLength,
+  ))
+  assert.deepStrictEqual(result.frames, [])
+  result = legacyStatusDecoder.flush()
+  assert.deepStrictEqual(result.frames, ['AT+STATUS=CONNECTED'])
+  assert.deepStrictEqual(legacyStatusDecoder.flush().frames, [])
+
+  const trailingCrDecoder = new textDecoder.TextStreamDecoder('ascii', 'crlf', 1024)
+  const trailingCrBytes = Buffer.from('AT+STATUS=CONNECTED\r', 'ascii')
+  trailingCrDecoder.push(trailingCrBytes.buffer.slice(
+    trailingCrBytes.byteOffset,
+    trailingCrBytes.byteOffset + trailingCrBytes.byteLength,
+  ))
+  assert.deepStrictEqual(trailingCrDecoder.flush().frames, ['AT+STATUS=CONNECTED'])
+
   const invalidAscii = decoder.push(Uint8Array.from([0x80, 0x0D, 0x0A]).buffer)
   assert(invalidAscii.errors.some(error => error.includes('非 ASCII')))
 
@@ -131,10 +151,29 @@ function testAsciiCodec() {
 }
 
 async function testTextTransactions() {
-  const { TextTransaction, extractText } = require('../tmp/framework-test/text-transaction.js')
+  const { TextTransaction, extractText, resolveTextResponseRule } = require('../tmp/framework-test/text-transaction.js')
   const { WriteQueue } = require('../tmp/framework-test/write-queue.js')
   const tick = () => new Promise(resolve => setTimeout(resolve, 0))
   const rule = { match: 'exact', success: ['OK'], failure: ['ERROR'], timeoutMs: 200 }
+  const statusRule = {
+    match: 'exact',
+    success: ['AT+STATUS=CONNECTED,BONDED', 'AT+STATUS=CONNECTED,UNBONDED'],
+    failure: [],
+    timeoutMs: 3000,
+  }
+  const resolvedStatusRule = resolveTextResponseRule({
+    template: 'AT+STATUS?',
+    response: statusRule,
+  })
+  assert.deepStrictEqual(resolvedStatusRule.success, [
+    'AT+STATUS=CONNECTED,BONDED',
+    'AT+STATUS=CONNECTED,UNBONDED',
+    'AT+STATUS=CONNECTED',
+  ])
+  assert.deepStrictEqual(
+    resolveTextResponseRule({ template: 'AT+PAIR=1', response: statusRule }),
+    statusRule,
+  )
   const transaction = new TextTransaction()
   let writes = 0
 
@@ -459,6 +498,61 @@ function testCardConfigTransfer() {
   assert.throws(() => transfer.parseCardConfigText('{bad json'), /JSON/)
 }
 
+function testJumpRopeSportDashboardCard() {
+  const fs = require('fs')
+  const path = require('path')
+  const text = fs.readFileSync(path.join(__dirname,
+    '../test-cards/BLE_JumpRope_Sport_Dashboard_V1.json'), 'utf8')
+  const card = transfer.parseCardConfigText(text)
+  assert.strictEqual(card.ui.template, 'sport-dashboard')
+  assert.strictEqual(card.controls.length, 18)
+  assert.strictEqual(types.validateCard(card).valid, true)
+
+  const txButtons = card.controls.filter(control => control.type === 'button')
+  assert.strictEqual(txButtons.length, 8)
+  for (const control of txButtons) {
+    const bytes = Array.from(new Uint8Array(codec.compileCommand(control.command, undefined, card.protocol)))
+    const expectedChecksum = bytes.slice(0, -1)
+      .reduce((sum, byte) => (sum + byte) & 0xFF, 0)
+    assert.strictEqual(bytes[1], bytes.length, control.label + ' length byte mismatch')
+    assert.strictEqual(bytes[bytes.length - 1], expectedChecksum, control.label + ' sum8 checksum mismatch')
+  }
+
+  const raw = [
+    0x5A, 0x14, 0x03, 100,
+    0x01, 0xF4,
+    0x03, 0xE8,
+    0x00, 0x3C,
+    0x00, 0x1E,
+    2,
+    0x00, 0x09,
+    0,
+    60,
+    0x00, 0x64,
+  ]
+  const checksum = raw.reduce((sum, byte) => (sum + byte) & 0xFF, 0)
+  const parsed = parser.parseFrame(Uint8Array.from([...raw, checksum]).buffer, card.protocol.receiveFrame)
+  const receive = require('../tmp/framework-test/receive-parser.js')
+  const expected = {
+    current_count: 500,
+    runtime: 60,
+    battery: 100,
+    calories_raw: 100,
+    rope_failures: 2,
+    consecutive_count: 9,
+  }
+  for (const [id, value] of Object.entries(expected)) {
+    const control = card.controls.find(item => item.id === id)
+    assert(control && control.type === 'display', 'Missing sport metric ' + id)
+    assert.strictEqual(receive.decodeNumeric(parsed.payload, control.byteOffset, control.valueType), value,
+      id + ' receive offset mismatch')
+    assert.strictEqual(control.commandOffset, 2)
+    assert.strictEqual(control.commandValue, 3)
+  }
+  assert(!txButtons.some(control => /开始训练|暂停|结束训练/.test(control.label)),
+    'Unconfirmed training lifecycle commands must not be exposed as executable controls')
+}
+
 function testVersion2Migration() {
   const storage = {}
   global.wx = {
@@ -521,6 +615,7 @@ async function run() {
   testFieldBindingValidation()
   testGattPropertyResolution()
   testCardConfigTransfer()
+  testJumpRopeSportDashboardCard()
   testVersion2Migration()
   console.log('Framework regression tests PASS')
 }

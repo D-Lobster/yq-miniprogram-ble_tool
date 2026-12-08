@@ -17,6 +17,29 @@ export const OTA_CTRL_CHR = '00005400-0000-1000-8000-00805F9B34FB'
 /** 数据特征 UUID — 固件数据传输 */
 export const OTA_DATA_CHR = '00005401-0000-1000-8000-00805F9B34FB'
 
+export interface OtaCharacteristicProperties {
+  read?: boolean
+  write?: boolean
+  writeDefault?: boolean
+  writeNoResponse?: boolean
+  notify?: boolean
+  indicate?: boolean
+}
+
+/** OTA 控制通道必须支持 Write With Response + Indicate。 */
+export function supportsOtaControlProperties(properties: OtaCharacteristicProperties): boolean {
+  return Boolean((properties.writeDefault || properties.write) && properties.indicate)
+}
+
+/** OTA 数据通道优先使用协议定义的 Write Without Response。 */
+export function resolveOtaDataWriteType(
+  properties: OtaCharacteristicProperties,
+): 'write' | 'writeNoResponse' {
+  if (properties.writeNoResponse) return 'writeNoResponse'
+  if (properties.writeDefault || properties.write) return 'write'
+  throw new Error('OTA 数据特征不支持写入')
+}
+
 /** 扇区大小（字节） */
 export const SECTOR_SIZE = 4096
 

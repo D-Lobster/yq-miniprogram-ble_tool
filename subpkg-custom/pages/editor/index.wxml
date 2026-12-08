@@ -196,7 +196,6 @@
     <text class="section-title">控制面板</text>
     <view class="add-row">
       <button data-type="button" bindtap="onAddControl">＋按钮</button>
-      <button data-type="pairing" bindtap="onAddControl">＋配对</button>
       <button data-type="toggle" bindtap="onAddControl">＋开关</button>
       <button data-type="slider" bindtap="onAddControl">＋滑条</button>
       <button data-type="choice" bindtap="onAddControl">＋模式</button>
@@ -212,17 +211,16 @@
         <text class="remove" data-id="{{item.id}}" bindtap="onRemoveControl">删除</text>
       </view>
       <input class="input" value="{{item.label}}" data-id="{{item.id}}" data-field="label" bindinput="onControlInput" />
+      <input class="input" value="{{item.description}}" placeholder="辅助说明（可选）" data-id="{{item.id}}" data-field="description" bindinput="onControlInput" />
       <block wx:if="{{item.type === 'button' || item.type === 'text'}}">
         <input class="input mono" value="{{item.command.template}}" placeholder="命令模板" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
         <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览命令</button>
       </block>
       <block wx:elif="{{item.type === 'pairing'}}">
         <view class="config-guide">
-          <text class="config-guide-title">配对请求控件</text>
-          <text>点击后向设备发送配对请求指令。设备固件需要在收到指令后启动 BLE 安全配对流程；按钮发送成功不代表 Bonding 已完成。</text>
+          <text class="config-guide-title">旧版配对控件已停用</text>
+          <text>为避免把应用层命令误当作 BLE SMP / Bonding 配对，本版本不再发送配对请求。请使用本卡片右上方的删除操作移除此旧控件。</text>
         </view>
-        <input class="input mono" value="{{item.command.template}}" placeholder="例如 AT+PAIR=1" data-id="{{item.id}}" data-command="command" bindinput="onCommandInput" />
-        <button class="preview-button" data-id="{{item.id}}" bindtap="onPreviewCommand">预览配对请求</button>
       </block>
       <block wx:elif="{{item.type === 'toggle'}}">
         <input class="input mono" value="{{item.onCommand.template}}" placeholder="开启命令" data-id="{{item.id}}" data-command="onCommand" bindinput="onCommandInput" />
