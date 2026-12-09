@@ -97,6 +97,26 @@
       {
         "value": "package-lock.json",
         "type": "file"
+      },
+      {
+        "value": "docs",
+        "type": "folder"
+      },
+      {
+        "value": "tests",
+        "type": "folder"
+      },
+      {
+        "value": "test-cards",
+        "type": "folder"
+      },
+      {
+        "value": "scripts",
+        "type": "folder"
+      },
+      {
+        "value": "PROJECT_HANDOFF.md",
+        "type": "file"
       }
     ],
     "include": []

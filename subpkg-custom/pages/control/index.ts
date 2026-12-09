@@ -519,7 +519,7 @@ Page({
       status: connected ? 'verified' : 'draft',
       name: profile.name.slice(0, 24),
       icon: panel?.icon || 'bluetooth',
-      color: panel?.color || '#0EA5A0',
+      color: panel?.color || '#07C160',
       description: profile.description || '',
       ...(panel?.ui ? { ui: panel.ui } : {}),
       device: connected && deviceId

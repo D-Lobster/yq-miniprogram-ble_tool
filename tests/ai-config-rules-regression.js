@@ -27,6 +27,8 @@ assert.ok(v5Rules.includes('单个裸 JSON 对象'))
 assert.ok(v5Rules.includes('不得附加 Markdown 围栏'))
 assert.ok(v5Rules.includes('pairing'))
 assert.ok(v5Rules.includes('V5 配置不只是协议映射'))
+assert.ok(v5Rules.includes('#07C160'), 'New AI profiles must use the WeChat green brand accent')
+assert.ok(SMART_DEVICE_CONFIG_RULES_TEXT.includes('#07C160'), 'Exported AI rules must include the WeChat green brand requirement')
 for (const role of ['status', 'quick-action', 'setting', 'advanced']) {
   assert.ok(v5Rules.includes('`' + role + '`'), 'V5 AI rules must explain UI role: ' + role)
 }
@@ -53,6 +55,7 @@ for (const file of [
   assert.strictEqual(result.profile.schemaVersion, 5)
   assert.ok(result.profile.controlPanel)
   assert.strictEqual(result.profile.source.kind, 'ai-generated')
+  assert.strictEqual(result.profile.controlPanel.color, '#07C160', 'V5 examples must use the unified WeChat green brand color')
   assert.ok(result.profile.controlPanel.controls.length > 0)
   if (file.includes('Sport_Dashboard')) {
     assert.strictEqual(result.profile.controlPanel.ui.template, 'sport-dashboard')

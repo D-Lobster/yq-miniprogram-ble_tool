@@ -9,7 +9,7 @@ YQ BLE Tool 是一个基于微信小程序的 BLE 设备配置与调试工具。
 - **动态控制 UI**：根据设备档案渲染开关、按钮、滑条、选择项、颜色和指标等控件。
 - **协议与数据处理**：文本流解码、事务处理、配置规则和设备数据解析。
 - **OTA 模块**：提供固件升级流程相关能力，具体支持范围以设备 Profile 和目标固件为准。
-- **设备专项页面**：包含 TPMS 等设备调试与配置入口。
+- **设备专项页面**：包含 TPMS、智能戒指及调试工具等设备功能。
 
 ## 开发环境
 
@@ -44,19 +44,33 @@ npm test
 npx tsc --noEmit -p tsconfig.json
 ```
 
+AI 规则修改后额外执行：
+
+```bash
+npm run generate:ai-rules
+npm run test:ai-rules
+```
+
 测试脚本覆盖 BLE 基础模块、设备档案、动态控件、配置规则及 OTA 相关逻辑。硬件相关行为仍需在目标设备上进行实机验证。
 
 ## 项目结构
 
-- `common/ble/`：BLE 连接与 GATT 通信模块
-- `common/framework/`：设备档案、配置、协议与动态 UI 框架
-- `common/components/`：可复用控制组件
-- `subpkg-custom/`：通用设备控制、配置与编辑页面
-- `subpkg-ota/`：OTA 相关实现
-- `subpkg-tpms/`：胎压设备专项功能
-- `test-cards/`：设备档案与测试样例
-- `tests/`：自动化回归测试
-- `design-prototype/`：UI 设计原型
+| 目录 | 内容 |
+|---|---|
+| `common/ble/` | BLE 连接、扫描与 GATT 通信 |
+| `common/framework/` | 设备档案、配置、协议与动态 UI 框架 |
+| `common/components/` | 可复用控制组件 |
+| `pages/` | 小程序主包页面 |
+| `subpkg-custom/` | 通用设备控制、配置、编辑与导入页面 |
+| `subpkg-tpms/` | 胎压设备专项功能 |
+| `subpkg-ring/` | 智能戒指专项功能 |
+| `subpkg-ota/` | OTA 相关实现 |
+| `subpkg-debug/` | 调试工具页面 |
+| `docs/` | 协议、架构、AI 配置和 UI 文档；入口见 [文档索引](docs/README.md) |
+| `scripts/` | AI 配置规则生成等维护脚本 |
+| `test-cards/` | 设备档案与测试样例 |
+| `tests/` | 自动化回归测试 |
+| `design-prototype/` | UI 设计历史原型；V3 原型被视觉回归测试引用 |
 
 ## 贡献与问题反馈
 

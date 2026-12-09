@@ -11,9 +11,9 @@
 
 page {
   /* ====== 品牌色 ====== */
-  --color-primary:   #16A892;   /* YQ 青绿 — 核心交互色 */
+  --color-primary:   #07C160;   /* 微信标准绿 — YQ 统一品牌色 */
   --color-accent:    #6B83A6;   /* 辅助蓝 — 次级信息 */
-  --color-success:   #1AA878;   /* 连接/确认 */
+  --color-success:   #07C160;   /* 连接/确认 */
   --color-warning:   #D99A35;   /* 待确认/提醒 */
   --color-danger:    #D65B58;   /* 告警/错误 */
 
@@ -21,18 +21,18 @@ page {
   --color-purple:    #7C3AED;   /* 紫罗兰 — 辅助标识 */
   --color-amber:     #D97706;   /* 琥珀 — 状态标记 */
 
-  /* ====== 中性色（legacy app theme；BLE 控制页使用独立 YQ tokens）====== */
-  --color-bg:        #EEF3F6;
-  --color-surface:   #F2F7F6;
+  /* ====== 中性色（全局页面与 BLE 控制页统一暖白基调）====== */
+  --color-bg:        #F5F5F0;
+  --color-surface:   #F8F8F4;
   --color-card:      #FFFFFF;
   --color-text:      #1F2A33;
   --color-desc:      #687782;
   --color-muted:     #93A0A8;
-  --color-border:    #DCE6E9;
+  --color-border:    #E4E2DC;
 
   /* ====== 动态 BLE 控件设计 Tokens ====== */
-  --control-primary-soft:       rgba(22,168,146,.10);
-  --control-primary-border:     rgba(22,168,146,.24);
+  --control-primary-soft:       rgba(7,193,96,.10);
+  --control-primary-border:     rgba(7,193,96,.24);
   --control-disabled-bg:        #EEF2F1;
   --control-disabled-border:    #D3DEE1;
   --control-disabled-text:      #63717A;
@@ -44,16 +44,16 @@ page {
   /* BLE control theme is defined once below; legacy app tokens remain untouched. */
 
   /* ====== 渐变 ====== */
-  --gradient-brand:    linear-gradient(135deg, #16A892, #6B83A6);
-  --gradient-accent:   linear-gradient(135deg, #128778, #16A892);
+  --gradient-brand:    linear-gradient(135deg, #07C160, #06AD56);
+  --gradient-accent:   linear-gradient(135deg, #06AD56, #07C160);
   --gradient-card:     linear-gradient(145deg, #FFFFFF 0%, #F6FAFA 100%);
-  --gradient-glow:     radial-gradient(ellipse at 50% 0%, rgba(22,168,146,0.06) 0%, transparent 70%);
+  --gradient-glow:     radial-gradient(ellipse at 50% 0%, rgba(7,193,96,0.06) 0%, transparent 70%);
 
   /* ====== 柔和空间阴影 ====== */
   --shadow-sm: 0 2rpx 8rpx rgba(43,70,81,.035);
   --shadow-md: 0 4rpx 16rpx rgba(43,70,81,.055);
   --shadow-lg: 0 8rpx 24rpx rgba(43,70,81,.075);
-  --shadow-glow: 0 0 14rpx rgba(22,168,146,.09);
+  --shadow-glow: 0 0 14rpx rgba(7,193,96,.09);
 
   /* ====== 圆角 ====== */
   --radius-sm:   8rpx;
@@ -77,51 +77,51 @@ page {
   --transition-normal: 250ms ease;
   --transition-slow:   400ms ease;
 
-  /* ====== YQ Neutral Premium UI V3.1 tokens ======
-   * BLE control pages use neutral canvas, white surfaces and restrained teal accents.
-   * Legacy --color-* tokens above remain unchanged for other application pages.
+  /* ====== WeChat Green · Clean White UI V3.3 ======
+   * Shared by every V4 Custom BLE Card and V5 Device Profile control page.
+   * Restore the original Lucid Instrument palette; no translucent canvas tint.
    */
-  --yq-canvas: #F4F5F6;
-  --yq-canvas-highlight: #F4F5F6;
+  --yq-canvas: #F5F5F0;
+  --yq-canvas-highlight: #F7F7F3;
   --yq-surface: #FFFFFF;
-  --yq-surface-soft: #F7F8F9;
+  --yq-surface-soft: #F8F8F4;
   --yq-surface-raised: #FFFFFF;
   --yq-surface-glass: #FFFFFF;
-  --yq-border-glass: #E3E6EA;
-  --yq-primary: #168F7B;
-  --yq-primary-strong: #117A69;
-  --yq-primary-pressed: #0D6659;
-  --yq-primary-soft: #EEF5F2;
-  --yq-primary-border: #D4E5DE;
-  --yq-secondary: #68717B;
-  --yq-primary-rgb: 22, 143, 123;
-  --yq-text: #252A30;
-  --yq-text-secondary: #68717B;
-  --yq-text-muted: #929AA3;
-  --yq-border: #E3E6EA;
-  --yq-border-strong: #D4D9DE;
-  --yq-success: #168F7B;
-  --yq-success-rgb: 22, 143, 123;
-  --yq-success-soft: #F1F6F3;
-  --yq-success-border: #DCE8E1;
-  --yq-warning: #A36C19;
-  --yq-warning-rgb: 163, 108, 25;
-  --yq-warning-mark: #D99A35;
+  --yq-border-glass: #E4E2DC;
+  --yq-primary: #07C160;
+  --yq-primary-strong: #06AD56;
+  --yq-primary-pressed: #059A4C;
+  --yq-primary-soft: #EAF8EF;
+  --yq-primary-border: #C9EED8;
+  --yq-secondary: #787C8E;
+  --yq-primary-rgb: 7, 193, 96;
+  --yq-text: #1A1A2E;
+  --yq-text-secondary: #787C8E;
+  --yq-text-muted: #A5A8B5;
+  --yq-border: #E4E2DC;
+  --yq-border-strong: #D8D5CC;
+  --yq-success: #059669;
+  --yq-success-rgb: 5, 150, 105;
+  --yq-success-soft: #ECF7F0;
+  --yq-success-border: #CFE8D8;
+  --yq-warning: #D97706;
+  --yq-warning-rgb: 217, 119, 6;
+  --yq-warning-mark: #D97706;
   --yq-warning-soft: #FBF4E7;
   --yq-warning-border: #EEDFBF;
-  --yq-danger: #C65350;
-  --yq-danger-rgb: 198, 83, 80;
-  --yq-danger-mark: #D65B58;
-  --yq-danger-soft: #FBEFEE;
-  --yq-danger-border: #F0D9D6;
-  --yq-disabled-bg: #F1F2F3;
-  --yq-disabled-border: #E1E4E8;
-  --yq-disabled-text: #747D86;
-  --yq-icon-bg: #F1F3F4;
-  --yq-icon-color: #117A69;
-  --yq-shadow-control: 0 2rpx 8rpx rgba(25,32,40,.035);
-  --yq-shadow-card: 0 3rpx 12rpx rgba(25,32,40,.045);
-  --yq-shadow-raised: 0 7rpx 20rpx rgba(25,32,40,.06);
+  --yq-danger: #DC2626;
+  --yq-danger-rgb: 220, 38, 38;
+  --yq-danger-mark: #DC2626;
+  --yq-danger-soft: #FDECEC;
+  --yq-danger-border: #F4D0D0;
+  --yq-disabled-bg: #F3F2ED;
+  --yq-disabled-border: #E4E2DC;
+  --yq-disabled-text: #787C8E;
+  --yq-icon-bg: #F3F2ED;
+  --yq-icon-color: #07C160;
+  --yq-shadow-control: 0 2rpx 8rpx rgba(26,26,46,.035);
+  --yq-shadow-card: 0 3rpx 10rpx rgba(26,26,46,.035), 0 12rpx 26rpx rgba(26,26,46,.03);
+  --yq-shadow-raised: 0 7rpx 20rpx rgba(26,26,46,.06);
   --yq-radius-control: 22rpx;
   --yq-radius-card: 28rpx;
   --yq-radius-panel: 32rpx;
@@ -180,7 +180,7 @@ page {
 }
 .input-field:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2rpx rgba(14,165,160,0.08);
+  box-shadow: 0 0 0 2rpx rgba(7,193,96,0.08);
   outline: none;
 }
 .input-field::placeholder {
@@ -251,8 +251,8 @@ page {
 
 /* ====== Glow 关键帧动画 ====== */
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 6rpx rgba(14,165,160,0.15); }
-  50%      { box-shadow: 0 0 14rpx rgba(14,165,160,0.30); }
+  0%, 100% { box-shadow: 0 0 6rpx rgba(7,193,96,0.15); }
+  50%      { box-shadow: 0 0 14rpx rgba(7,193,96,0.30); }
 }
 
 @keyframes fade-in-up {

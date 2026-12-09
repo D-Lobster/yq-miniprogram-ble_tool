@@ -9,7 +9,7 @@ YQ BLE Tool is a WeChat Mini Program for configuring and debugging YQ Bluetooth 
 - **Dynamic control UI**: renders reusable buttons, switches, sliders, selectors, color controls and metric cards from profile data.
 - **Protocol and data processing**: text stream decoding, transaction handling, configuration rules and device data parsing.
 - **OTA**: firmware update workflow components; actual support depends on the target device profile and firmware.
-- **Device-specific tools**: dedicated configuration and diagnostic pages, including TPMS workflows.
+- **Device-specific tools**: TPMS, smart-ring and diagnostic workflows.
 
 ## Requirements
 
@@ -44,19 +44,33 @@ npm test
 npx tsc --noEmit -p tsconfig.json
 ```
 
+After changing the AI configuration rules, also run:
+
+```bash
+npm run generate:ai-rules
+npm run test:ai-rules
+```
+
 The tests cover BLE framework modules, device profiles, dynamic controls, configuration rules and OTA logic. Hardware-dependent behavior still requires validation on the target device.
 
 ## Repository layout
 
-- `common/ble/`: BLE connection and GATT transport
-- `common/framework/`: device profiles, protocol, configuration and dynamic UI framework
-- `common/components/`: reusable control components
-- `subpkg-custom/`: generic device control, profile and editor pages
-- `subpkg-ota/`: OTA implementation
-- `subpkg-tpms/`: TPMS-specific workflows
-- `test-cards/`: device profile and test fixtures
-- `tests/`: regression tests
-- `design-prototype/`: UI prototypes
+| Directory | Contents |
+|---|---|
+| `common/ble/` | BLE scanning, connection and GATT transport |
+| `common/framework/` | device profiles, protocol, configuration and dynamic UI framework |
+| `common/components/` | reusable control components |
+| `pages/` | main package pages |
+| `subpkg-custom/` | generic device control, profile, editor and import pages |
+| `subpkg-tpms/` | TPMS-specific workflows |
+| `subpkg-ring/` | smart-ring workflows |
+| `subpkg-ota/` | OTA implementation |
+| `subpkg-debug/` | diagnostic pages |
+| `docs/` | protocol, architecture, AI configuration and UI docs; see the [documentation index](docs/README.md) |
+| `scripts/` | maintenance scripts, including AI rule generation |
+| `test-cards/` | device profile and test fixtures |
+| `tests/` | regression tests |
+| `design-prototype/` | historical UI prototypes; the V3 prototype is referenced by a visual regression test |
 
 ## Contributions
 

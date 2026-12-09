@@ -191,7 +191,7 @@ AI 应尽量为语义明确的控件提供 `ui.role`，并按真实功能设置 
 6. **参数归类**：slider、toggle、choice、color、text 默认属于 setting；按实际功能命名，例如“雾化频率”“PWM 占空比”，不要使用“参数1”“刷新数据”等泛化名称。
 7. **分组控制信息密度**：同类参数可放在同一 group；大量 display 指标应按测量主题分组，避免长页面无差别堆叠。
 8. **排序服务于任务**：`order` 从上到下安排；优先展示用户最关心的状态，再放常用动作和参数，最后放低频工具。不能仅按协议字段偏移排序。
-9. **图标与颜色克制**：`controlPanel.icon/color` 和语义角色仅作辅助；不得把品牌色或图标当作设备能力证据。缺少可靠依据时使用通用样式。
+9. **品牌视觉统一**：新生成的 V5 Profile 必须将 controlPanel.color 固定为 #07C160（微信标准绿），不得按设备类别、说明书配图或 AI 偏好随机选择蓝色、紫色、橙色或其他主题色。该字段仅表示 YQ 小程序控制界面的品牌强调色，不代表设备外壳颜色、LED 颜色或任何物理输出。controlPanel.icon 只用于辅助识别，应选择简洁、语义准确的图标名称；不得使用 Emoji、渐变色或装饰性图标来暗示未经确认的设备能力。页面以白色/浅中性色表面、清晰文字和统一绿色强调为基线。
 10. **真实性优先**：不得因 UI 设计改变命令、UUID、字段偏移、scale、offset、单位、量程、反馈匹配或发送时序。无法确认的字段保持未定义并列为待确认项。
 
 ### 6.5 运动仪表盘（可选专用模板）
@@ -215,6 +215,7 @@ AI 应尽量为语义明确的控件提供 `ui.role`，并按真实功能设置 
 - [ ] 输出的是裸 V5 Profile，`schemaVersion=5`。
 - [ ] 顶层包含 `controlPanel.protocol` 和 `controlPanel.controls`。
 - [ ] AI 来源为 `{"kind":"ai-generated"}`。
+- [ ] 新生成 Profile 的 controlPanel.color 固定为 #07C160，且仅作为小程序 UI 品牌强调色。
 - [ ] variants 恰好一个 fallback，priority=0；其他分支有可靠 match。
 - [ ] Write / Notify / Read 候选端点方向和 Properties 正确。
 - [ ] firmwareVersion 读取特征也声明在对应 variant.gatt.read。

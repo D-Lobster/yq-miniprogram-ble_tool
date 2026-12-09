@@ -437,7 +437,7 @@ export function validateDeviceProfile(profile: DeviceProfileV5): DeviceProfileVa
         status: 'verified',
         name: typeof source.name === 'string' ? source.name.slice(0, 24) : 'Device Profile',
         icon: typeof panel.icon === 'string' ? panel.icon : 'bluetooth',
-        color: typeof panel.color === 'string' ? panel.color : '#0EA5A0',
+        color: typeof panel.color === 'string' ? panel.color : '#07C160',
         description: typeof source.description === 'string' ? source.description : '',
         ui: panel.ui as CardUiConfig | undefined,
         gatt: {},

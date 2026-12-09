@@ -6,7 +6,7 @@ Component({
     control: { type: Object, value: {} as ToggleControl },
     value: { type: Boolean, value: false },
     disabled: { type: Boolean, value: false },
-    accentColor: { type: String, value: '#0EA5A0' },
+    accentColor: { type: String, value: '#07C160' },
     operationState: { type: String, value: '' },
     operationText: { type: String, value: '' },
   },

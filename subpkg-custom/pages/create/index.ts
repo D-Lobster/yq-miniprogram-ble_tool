@@ -218,7 +218,7 @@ Page({
   },
 
   onCopyAiPrompt() {
-    const prompt = '请先不要生成 JSON。请严格依据我提供的设备资料和《YQ Smart BLE Device Profile V5 · AI 配置生成规则》，整理设备身份依据、GATT Service/Characteristic/Properties、收发方向、协议帧结构、每条命令及响应、数据字段偏移/类型/大小端/倍率/单位，以及设备真实功能、用户最关心的状态、常用操作、可调参数和低频工具。为每个候选控件提出面向用户的中文名称、简短说明、建议分组和 UI 语义角色，并说明这些 UI 建议对应的资料依据；区分已确认与推断，不得把推断写成设备能力。每项协议结论注明资料页码、表号或抓包证据。列出缺失信息，并区分阻断配置生成和可留待真机验证的项目。不要猜测。'
+    const prompt = '请先不要生成 JSON。请严格依据我提供的设备资料和《YQ Smart BLE Device Profile V5 · AI 配置生成规则》，整理设备身份依据、GATT Service/Characteristic/Properties、收发方向、协议帧结构、每条命令及响应、数据字段偏移/类型/大小端/倍率/单位，以及设备真实功能、用户最关心的状态、常用操作、可调参数和低频工具。UI 建议遵循 YQ 统一视觉基线：白色内容卡片、微信标准绿 #07C160，不按设备类型随机换主题色；该颜色只用于小程序界面，不代表设备硬件颜色。为每个候选控件提出面向用户的中文名称、简短说明、建议分组和 UI 语义角色，并说明这些 UI 建议对应的资料依据；区分已确认与推断，不得把推断写成设备能力。每项协议结论注明资料页码、表号或抓包证据。列出缺失信息，并区分阻断配置生成和可留待真机验证的项目。不要猜测。'
     wx.setClipboardData({
       data: prompt,
       success: () => wx.showToast({ title: '资料核对提示词已复制', icon: 'success' }),
@@ -227,7 +227,7 @@ Page({
   },
 
   onCopyGeneratePrompt() {
-    const prompt = '请根据已核对的设备资料，严格按《YQ Smart BLE Device Profile V5 · AI 配置生成规则》及随附 V5 JSON Schema，生成一份完整、可导入的裸 Device Profile JSON。只输出 JSON，不要 Markdown 围栏，不要附加 JSON 外说明。必须包含 schemaVersion=5、controlPanel.protocol、controlPanel.controls 和 source.kind=ai-generated。除准确的 BLE 协议配置外，必须认真设计每个控件的用户界面语义：根据真实设备功能、数据含义、单位、上报方式和操作频率设置简洁中文 label、必要的短 description、合理 order、ui.role、ui.group、ui.layout、ui.span 和 ui.emphasis；优先采用标准自适应页面，不要为了视觉效果虚构指标、功能或运动模板。数据指标区分关键读数、普通指标和状态；标准页面可通过 ui.span=2 + ui.layout=grid 突出关键读数，hero-metric 仅用于运动仪表盘；操作区分主要操作、快捷操作、模式和低频工具；参数控件归入设置。描述简洁，不重复协议说明。不得编造资料未确认的 UUID、Properties、命令、字段偏移、CRC、倍率或单位；UI 设计绝不能改变协议语义、命令和时序。若仍有阻断项，请只提出需要补充的问题，不要生成半成品。'
+    const prompt = '请根据已核对的设备资料，严格按《YQ Smart BLE Device Profile V5 · AI 配置生成规则》及随附 V5 JSON Schema，生成一份完整、可导入的裸 Device Profile JSON。只输出 JSON，不要 Markdown 围栏，不要附加 JSON 外说明。必须包含 schemaVersion=5、controlPanel.protocol、controlPanel.controls 和 source.kind=ai-generated；controlPanel.color 必须固定为 #07C160（微信标准绿，仅作为 YQ 小程序品牌强调色）。除准确的 BLE 协议配置外，必须认真设计每个控件的用户界面语义：根据真实设备功能、数据含义、单位、上报方式和操作频率设置简洁中文 label、必要的短 description、合理 order、ui.role、ui.group、ui.layout、ui.span 和 ui.emphasis；优先采用标准自适应页面，不要为了视觉效果虚构指标、功能或运动模板。数据指标区分关键读数、普通指标和状态；标准页面可通过 ui.span=2 + ui.layout=grid 突出关键读数，hero-metric 仅用于运动仪表盘；操作区分主要操作、快捷操作、模式和低频工具；参数控件归入设置。描述简洁，不重复协议说明。不得编造资料未确认的 UUID、Properties、命令、字段偏移、CRC、倍率或单位；UI 设计绝不能改变协议语义、命令和时序。若仍有阻断项，请只提出需要补充的问题，不要生成半成品。'
     wx.setClipboardData({
       data: prompt,
       success: () => wx.showToast({ title: 'V5 配置生成提示词已复制', icon: 'success' }),

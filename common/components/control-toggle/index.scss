@@ -22,8 +22,8 @@
   width: 52rpx;
   height: 52rpx;
   border-radius: 16rpx;
-  background: var(--yq-primary-soft, #E4F5EF);
-  color: var(--yq-primary-strong, #128778);
+  background: var(--yq-primary-soft, #EAF8EF);
+  color: var(--yq-primary-strong, #06AD56);
 }
 .control-copy {
   display: flex;
@@ -33,7 +33,7 @@
   min-width: 0;
 }
 .control-label {
-  color: var(--yq-text, #1F2A33);
+  color: var(--yq-text, #1A1A2E);
   font-size: 26rpx;
   font-weight: 700;
   line-height: 1.35;
@@ -59,8 +59,8 @@
   line-height: 1.4;
 }
 .control-status--sending,
-.control-status--waiting { color: var(--yq-warning, #A36C19); }
+.control-status--waiting { color: var(--yq-warning, #D97706); }
 .control-status--sent { color: var(--control-hint); }
-.control-status--success { color: var(--yq-success, #1AA878); }
+.control-status--success { color: var(--yq-success, #059669); }
 .control-status--error,
-.control-status--timeout { color: var(--yq-danger, #C65350); }
+.control-status--timeout { color: var(--yq-danger, #DC2626); }

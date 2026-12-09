@@ -1,85 +1,75 @@
-/** pages/home/index.scss — 专业 BLE 工程工具首页
- *  统一使用全局 Lucid Instrument 设计系统变量
- */
-
+/** 首页：微信原生工具风格 / WeChat Green */
 .page {
   box-sizing: border-box;
   min-height: 100vh;
   padding-bottom: calc(constant(safe-area-inset-bottom) + 48rpx);
   padding-bottom: calc(env(safe-area-inset-bottom) + 48rpx);
-  background: var(--color-bg);
-  color: var(--color-text);
+  background: #FFFFFF;
+  color: #191F23;
 }
 
 .page-header {
   box-sizing: border-box;
-  padding-right: 40rpx;
-  padding-bottom: 48rpx;
-  padding-left: 40rpx;
+  padding-right: 32rpx;
+  padding-bottom: 40rpx;
+  padding-left: 32rpx;
 }
 
-.header-meta {
+.header-topline {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 56rpx;
-}
-
-.header-kicker {
-  color: var(--color-muted);
-  font-size: 20rpx;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  justify-content: flex-end;
+  min-height: 52rpx;
 }
 
 .ble-state {
   display: flex;
   align-items: center;
-  gap: 12rpx;
+  gap: 10rpx;
   box-sizing: border-box;
   min-height: 48rpx;
-  padding: 0 20rpx;
-  border: 1rpx solid var(--color-border);
+  padding: 0 18rpx;
+  border: 1rpx solid #E5E7EB;
   border-radius: 24rpx;
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--color-desc);
+  background: #F7F8F9;
+  color: #697078;
   font-size: 21rpx;
   font-weight: 500;
   transition: transform 120ms ease, background-color 120ms ease;
 }
 
-.ble-state--pressed { transform: scale(0.98); }
+.ble-state--pressed { transform: scale(.98); }
 
 .ble-state-dot {
   width: 12rpx;
   height: 12rpx;
   border-radius: 50%;
-  background: var(--color-muted);
+  background: #A0A5AA;
 }
 
 .ble-state--ready {
-  border-color: rgba(14, 165, 160, 0.24);
-  background: rgba(14, 165, 160, 0.06);
-  color: var(--color-primary);
+  border-color: #C9EED8;
+  background: #F0FBF4;
+  color: #079B4E;
 }
 
-.ble-state--ready .ble-state-dot { background: var(--color-success); }
+.ble-state--ready .ble-state-dot { background: #07C160; }
 
 .page-title {
   display: block;
-  margin-top: 32rpx;
-  color: var(--color-text);
+  margin-top: 26rpx;
+  color: #191F23;
   font-size: 56rpx;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
+  line-height: 1.16;
+  letter-spacing: -.02em;
 }
 
 .page-subtitle {
   display: block;
-  margin-top: 16rpx;
-  color: var(--color-desc);
-  font-size: 26rpx;
+  margin-top: 12rpx;
+  color: #6F777D;
+  font-size: 25rpx;
   line-height: 1.5;
 }
 
@@ -92,128 +82,109 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48rpx;
-  margin-bottom: 24rpx;
+  min-height: 46rpx;
+  margin-bottom: 20rpx;
+}
+
+.section-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+}
+
+.section-mark {
+  flex: none;
+  width: 6rpx;
+  height: 30rpx;
+  border-radius: 4rpx;
+  background: #07C160;
 }
 
 .section-title-text {
-  color: var(--color-text);
-  font-size: 32rpx;
-  font-weight: 600;
+  color: #20262B;
+  font-size: 31rpx;
+  font-weight: 650;
   line-height: 1.4;
 }
 
 .section-meta {
-  color: var(--color-desc);
-  font-size: 22rpx;
+  color: #858C92;
+  font-size: 21rpx;
   line-height: 1.4;
 }
 
-.tool-grid {
+.tool-grid,
+.config-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24rpx;
+  gap: 20rpx;
 }
 
-.tool-card {
-  --tone: var(--color-primary);
-  --tone-bg: rgba(14, 165, 160, 0.08);
-
+.tool-card,
+.config-card {
   position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-width: 0;
-  height: 304rpx;
-  padding: 28rpx 28rpx 32rpx;
+  height: 272rpx;
+  padding: 24rpx;
   overflow: hidden;
-  border: 1rpx solid var(--color-border);
-  border-radius: 28rpx;
-  background: var(--color-card);
-  box-shadow: var(--shadow-md);
+  border: 1rpx solid #E6E8EA;
+  border-radius: 20rpx;
+  background: #FFFFFF;
+  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, .025);
   transition: transform 120ms ease, background-color 120ms ease;
 }
 
-.tool-card--tpms {
-  --tone: var(--color-primary);
-  --tone-bg: rgba(14, 165, 160, 0.08);
+.tool-card--pressed,
+.config-card--pressed {
+  transform: scale(.985);
+  background: #F8FCF9;
 }
 
-.tool-card--ring {
-  --tone: var(--color-success);
-  --tone-bg: rgba(5, 150, 105, 0.08);
-}
-
-.tool-card--ota {
-  --tone: var(--color-accent);
-  --tone-bg: rgba(213, 93, 44, 0.06);
-}
-
-.tool-card--debug {
-  --tone: var(--color-purple);
-  --tone-bg: rgba(124, 58, 237, 0.06);
-}
-
-.tool-card--pressed {
-  transform: scale(0.98);
-  background: var(--color-surface);
-}
-
-.tool-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16rpx;
-}
-
-.tool-icon {
+.tool-icon,
+.config-icon,
+.create-icon {
   position: relative;
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: center;
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 24rpx;
-  background: var(--tone-bg);
-  color: var(--tone);
-  flex-shrink: 0;
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 18rpx;
+  background: #EAF8EF;
+  color: #07C160;
 }
 
-.tool-badge {
-  padding: 8rpx 16rpx;
-  border-radius: 20rpx;
-  background: var(--tone-bg);
-  color: var(--tone);
-  font-size: 21rpx;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.tool-card-copy {
+.tool-card-copy,
+.config-card-copy {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  margin-top: 24rpx;
+  margin-top: 22rpx;
   padding-right: 28rpx;
 }
 
-.tool-title {
+.tool-title,
+.config-name {
   overflow: hidden;
-  color: var(--color-text);
-  font-size: 32rpx;
-  font-weight: 600;
+  color: #20262B;
+  font-size: 30rpx;
+  font-weight: 650;
   line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.tool-description {
+.tool-description,
+.config-description {
   display: -webkit-box;
   margin-top: 8rpx;
   overflow: hidden;
-  color: var(--color-desc);
-  font-size: 24rpx;
+  color: #737B81;
+  font-size: 22rpx;
   font-weight: 400;
   line-height: 1.45;
   word-break: break-all;
@@ -221,17 +192,18 @@
   -webkit-line-clamp: 2;
 }
 
-.tool-chevron {
+.tool-chevron,
+.config-chevron {
   position: absolute;
-  right: 28rpx;
-  bottom: 28rpx;
-  color: var(--color-muted);
+  right: 22rpx;
+  bottom: 20rpx;
+  color: #A1A7AC;
   font-size: 34rpx;
   font-weight: 400;
   line-height: 1;
 }
 
-/* 统一 24px 线性图标 */
+/* 工具图标：统一线条粗细和微信绿，不按工具类别换色 */
 .icon-radar {
   position: relative;
   box-sizing: border-box;
@@ -250,7 +222,7 @@
   height: 20rpx;
   border: 3rpx solid currentColor;
   border-radius: 50%;
-  opacity: 0.55;
+  opacity: .55;
   content: '';
 }
 
@@ -364,60 +336,18 @@
   border-radius: 3rpx;
   background: currentColor;
   box-shadow: 0 7rpx 0 currentColor, 0 14rpx 0 currentColor;
-  opacity: 0.65;
+  opacity: .65;
   content: '';
 }
 
-.config-section { margin-top: 48rpx; }
-.section-header--config { margin-bottom: 16rpx; }
-
-.config-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24rpx;
-}
-
-.config-card {
-  --tone: var(--color-primary);
-  --tone-bg: rgba(14, 165, 160, 0.08);
-
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  height: 304rpx;
-  padding: 28rpx 28rpx 32rpx;
-  overflow: hidden;
-  border: 1rpx solid var(--color-border);
-  border-radius: 28rpx;
-  background: var(--color-card);
-  box-shadow: var(--shadow-md);
-  transition: transform 120ms ease, background-color 120ms ease;
-}
-
-.config-card--pressed {
-  transform: scale(0.98);
-  background: var(--color-surface);
-}
+.config-section { margin-top: 42rpx; }
+.section-header--config { margin-bottom: 20rpx; }
 
 .config-card-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16rpx;
-}
-
-.config-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 24rpx;
-  background: var(--tone-bg);
-  color: var(--tone);
-  flex-shrink: 0;
+  gap: 12rpx;
 }
 
 .config-chip {
@@ -443,182 +373,55 @@
 .config-chip::before { left: -10rpx; }
 .config-chip::after { right: -10rpx; }
 
-.config-badge {
-  padding: 8rpx 16rpx;
-  border-radius: 20rpx;
-  background: rgba(148, 163, 184, 0.12);
-  color: var(--color-muted);
-  font-size: 21rpx;
+.config-status {
+  padding-top: 4rpx;
+  color: #92999E;
+  font-size: 19rpx;
   font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.config-badge--ready {
-  background: rgba(5, 150, 105, 0.08);
-  color: var(--color-success);
-}
-
-.config-card-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin-top: 24rpx;
-  padding-right: 28rpx;
-}
-
-.config-name {
-  overflow: hidden;
-  color: var(--color-text);
-  font-size: 32rpx;
-  font-weight: 600;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.config-description {
-  display: -webkit-box;
-  margin-top: 8rpx;
-  overflow: hidden;
-  color: var(--color-desc);
-  font-size: 24rpx;
-  font-weight: 400;
-  line-height: 1.45;
-  word-break: break-all;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.config-chevron {
-  position: absolute;
-  right: 28rpx;
-  bottom: 28rpx;
-  color: var(--color-muted);
-  font-size: 34rpx;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.config-help {
-  display: block;
-  margin-top: 12rpx;
-  color: var(--color-muted);
-  font-size: 20rpx;
   line-height: 1.4;
-}
-
-.create-card {
-  --tone: var(--color-primary);
-  --tone-bg: rgba(14, 165, 160, 0.08);
-
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  height: 304rpx;
-  padding: 28rpx 28rpx 32rpx;
-  overflow: hidden;
-  border: 2rpx dashed var(--color-border);
-  border-radius: 28rpx;
-  background: var(--color-surface);
-  transition: transform 120ms ease, background-color 120ms ease;
-}
-
-.create-card--pressed {
-  transform: scale(0.98);
-  background: var(--color-bg);
-}
-
-.create-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16rpx;
-}
-
-.create-badge {
-  padding: 8rpx 16rpx;
-  border-radius: 20rpx;
-  background: var(--tone-bg);
-  color: var(--tone);
-  font-size: 21rpx;
-  font-weight: 500;
-  line-height: 1.2;
   white-space: nowrap;
 }
+
+.config-status--ready { color: #079B4E; }
 
 .create-icon {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 88rpx;
-  height: 88rpx;
-  border-radius: 24rpx;
-  background: var(--tone-bg);
-  flex-shrink: 0;
+  border-radius: 18rpx;
 }
 
 .create-line {
   position: absolute;
-  top: 42rpx;
-  left: 30rpx;
+  top: 38rpx;
+  left: 26rpx;
   width: 28rpx;
   height: 4rpx;
   border-radius: 4rpx;
-  background: var(--color-primary);
+  background: currentColor;
 }
 
 .create-line--vertical { transform: rotate(90deg); }
 
-.create-card-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin-top: 24rpx;
-  padding-right: 28rpx;
-}
-
-.create-title {
-  overflow: hidden;
-  color: var(--color-text);
-  font-size: 32rpx;
-  font-weight: 600;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.create-description {
-  display: -webkit-box;
-  margin-top: 8rpx;
-  overflow: hidden;
-  color: var(--color-desc);
-  font-size: 24rpx;
-  font-weight: 400;
-  line-height: 1.45;
-  word-break: break-all;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.create-chevron {
-  position: absolute;
-  right: 28rpx;
-  bottom: 28rpx;
-  color: var(--color-muted);
-  font-size: 34rpx;
-  font-weight: 400;
-  line-height: 1;
-}
-
-.page-signature {
+.config-help {
   display: block;
-  margin-top: 48rpx;
-  color: var(--color-muted);
-  font-size: 20rpx;
-  font-weight: 600;
-  letter-spacing: 0.12em;
+  margin-top: 12rpx;
+  color: #92999E;
+  font-size: 19rpx;
+  line-height: 1.45;
+}
+
+@media screen and (max-width: 360px) {
+  .page-header { padding-right: 26rpx; padding-left: 26rpx; }
+  .page-content { padding-right: 26rpx; padding-left: 26rpx; }
+  .tool-grid,
+  .config-grid { gap: 14rpx; }
+  .tool-card,
+  .config-card { height: 252rpx; padding: 20rpx; }
+  .tool-icon,
+  .config-icon,
+  .create-icon { width: 72rpx; height: 72rpx; }
+  .tool-card-copy,
+  .config-card-copy { margin-top: 18rpx; }
+  .tool-title,
+  .config-name { font-size: 28rpx; }
+  .tool-description,
+  .config-description { font-size: 20rpx; }
 }

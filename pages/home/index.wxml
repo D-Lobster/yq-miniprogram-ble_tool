@@ -1,8 +1,6 @@
-<!-- pages/home/index.wxml — 专业 BLE 工具首页 -->
 <view class="page">
   <view class="page-header" style="padding-top: {{headerTop}}px">
-    <view class="header-meta">
-      <text class="header-kicker">BLE DEVICE LAB</text>
+    <view class="header-topline">
       <view
         class="ble-state {{bleReady ? 'ble-state--ready' : ''}}"
         bind:tap="onBleRowTap"
@@ -11,16 +9,19 @@
         hover-stay-time="80"
       >
         <view class="ble-state-dot"></view>
-        <text>{{bleReady ? '蓝牙已就绪' : '蓝牙未开启'}}</text>
+        <text>{{bleReady ? '蓝牙已开启' : '蓝牙未开启'}}</text>
       </view>
     </view>
     <text class="page-title">BLE 工具</text>
-    <text class="page-subtitle">用于 BLE 设备开发、调试与升级</text>
+    <text class="page-subtitle">设备开发 · 调试 · 升级</text>
   </view>
 
   <view class="page-content">
     <view class="section-header">
-      <text class="section-title-text">设备工具</text>
+      <view class="section-title-wrap">
+        <view class="section-mark"></view>
+        <text class="section-title-text">设备工具</text>
+      </view>
       <text class="section-meta">{{tools.length}} 个工具</text>
     </view>
 
@@ -28,33 +29,29 @@
       <view
         wx:for="{{tools}}"
         wx:key="manifest.id"
-        class="tool-card tool-card--{{item.manifest.id}}"
+        class="tool-card"
         bind:tap="onToolTap"
         data-id="{{item.manifest.id}}"
         hover-class="tool-card--pressed"
         hover-stay-time="80"
       >
-        <view class="tool-card-top">
-          <view class="tool-icon" aria-hidden="true">
-            <view class="icon-radar" wx:if="{{item.manifest.id === 'tpms'}}">
-              <view class="icon-radar-dot"></view>
-              <view class="icon-radar-sweep"></view>
-            </view>
-            <view class="icon-scan" wx:elif="{{item.manifest.id === 'ring'}}">
-              <view class="scan-corner scan-corner--tl"></view>
-              <view class="scan-corner scan-corner--tr"></view>
-              <view class="scan-corner scan-corner--bl"></view>
-              <view class="scan-corner scan-corner--br"></view>
-              <view class="scan-line"></view>
-            </view>
-            <view class="icon-upload" wx:elif="{{item.manifest.id === 'ota'}}">
-              <view class="upload-arrow"></view>
-              <view class="upload-tray"></view>
-            </view>
-            <view class="icon-console" wx:elif="{{item.manifest.id === 'debug'}}"></view>
-            <view class="icon-console" wx:else></view>
+        <view class="tool-icon" aria-hidden="true">
+          <view class="icon-radar" wx:if="{{item.manifest.id === 'tpms'}}">
+            <view class="icon-radar-dot"></view>
+            <view class="icon-radar-sweep"></view>
           </view>
-          <text class="tool-badge">{{item.badgeText}}</text>
+          <view class="icon-scan" wx:elif="{{item.manifest.id === 'ring'}}">
+            <view class="scan-corner scan-corner--tl"></view>
+            <view class="scan-corner scan-corner--tr"></view>
+            <view class="scan-corner scan-corner--bl"></view>
+            <view class="scan-corner scan-corner--br"></view>
+            <view class="scan-line"></view>
+          </view>
+          <view class="icon-upload" wx:elif="{{item.manifest.id === 'ota'}}">
+            <view class="upload-arrow"></view>
+            <view class="upload-tray"></view>
+          </view>
+          <view class="icon-console" wx:else></view>
         </view>
 
         <view class="tool-card-copy">
@@ -67,9 +64,13 @@
 
     <view class="config-section">
       <view class="section-header section-header--config">
-        <text class="section-title-text">设备配置</text>
+        <view class="section-title-wrap">
+          <view class="section-mark"></view>
+          <text class="section-title-text">设备配置</text>
+        </view>
         <text class="section-meta">{{customCards.length + deviceProfiles.length}} 个配置</text>
       </view>
+
       <view class="config-grid">
         <view
           wx:for="{{customCards}}"
@@ -85,7 +86,7 @@
             <view class="config-icon" aria-hidden="true">
               <view class="config-chip"></view>
             </view>
-            <text class="config-badge {{item.status === 'verified' ? 'config-badge--ready' : ''}}">
+            <text class="config-status {{item.status === 'verified' ? 'config-status--ready' : ''}}">
               {{item.status === 'verified' ? '已验证' : '草稿'}}
             </text>
           </view>
@@ -109,10 +110,10 @@
           hover-stay-time="80"
         >
           <view class="config-card-top">
-            <view class="config-icon">
+            <view class="config-icon" aria-hidden="true">
               <view class="config-chip"></view>
             </view>
-            <text class="config-badge config-badge--ready">智能配置</text>
+            <text class="config-status config-status--ready">智能配置</text>
           </view>
           <view class="config-card-copy">
             <text class="config-name">{{item.name}}</text>
@@ -122,28 +123,25 @@
         </view>
 
         <view
-          class="create-card"
+          class="config-card create-card"
           bind:tap="onCreateCard"
-          hover-class="create-card--pressed"
+          hover-class="config-card--pressed"
           hover-stay-time="80"
         >
-          <view class="create-card-top">
+          <view class="config-card-top">
             <view class="create-icon" aria-hidden="true">
               <view class="create-line"></view>
               <view class="create-line create-line--vertical"></view>
             </view>
-            <text class="create-badge">新建</text>
           </view>
-          <view class="create-card-copy">
-            <text class="create-title">新建设备</text>
-            <text class="create-description">创建或导入 BLE 设备配置</text>
+          <view class="config-card-copy">
+            <text class="config-name">新建设备</text>
+            <text class="config-description">创建或导入 BLE 设备配置</text>
           </view>
-          <text class="create-chevron">›</text>
+          <text class="config-chevron">›</text>
         </view>
       </view>
-      <text class="config-help" wx:if="{{customCards.length + deviceProfiles.length > 0}}">长按卡片可编辑、复制、分享或删除；智能配置可扫描连接或分享</text>
+      <text class="config-help" wx:if="{{customCards.length + deviceProfiles.length > 0}}">长按配置卡片可编辑、复制、分享或删除</text>
     </view>
-
-    <text class="page-signature">YQ · DEVICE LAB</text>
   </view>
 </view>

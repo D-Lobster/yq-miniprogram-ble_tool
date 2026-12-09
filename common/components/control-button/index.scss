@@ -17,11 +17,11 @@
   min-height: 138rpx;
   margin: 0;
   padding: 16rpx 18rpx;
-  border: 1rpx solid var(--yq-border, #DCE6E9);
+  border: 1rpx solid var(--yq-border, #E4E2DC);
   border-radius: var(--yq-radius-control, 22rpx);
   background: var(--yq-surface, #FFFFFF);
   box-shadow: var(--yq-shadow-control, 0 3rpx 12rpx rgba(43,70,81,.045));
-  color: var(--yq-text, #1F2A33);
+  color: var(--yq-text, #1A1A2E);
   text-align: left;
   white-space: normal;
   line-height: 1.3;
@@ -35,8 +35,8 @@
   width: 58rpx;
   height: 58rpx;
   border-radius: 18rpx;
-  background: var(--yq-primary-soft, #E4F5EF);
-  color: var(--yq-primary-strong, #128778);
+  background: var(--yq-primary-soft, #EAF8EF);
+  color: var(--yq-primary-strong, #06AD56);
 }
 .action-copy {
   display: flex;
@@ -49,7 +49,7 @@
 .action-label {
   display: block;
   overflow: hidden;
-  color: var(--yq-text, #1F2A33);
+  color: var(--yq-text, #1A1A2E);
   font-size: 26rpx;
   font-weight: 720;
   line-height: 1.32;
@@ -72,16 +72,16 @@
   margin-left: auto;
 }
 .action-button--unlock .action-icon {
-  background: var(--yq-primary-soft, #E4F5EF);
-  color: var(--yq-primary-strong, #128778);
+  background: var(--yq-primary-soft, #EAF8EF);
+  color: var(--yq-primary-strong, #06AD56);
 }
 .action-button--lock .action-icon {
-  background: var(--yq-surface-soft, #F2F7F6);
-  color: var(--yq-text-secondary, #687782);
+  background: var(--yq-surface-soft, #F8F8F4);
+  color: var(--yq-text-secondary, #787C8E);
 }
 .action-button--primary:not(.action-button--disabled) {
-  border-color: var(--yq-primary, #16A892);
-  background: var(--yq-primary, #16A892);
+  border-color: var(--yq-primary, #07C160);
+  background: var(--yq-primary, #07C160);
   box-shadow: 0 4rpx 14rpx rgba(var(--yq-primary-rgb), .18);
 }
 .action-button--primary:not(.action-button--disabled) .action-icon {
@@ -96,31 +96,31 @@
   color: rgba(255,255,255,.8);
 }
 .action-button:active:not(:disabled) {
-  border-color: var(--yq-primary-border, #B9E5D7);
-  background: var(--yq-surface-soft, #F2F7F6);
+  border-color: var(--yq-primary-border, #C7E6E2);
+  background: var(--yq-surface-soft, #F8F8F4);
 }
-.action-button--primary:active:not(:disabled) { background: var(--yq-primary-pressed, #0F756B); }
+.action-button--primary:active:not(:disabled) { background: var(--yq-primary-pressed, #059A4C); }
 .action-button--disabled {
-  border-color: var(--yq-disabled-border, #D3DEE1);
+  border-color: var(--yq-disabled-border, #E4E2DC);
   background: var(--yq-surface, #FFFFFF);
   box-shadow: 0 1rpx 5rpx rgba(34,54,44,.025);
   color: var(--control-disabled-text);
   opacity: 1;
 }
 .action-button--disabled .action-icon {
-  background: var(--yq-primary-soft, #E4F5EF);
-  color: var(--yq-text-secondary, #687782);
+  background: var(--yq-primary-soft, #EAF8EF);
+  color: var(--yq-text-secondary, #787C8E);
 }
 .action-button--disabled .action-label { color: var(--control-disabled-text); }
-.action-button--disabled .control-hint { color: var(--yq-text-secondary, #687782); }
+.action-button--disabled .control-hint { color: var(--yq-text-secondary, #787C8E); }
 button.action-button.action-button--disabled {
-  border: 1rpx solid var(--yq-disabled-border, #D3DEE1) !important;
+  border: 1rpx solid var(--yq-disabled-border, #E4E2DC) !important;
   background-color: var(--yq-surface, #FFFFFF) !important;
   color: var(--control-disabled-text) !important;
   opacity: 1 !important;
 }
 button.action-button.action-button--primary.action-button--disabled {
-  border-color: var(--yq-disabled-border, #D3DEE1) !important;
+  border-color: var(--yq-disabled-border, #E4E2DC) !important;
   background-color: var(--yq-surface, #FFFFFF) !important;
   color: var(--control-disabled-text) !important;
 }
@@ -132,11 +132,11 @@ button.action-button.action-button--primary.action-button--disabled {
   line-height: 1.4;
 }
 .control-status--sending,
-.control-status--waiting { color: var(--yq-warning, #A36C19); }
+.control-status--waiting { color: var(--yq-warning, #D97706); }
 .control-status--sent { color: var(--control-hint); }
-.control-status--success { color: var(--yq-success, #1AA878); }
+.control-status--success { color: var(--yq-success, #059669); }
 .control-status--error,
-.control-status--timeout { color: var(--yq-danger, #C65350); }
+.control-status--timeout { color: var(--yq-danger, #DC2626); }
 @media screen and (max-width: 360px) {
   .control-action,
   .action-button { min-height: 126rpx; }

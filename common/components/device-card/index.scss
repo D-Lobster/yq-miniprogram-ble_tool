@@ -28,8 +28,8 @@
   }
 
   &:active {
-    border-color: rgba(14, 165, 160, 0.25);
-    background: rgba(14, 165, 160, 0.02);
+    border-color: rgba(7, 193, 96, 0.25);
+    background: rgba(7, 193, 96, 0.02);
     transform: scale(0.99);
   }
 }
@@ -50,7 +50,7 @@
 
   &.on {
     background: var(--color-primary);
-    box-shadow: 0 0 3rpx rgba(14, 165, 160, 0.25);
+    box-shadow: 0 0 3rpx rgba(7, 193, 96, 0.25);
   }
 }
 

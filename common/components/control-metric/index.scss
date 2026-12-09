@@ -20,11 +20,11 @@
   width: 46rpx;
   height: 46rpx;
   border-radius: 14rpx;
-  background: var(--yq-icon-bg, #F1F3F4);
-  color: var(--yq-primary-strong, #117A69);
+  background: var(--yq-icon-bg, #F3F2ED);
+  color: var(--yq-primary-strong, #06AD56);
 }
 .metric-label {
-  color: var(--yq-text-secondary, #687782);
+  color: var(--yq-text-secondary, #787C8E);
   font-size: 20rpx;
   font-weight: 700;
   line-height: 1.4;
@@ -37,7 +37,7 @@
 }
 .metric-value {
   overflow: hidden;
-  color: var(--yq-primary-strong, #128778);
+  color: var(--yq-primary-strong, #06AD56);
   font-family: var(--font-mono);
   font-size: 46rpx;
   font-weight: 760;

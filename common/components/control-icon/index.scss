@@ -8,10 +8,10 @@
 }
 .control-icon--size-small { width: 28rpx; height: 28rpx; }
 .control-icon--size-large { width: 38rpx; height: 38rpx; }
-.control-icon--tone-muted { color: var(--yq-text-secondary, #687782); }
-.control-icon--tone-success { color: var(--yq-success, #1AA878); }
-.control-icon--tone-warning { color: var(--yq-warning, #A36C19); }
-.control-icon--tone-danger { color: var(--yq-danger, #C65350); }
+.control-icon--tone-muted { color: var(--yq-text-secondary, #787C8E); }
+.control-icon--tone-success { color: var(--yq-success, #059669); }
+.control-icon--tone-warning { color: var(--yq-warning, #D97706); }
+.control-icon--tone-danger { color: var(--yq-danger, #DC2626); }
 .control-icon--tone-inverse { color: var(--yq-surface, #FFFFFF); }
 .icon-part { position: absolute; box-sizing: border-box; }
 
@@ -146,7 +146,7 @@
 .control-icon--slider .icon-part--three::after {
   position: absolute; top: -4rpx; width: 9rpx; height: 9rpx;
   border: 2rpx solid currentColor; border-radius: 50%;
-  background: var(--yq-surface-soft, #F2F7F6); content: '';
+  background: var(--yq-surface-soft, #F8F8F4); content: '';
 }
 .control-icon--mode .icon-part--one::after,
 .control-icon--slider .icon-part--one::after { left: 6rpx; }

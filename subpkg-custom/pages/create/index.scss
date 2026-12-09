@@ -56,8 +56,8 @@
 }
 
 .option-card--primary {
-  border-color: rgba(14, 165, 160, .28);
-  background: linear-gradient(135deg, rgba(14, 165, 160, .09), var(--color-card) 68%);
+  border-color: #C9EED8;
+  background: #FFFFFF;
 }
 
 .option-card--pressed {
@@ -78,7 +78,7 @@
 }
 
 .option-icon--primary {
-  background: rgba(14, 165, 160, .12);
+  background: #EAF8EF;
   color: var(--color-primary);
 }
 
@@ -94,8 +94,8 @@
 .plus-vertical { transform: rotate(90deg); }
 
 .option-icon--ai {
-  background: rgba(124, 58, 237, .09);
-  color: #8056D8;
+  background: #EAF8EF;
+  color: #07C160;
 }
 
 .ai-symbol {
@@ -105,7 +105,7 @@
 }
 
 .option-icon--file {
-  background: rgba(59, 130, 246, .09);
+  background: #EAF8EF;
   color: #4388D8;
 }
 
@@ -187,7 +187,7 @@
 .import-panel {
   margin-top: -6rpx;
   padding: 26rpx;
-  border: 1rpx solid rgba(124, 58, 237, .18);
+  border: 1rpx solid #E6E8EA;
   border-radius: 22rpx;
   background: var(--color-card);
 }
@@ -258,9 +258,9 @@
 .ai-rule-card {
   margin-top: 34rpx;
   padding: 28rpx;
-  border: 1rpx solid rgba(124, 58, 237, .16);
+  border: 1rpx solid #E6E8EA;
   border-radius: 26rpx;
-  background: linear-gradient(145deg, rgba(124, 58, 237, .055), var(--color-card) 45%);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 1), var(--color-card) 45%);
   box-shadow: var(--shadow-sm);
 }
 
@@ -278,8 +278,8 @@
   width: 70rpx;
   height: 70rpx;
   border-radius: 20rpx;
-  background: rgba(124, 58, 237, .11);
-  color: #8056D8;
+  background: #EAF8EF;
+  color: #07C160;
   font-size: 25rpx;
   font-weight: 800;
 }
@@ -328,8 +328,8 @@
   width: 38rpx;
   height: 38rpx;
   border-radius: 50%;
-  background: rgba(124, 58, 237, .12);
-  color: #8056D8;
+  background: #EAF8EF;
+  color: #07C160;
   font-size: 20rpx;
   font-weight: 700;
 }
@@ -445,8 +445,8 @@
   box-shadow: 0 2rpx 9rpx rgba(29, 55, 45, .035);
 }
 .option-card--primary {
-  border-color: rgba(14, 145, 132, .24);
-  background: linear-gradient(135deg, rgba(14, 145, 132, .075), var(--color-card) 72%);
+  border-color: #C9EED8;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 1), var(--color-card) 72%);
 }
 .option-icon {
   width: 66rpx;
@@ -554,7 +554,7 @@
 .import-panel {
   margin-top: -3rpx;
   padding: 22rpx;
-  border-color: rgba(14, 145, 132, .2);
+  border-color: #E6E8EA;
   border-radius: 20rpx;
 }
 .panel-title {
@@ -600,7 +600,7 @@
 }
 .preview-card {
   margin-top: 20rpx;
-  border-color: rgba(14, 145, 132, .22);
+  border-color: #C9EED8;
   background: #FFFFFF;
 }
 .preview-facts {
