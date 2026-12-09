@@ -33,7 +33,7 @@ assert.ok(homeWxml.includes('wx:for="{{tools}}"') && homeWxml.includes('onToolTa
 assert.ok(homeWxml.includes('wx:for="{{customCards}}"') && homeWxml.includes('wx:for="{{deviceProfiles}}"'), 'Home must retain saved V4/V5 device configuration cards')
 assert.ok(homeWxml.includes('class="config-card create-card"') && homeWxml.includes('bind:tap="onCreateCard"'), 'New device must use the same two-column card layout and preserve its route')
 assert.ok(!homeWxml.includes('BLE DEVICE LAB') && !homeWxml.includes('YQ · DEVICE LAB'), 'Home must not show decorative English labels')
-assert.ok(homeScss.includes('background: #FFFFFF;') && homeScss.includes('#07C160') && homeScss.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'), 'Home must use white surfaces, WeChat green and a consistent two-column grid')
+assert.ok(homeScss.includes('background: #FFFFFF;') && homeScss.includes('#0EA5A0') && homeScss.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'), 'Home must use white surfaces, original YQ teal and a consistent two-column grid')
 assert.ok(!homeWxml.includes('导入配置</text>'), 'Import remains inside the new-device flow; do not add a duplicate home entry')
 
 const page = read('subpkg-custom/pages/control/index.scss')
@@ -44,13 +44,13 @@ assert.ok(page.includes('background: var(--yq-canvas, #F5F5F0);') &&
   tokens.includes('--yq-canvas: #F5F5F0;') &&
   (tokens.match(/--yq-canvas:/g) || []).length === 1,
   'All standard and sport card pages must share the single warm-white canvas token')
-assert.ok(tokens.includes('--yq-primary: #07C160;') &&
+assert.ok(tokens.includes('--yq-primary: #0EA5A0;') &&
   tokens.includes('--yq-surface-glass: #FFFFFF;') &&
   tokens.includes('--yq-text: #1A1A2E;'),
-  'All dynamic cards must use the WeChat green brand palette and opaque white surfaces')
+  'All dynamic cards must use the original YQ teal brand palette and opaque white surfaces')
 assert.ok(page.includes('.sport-hero') &&
   page.includes('background: var(--yq-surface, #FFFFFF);') &&
-  page.includes('color: var(--yq-primary, #07C160);'),
+  page.includes('color: var(--yq-primary, #0EA5A0);'),
   'Sport dashboard hero must share the warm-white surface and original teal accent')
 assert.ok(page.includes('-webkit-line-clamp: 2;'),
   'Device descriptions must be limited to two lines')
@@ -87,7 +87,7 @@ const themedComponents = [
   'control-metric', 'control-slider', 'control-text', 'control-toggle',
 ]
 const obsoleteThemeFallbacks = [
-  '#16A892', '#168F7B', '#117A69', '#0EA5A0', '#128778', '#DCE6E9',
+  '#16A892', '#168F7B', '#117A69', '#128778', '#DCE6E9',
   '#F2F7F6', '#687782', '#E3E6EA', '#F7F8F9',
 ]
 for (const name of themedComponents) {

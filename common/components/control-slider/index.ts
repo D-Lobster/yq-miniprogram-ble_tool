@@ -6,7 +6,7 @@ Component({
     control: { type: Object, value: {} as SliderControl },
     value: { type: Number, value: 0 },
     disabled: { type: Boolean, value: false },
-    accentColor: { type: String, value: '#07C160' },
+    accentColor: { type: String, value: '#0EA5A0' },
     operationState: { type: String, value: '' },
     operationText: { type: String, value: '' },
   },

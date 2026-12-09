@@ -349,7 +349,7 @@ export function createEmptyCard(): CustomBleCard {
     status: 'draft',
     name: '新控制卡片',
     icon: 'control',
-    color: '#07C160',
+    color: '#0EA5A0',
     description: '',
     gatt: {},
     protocol: createDefaultProtocol(),

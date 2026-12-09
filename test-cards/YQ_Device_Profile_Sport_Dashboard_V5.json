@@ -5,7 +5,7 @@
   "description": "运动仪表盘界面。训练数据来自 0x03 参数响应；模式操作只发送模式设置指令。",
   "controlPanel": {
     "icon": "activity",
-    "color": "#07C160",
+    "color": "#0EA5A0",
     "ui": {
       "template": "sport-dashboard"
     },

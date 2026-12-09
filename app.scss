@@ -4,16 +4,16 @@
  * 设计语言：全局基础主题 + BLE 控制页独立主题
  *
  * 全局 legacy --color-* tokens 继续兼容既有页面。
- * BLE 控制页使用独立的 YQ Neutral Premium V3.1 tokens（--yq-*）。
+ * BLE 控制页使用统一的 YQ Original Teal / Clean Warm White V3.4 tokens（--yq-*）。
  *
- * @date 2026-07-06 / Neutral Premium V3.1 added 2026-12-08
+ * @date 2026-07-06 / Original Teal V3.4 restored 2026-12-09
  */
 
 page {
   /* ====== 品牌色 ====== */
-  --color-primary:   #07C160;   /* 微信标准绿 — YQ 统一品牌色 */
+  --color-primary:   #0EA5A0;   /* YQ 原始测量青绿 — 统一品牌色 */
   --color-accent:    #6B83A6;   /* 辅助蓝 — 次级信息 */
-  --color-success:   #07C160;   /* 连接/确认 */
+  --color-success:   #059669;   /* 连接/确认 */
   --color-warning:   #D99A35;   /* 待确认/提醒 */
   --color-danger:    #D65B58;   /* 告警/错误 */
 
@@ -31,8 +31,8 @@ page {
   --color-border:    #E4E2DC;
 
   /* ====== 动态 BLE 控件设计 Tokens ====== */
-  --control-primary-soft:       rgba(7,193,96,.10);
-  --control-primary-border:     rgba(7,193,96,.24);
+  --control-primary-soft:       rgba(14,165,160,.10);
+  --control-primary-border:     rgba(14,165,160,.24);
   --control-disabled-bg:        #EEF2F1;
   --control-disabled-border:    #D3DEE1;
   --control-disabled-text:      #63717A;
@@ -44,16 +44,16 @@ page {
   /* BLE control theme is defined once below; legacy app tokens remain untouched. */
 
   /* ====== 渐变 ====== */
-  --gradient-brand:    linear-gradient(135deg, #07C160, #06AD56);
-  --gradient-accent:   linear-gradient(135deg, #06AD56, #07C160);
+  --gradient-brand:    linear-gradient(135deg, #0EA5A0, #0B8580);
+  --gradient-accent:   linear-gradient(135deg, #0B8580, #0EA5A0);
   --gradient-card:     linear-gradient(145deg, #FFFFFF 0%, #F6FAFA 100%);
-  --gradient-glow:     radial-gradient(ellipse at 50% 0%, rgba(7,193,96,0.06) 0%, transparent 70%);
+  --gradient-glow:     radial-gradient(ellipse at 50% 0%, rgba(14,165,160,0.06) 0%, transparent 70%);
 
   /* ====== 柔和空间阴影 ====== */
   --shadow-sm: 0 2rpx 8rpx rgba(43,70,81,.035);
   --shadow-md: 0 4rpx 16rpx rgba(43,70,81,.055);
   --shadow-lg: 0 8rpx 24rpx rgba(43,70,81,.075);
-  --shadow-glow: 0 0 14rpx rgba(7,193,96,.09);
+  --shadow-glow: 0 0 14rpx rgba(14,165,160,.09);
 
   /* ====== 圆角 ====== */
   --radius-sm:   8rpx;
@@ -77,7 +77,7 @@ page {
   --transition-normal: 250ms ease;
   --transition-slow:   400ms ease;
 
-  /* ====== WeChat Green · Clean White UI V3.3 ======
+  /* ====== YQ Original Teal · Clean Warm White UI V3.4 ======
    * Shared by every V4 Custom BLE Card and V5 Device Profile control page.
    * Restore the original Lucid Instrument palette; no translucent canvas tint.
    */
@@ -88,13 +88,13 @@ page {
   --yq-surface-raised: #FFFFFF;
   --yq-surface-glass: #FFFFFF;
   --yq-border-glass: #E4E2DC;
-  --yq-primary: #07C160;
-  --yq-primary-strong: #06AD56;
-  --yq-primary-pressed: #059A4C;
-  --yq-primary-soft: #EAF8EF;
-  --yq-primary-border: #C9EED8;
+  --yq-primary: #0EA5A0;
+  --yq-primary-strong: #0B8580;
+  --yq-primary-pressed: #096E6A;
+  --yq-primary-soft: #E8F4F2;
+  --yq-primary-border: #C5E4E1;
   --yq-secondary: #787C8E;
-  --yq-primary-rgb: 7, 193, 96;
+  --yq-primary-rgb: 14, 165, 160;
   --yq-text: #1A1A2E;
   --yq-text-secondary: #787C8E;
   --yq-text-muted: #A5A8B5;
@@ -118,7 +118,7 @@ page {
   --yq-disabled-border: #E4E2DC;
   --yq-disabled-text: #787C8E;
   --yq-icon-bg: #F3F2ED;
-  --yq-icon-color: #07C160;
+  --yq-icon-color: #0EA5A0;
   --yq-shadow-control: 0 2rpx 8rpx rgba(26,26,46,.035);
   --yq-shadow-card: 0 3rpx 10rpx rgba(26,26,46,.035), 0 12rpx 26rpx rgba(26,26,46,.03);
   --yq-shadow-raised: 0 7rpx 20rpx rgba(26,26,46,.06);
@@ -180,7 +180,7 @@ page {
 }
 .input-field:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 2rpx rgba(7,193,96,0.08);
+  box-shadow: 0 0 0 2rpx rgba(14,165,160,0.08);
   outline: none;
 }
 .input-field::placeholder {
@@ -251,8 +251,8 @@ page {
 
 /* ====== Glow 关键帧动画 ====== */
 @keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 6rpx rgba(7,193,96,0.15); }
-  50%      { box-shadow: 0 0 14rpx rgba(7,193,96,0.30); }
+  0%, 100% { box-shadow: 0 0 6rpx rgba(14,165,160,0.10); }
+  50%      { box-shadow: 0 0 14rpx rgba(14,165,160,0.20); }
 }
 
 @keyframes fade-in-up {

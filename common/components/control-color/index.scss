@@ -25,8 +25,8 @@
   width: 52rpx;
   height: 52rpx;
   border-radius: 16rpx;
-  background: var(--yq-primary-soft, #EAF8EF);
-  color: var(--yq-primary-strong, #06AD56);
+  background: var(--yq-primary-soft, #E8F4F2);
+  color: var(--yq-primary-strong, #0B8580);
 }
 .control-copy {
   display: flex;
@@ -80,10 +80,10 @@
   min-height: 68rpx;
   margin: 0;
   padding: 0 20rpx;
-  border: 1rpx solid var(--yq-primary-border, #C7E6E2);
+  border: 1rpx solid var(--yq-primary-border, #C5E4E1);
   border-radius: 14rpx;
-  background: var(--yq-primary-soft, #EAF8EF);
-  color: var(--yq-primary-strong, #06AD56);
+  background: var(--yq-primary-soft, #E8F4F2);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 22rpx;
   font-weight: 700;
   line-height: 66rpx;
@@ -119,9 +119,9 @@ button.color-send-button.color-send-button--disabled {
   font-size: 20rpx;
 }
 .color-preset-option.selected {
-  border-color: var(--yq-primary-border, #C7E6E2);
-  background: var(--yq-primary-soft, #EAF8EF);
-  color: var(--yq-primary-strong, #06AD56);
+  border-color: var(--yq-primary-border, #C5E4E1);
+  background: var(--yq-primary-soft, #E8F4F2);
+  color: var(--yq-primary-strong, #0B8580);
 }
 .color-preset {
   width: 30rpx;

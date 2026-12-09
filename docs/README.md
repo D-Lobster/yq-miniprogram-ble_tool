@@ -44,7 +44,7 @@
 
 | 文档 | 用途 |
 |---|---|
-| [YQ_SMART_BLE_UI_DESIGN_SYSTEM_V3.md](YQ_SMART_BLE_UI_DESIGN_SYSTEM_V3.md) | **当前 UI 设计规范**：微信标准绿、卡片、布局和动态控制界面 |
+| [YQ_SMART_BLE_UI_DESIGN_SYSTEM_V3.md](YQ_SMART_BLE_UI_DESIGN_SYSTEM_V3.md) | **当前 UI 设计规范**：原始 YQ 测量青绿 #0EA5A0、卡片、布局和动态控制界面 |
 | [UI_DESIGN_SYSTEM_V1.md](UI_DESIGN_SYSTEM_V1.md) | V1 历史设计基线，保留用于理解既有原型和演进过程 |
 
 ## 5. 研发入口

@@ -606,7 +606,7 @@
 /* ===== YQ Original Teal / Clean Warm White V3.2 · runtime control theme ===== */
 .page {
   /* Compatibility aliases used by the existing control page. */
-  --color-primary: var(--yq-primary, #07C160);
+  --color-primary: var(--yq-primary, #0EA5A0);
   --color-success: var(--yq-success, #059669);
   --color-warning: var(--yq-warning, #D97706);
   --color-danger: var(--yq-danger, #DC2626);
@@ -617,8 +617,8 @@
   --color-desc: var(--yq-text-secondary, #787C8E);
   --color-muted: var(--yq-text-muted, #A5A8B5);
   --color-border: var(--yq-border, #E4E2DC);
-  --control-primary-soft: var(--yq-primary-soft, #EAF8EF);
-  --control-primary-border: var(--yq-primary-border, #C7E6E2);
+  --control-primary-soft: var(--yq-primary-soft, #E8F4F2);
+  --control-primary-border: var(--yq-primary-border, #C5E4E1);
   --control-disabled-bg: var(--yq-disabled-bg, #F3F2ED);
   --control-disabled-border: var(--yq-disabled-border, #E4E2DC);
   --control-disabled-text: var(--yq-disabled-text, #787C8E);
@@ -632,7 +632,7 @@
 .control-page-identity { margin: 0 2rpx; }
 .page-kicker {
   margin-bottom: 12rpx;
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 18rpx;
   font-weight: 800;
   letter-spacing: .16em;
@@ -653,7 +653,7 @@
 .connection-status {
   min-height: 88rpx;
   padding: 8rpx 16rpx;
-  border: 1rpx solid var(--yq-primary-border, #C7E6E2);
+  border: 1rpx solid var(--yq-primary-border, #C5E4E1);
   border-radius: 28rpx;
   background: var(--yq-surface-soft, #F8F8F4);
   box-shadow: 0 2rpx 7rpx rgba(28,39,34,.025);
@@ -673,8 +673,8 @@
   height: 56rpx;
   margin-right: 16rpx;
   border-radius: 18rpx;
-  background: var(--yq-primary-soft, #EAF8EF);
-  color: var(--yq-primary-strong, #06AD56);
+  background: var(--yq-primary-soft, #E8F4F2);
+  color: var(--yq-primary-strong, #0B8580);
 }
 .connection-copy { flex-direction: column; align-items: flex-start; gap: 4rpx; }
 .connection-status-text { font-size: 25rpx; font-weight: 750; }
@@ -696,9 +696,9 @@
 }
 .connection-chevron { width: 28rpx; height: 32rpx; }
 .connection-status--idle,
-.connection-status--disconnected { border-color: var(--yq-primary-border, #C7E6E2); background: var(--yq-surface-soft, #F8F8F4); }
+.connection-status--disconnected { border-color: var(--yq-primary-border, #C5E4E1); background: var(--yq-surface-soft, #F8F8F4); }
 .connection-status--idle .connection-symbol,
-.connection-status--disconnected .connection-symbol { background: var(--yq-primary-soft, #EAF8EF); color: var(--yq-primary-strong, #06AD56); }
+.connection-status--disconnected .connection-symbol { background: var(--yq-primary-soft, #E8F4F2); color: var(--yq-primary-strong, #0B8580); }
 .connection-status--ready { border-color: var(--yq-success-border, #CFE8D8); background: var(--yq-success-soft, #ECF7F0); }
 .connection-status--ready .connection-symbol { background: var(--yq-success-soft, #ECF7F0); color: var(--yq-success, #059669); }
 .connection-status--connecting,
@@ -728,7 +728,7 @@
 .control-section { margin-bottom: 44rpx; }
 .section-head { margin: 0 4rpx 20rpx; }
 .section-heading { gap: 14rpx; }
-.section-mark { width: 8rpx; min-height: 36rpx; background: var(--yq-primary, #07C160); }
+.section-mark { width: 8rpx; min-height: 36rpx; background: var(--yq-primary, #0EA5A0); }
 .section-title { font-size: 32rpx; font-weight: 780; letter-spacing: -.02em; }
 .section-description { font-size: 19rpx; line-height: 1.45; }
 .control-list--grid { width: calc(100% + 18rpx); margin: 0 -9rpx; }
@@ -842,7 +842,7 @@
 .page-kicker {
   display: block;
   margin: 0 0 7rpx;
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 17rpx;
   font-weight: 800;
   line-height: 1.3;
@@ -939,7 +939,7 @@
   margin: 0;
   border-radius: 17rpx;
   background: var(--yq-success-soft, #ECF7F0);
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
 }
 .connection-copy {
   display: flex;
@@ -995,7 +995,7 @@
 .connection-status--idle .connection-symbol,
 .connection-status--disconnected .connection-symbol {
   background: var(--yq-success-soft, #ECF7F0);
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
 }
 .connection-status--ready {
   border-color: var(--yq-success-border, #CFE8D8);
@@ -1079,7 +1079,7 @@ button.connection-status[disabled] {
   width: 6rpx;
   min-height: 32rpx;
   border-radius: 999rpx;
-  background: var(--yq-primary, #07C160);
+  background: var(--yq-primary, #0EA5A0);
 }
 .section-heading-copy {
   gap: 4rpx;
@@ -1140,7 +1140,7 @@ button.connection-status[disabled] {
 .advanced-head { padding: 23rpx 24rpx; }
 .advanced-title { color: var(--yq-text, #1A1A2E); font-size: 25rpx; font-weight: 720; }
 .advanced-description { color: var(--yq-text-secondary, #787C8E); font-size: 19rpx; }
-.advanced-toggle { color: var(--yq-primary-strong, #06AD56); font-size: 20rpx; }
+.advanced-toggle { color: var(--yq-primary-strong, #0B8580); font-size: 20rpx; }
 .advanced-content { padding: 0 20rpx 20rpx; }
 
 @media screen and (max-width: 360px) {
@@ -1221,7 +1221,7 @@ button.connection-status[disabled] {
   min-width: 0;
 }
 .sport-kicker {
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 17rpx;
   font-weight: 800;
   letter-spacing: .15em;
@@ -1298,7 +1298,7 @@ button.connection-status[disabled] {
 }
 .sport-connection-action {
   flex: none;
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 21rpx;
   font-weight: 700;
 }
@@ -1306,7 +1306,7 @@ button.connection-status[disabled] {
   display: flex;
   justify-content: flex-end;
   margin: -6rpx 8rpx 4rpx;
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 20rpx;
   font-weight: 650;
 }
@@ -1339,7 +1339,7 @@ button.connection-status[disabled] {
   font-weight: 700;
 }
 .sport-hero-state {
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 16rpx;
   font-weight: 750;
   letter-spacing: .08em;
@@ -1360,7 +1360,7 @@ button.connection-status[disabled] {
   gap: 12rpx;
 }
 .sport-hero-value {
-  color: var(--yq-primary, #07C160);
+  color: var(--yq-primary, #0EA5A0);
   font-family: var(--font-mono);
   font-size: 104rpx;
   font-weight: 800;
@@ -1368,7 +1368,7 @@ button.connection-status[disabled] {
   letter-spacing: -.045em;
 }
 .sport-hero-unit {
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 28rpx;
   font-weight: 650;
 }
@@ -1403,10 +1403,10 @@ button.connection-status[disabled] {
   min-width: 150rpx;
   min-height: 64rpx;
   padding: 0 18rpx;
-  border: 1rpx solid var(--yq-primary-border, #C7E6E2);
+  border: 1rpx solid var(--yq-primary-border, #C5E4E1);
   border-radius: 16rpx;
-  background: var(--yq-primary-soft, #EAF8EF);
-  color: var(--yq-primary-strong, #06AD56);
+  background: var(--yq-primary-soft, #E8F4F2);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 21rpx;
   font-weight: 700;
 }
@@ -1516,8 +1516,8 @@ button.connection-status[disabled] {
   width: 46rpx;
   height: 46rpx;
   border-radius: 15rpx;
-  background: #EAF8EF;
-  color: var(--yq-primary-strong, #06AD56);
+  background: #E8F4F2;
+  color: var(--yq-primary-strong, #0B8580);
   font-family: var(--font-mono);
   font-size: 18rpx;
   font-weight: 800;
@@ -1542,7 +1542,7 @@ button.connection-status[disabled] {
 }
 .sport-mode-feedback {
   flex: none;
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 17rpx;
   font-weight: 700;
 }
@@ -1575,7 +1575,7 @@ button.connection-status[disabled] {
   font-size: 18rpx;
 }
 .sport-tools-toggle {
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 20rpx;
   font-weight: 700;
 }
@@ -1614,13 +1614,13 @@ button.connection-status[disabled] {
 }
 .sport-tool-action {
   flex: none;
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-size: 19rpx;
   font-weight: 700;
 }
 .sport-tool-value {
   flex: none;
-  color: var(--yq-primary-strong, #06AD56);
+  color: var(--yq-primary-strong, #0B8580);
   font-family: var(--font-mono);
   font-size: 24rpx;
   font-weight: 750;

@@ -1,4 +1,4 @@
-/** 首页：微信原生工具风格 / WeChat Green */
+/** 首页：YQ 原始测量青绿 / 暖白工具风格 */
 .page {
   box-sizing: border-box;
   min-height: 100vh;
@@ -48,12 +48,12 @@
 }
 
 .ble-state--ready {
-  border-color: #C9EED8;
-  background: #F0FBF4;
-  color: #079B4E;
+  border-color: #CFE8D8;
+  background: #ECF7F0;
+  color: #059669;
 }
 
-.ble-state--ready .ble-state-dot { background: #07C160; }
+.ble-state--ready .ble-state-dot { background: #059669; }
 
 .page-title {
   display: block;
@@ -97,7 +97,7 @@
   width: 6rpx;
   height: 30rpx;
   border-radius: 4rpx;
-  background: #07C160;
+  background: #0EA5A0;
 }
 
 .section-title-text {
@@ -154,8 +154,8 @@
   width: 80rpx;
   height: 80rpx;
   border-radius: 18rpx;
-  background: #EAF8EF;
-  color: #07C160;
+  background: #E8F4F2;
+  color: #0EA5A0;
 }
 
 .tool-card-copy,
@@ -382,7 +382,7 @@
   white-space: nowrap;
 }
 
-.config-status--ready { color: #079B4E; }
+.config-status--ready { color: #059669; }
 
 .create-icon {
   border-radius: 18rpx;

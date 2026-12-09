@@ -5,7 +5,7 @@
   "description": "TS8001/TS8801门锁ASCII协议测试；FFF0服务，FFF1写入，FFF2通知，CRLF分帧。",
   "controlPanel": {
     "icon": "lock",
-    "color": "#07C160",
+    "color": "#0EA5A0",
     "protocol": {
       "checksum": {
         "algorithm": "none",
