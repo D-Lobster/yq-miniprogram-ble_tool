@@ -25,22 +25,22 @@ type HomeToolEntry = ToolEntry & {
 const TOOL_CARD_COPY: Record<string, Pick<HomeToolEntry, 'displayName' | 'displayDescription' | 'badgeText'>> = {
   tpms: {
     displayName: '胎压监测',
-    displayDescription: '胎压传感器数据监测',
+    displayDescription: '胎压传感器数据',
     badgeText: '监测',
   },
   ring: {
     displayName: '智能戒指',
-    displayDescription: '心率/血氧/步数健康监测',
+    displayDescription: '心率、血氧与步数',
     badgeText: '健康',
   },
   ota: {
     displayName: 'OTA 升级',
-    displayDescription: '通过 BLE 升级设备固件',
+    displayDescription: 'BLE 固件升级',
     badgeText: '升级',
   },
   debug: {
     displayName: '文件传输',
-    displayDescription: 'JPGU 帧协议图片/文件下发',
+    displayDescription: 'JPGU 图片与文件下发',
     badgeText: '传输',
   },
 }

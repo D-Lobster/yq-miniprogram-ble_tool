@@ -35,6 +35,25 @@ assert.ok(homeWxml.includes('class="config-card create-card"') && homeWxml.inclu
 assert.ok(!homeWxml.includes('BLE DEVICE LAB') && !homeWxml.includes('YQ · DEVICE LAB'), 'Home must not show decorative English labels')
 assert.ok(homeScss.includes('background: #FFFFFF;') && homeScss.includes('#0EA5A0') && homeScss.includes('grid-template-columns: repeat(2, minmax(0, 1fr));'), 'Home must use white surfaces, original YQ teal and a consistent two-column grid')
 assert.ok(!homeWxml.includes('导入配置</text>'), 'Import remains inside the new-device flow; do not add a duplicate home entry')
+assert.ok(/class="header-topline">\s*<text class="page-title">BLE 工具<\/text>/.test(homeWxml), 'Title and Bluetooth status must share the compact header row')
+assert.ok(!homeWxml.includes('class="section-mark"'), 'Avoid redundant decorative section markers')
+assert.ok(homeScss.includes('min-height: 224rpx;') && !homeScss.includes('height: 272rpx;'), 'Home cards must use the compact, content-aware layout')
+assert.ok(homeWxml.includes('class="icon-ring"') && homeScss.includes('.create-card .config-name'), 'Device-specific icon and creation affordance must remain distinguishable')
+assert.ok(homeWxml.includes('tool-icon--{{item.manifest.id}}'), 'Tool icons must receive a semantic per-tool color class')
+for (const colorClass of ['.tool-icon--tpms', '.tool-icon--ring', '.tool-icon--ota', '.tool-icon--debug']) {
+  assert.ok(homeScss.includes(colorClass), 'Missing muted functional color: ' + colorClass)
+}
+assert.ok(!homeScss.includes('linear-gradient') && !homeScss.includes('radial-gradient'), 'Home must not use decorative gradient washes')
+assert.ok(!homeWxml.includes('onSearchTap') && !homeWxml.includes('onMoreTap'), 'Home must not add fake search or menu actions')
+assert.ok(homeWxml.includes('class="config-empty-card"') && homeWxml.includes('bind:tap="onCreateCard"'), 'Zero-config state must use a full-width create action')
+assert.ok(homeWxml.includes('wx:else class="config-grid"'), 'Saved configurations must retain the two-column grid')
+assert.ok(homeScss.includes('background: #F5F6F5;') && homeScss.includes('background: #FFFFFF;'), 'Home must separate the neutral page canvas from white work cards')
+assert.ok(homeScss.includes('min-height: 224rpx;') && homeScss.includes('border-radius: 24rpx;'), 'Tool cards must have a deliberate, consistent touch target and softer radius')
+assert.ok(homeScss.includes('width: 68rpx;') && homeScss.includes('font-size: 30rpx;') && homeScss.includes('font-size: 23rpx;'), 'Tool icon, title and description must remain legible at phone scale')
+assert.ok(homeScss.includes('.config-empty-card .config-chevron') && homeScss.includes('translateY(-50%) rotate(45deg)'), 'The full-width create action chevron must be vertically centered')
+
+
+
 
 const page = read('subpkg-custom/pages/control/index.scss')
 assert.ok(page.includes('.control-surface--action') && page.includes('.control-surface--metric'),
