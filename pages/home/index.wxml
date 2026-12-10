@@ -33,19 +33,10 @@
         hover-stay-time="80"
       >
         <view class="tool-icon tool-icon--{{item.manifest.id}}" aria-hidden="true">
-          <view class="icon-gauge" wx:if="{{item.manifest.id === 'tpms'}}"></view>
-          <view class="icon-ring" wx:elif="{{item.manifest.id === 'ring'}}">
-            <view class="ring-inner"></view>
-          </view>
-          <view class="icon-upload" wx:elif="{{item.manifest.id === 'ota'}}">
-            <view class="upload-arrow"></view>
-            <view class="upload-tray"></view>
-          </view>
-          <view class="icon-file" wx:else>
-            <view class="file-fold"></view>
-            <view class="file-line file-line--one"></view>
-            <view class="file-line file-line--two"></view>
-          </view>
+          <image wx:if="{{item.manifest.id === 'tpms'}}" class="tool-symbol" src="/images/home/tpms.png" mode="aspectFit" />
+          <image wx:elif="{{item.manifest.id === 'ring'}}" class="tool-symbol" src="/images/home/ring.png" mode="aspectFit" />
+          <image wx:elif="{{item.manifest.id === 'ota'}}" class="tool-symbol" src="/images/home/ota.png" mode="aspectFit" />
+          <image wx:else class="tool-symbol" src="/images/home/file-transfer.png" mode="aspectFit" />
         </view>
 
         <view class="tool-card-copy">

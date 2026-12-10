@@ -38,19 +38,50 @@ assert.ok(!homeWxml.includes('导入配置</text>'), 'Import remains inside the 
 assert.ok(/class="header-topline">\s*<text class="page-title">BLE 工具<\/text>/.test(homeWxml), 'Title and Bluetooth status must share the compact header row')
 assert.ok(!homeWxml.includes('class="section-mark"'), 'Avoid redundant decorative section markers')
 assert.ok(homeScss.includes('min-height: 224rpx;') && !homeScss.includes('height: 272rpx;'), 'Home cards must use the compact, content-aware layout')
-assert.ok(homeWxml.includes('class="icon-ring"') && homeScss.includes('.create-card .config-name'), 'Device-specific icon and creation affordance must remain distinguishable')
-assert.ok(homeWxml.includes('tool-icon--{{item.manifest.id}}'), 'Tool icons must receive a semantic per-tool color class')
-for (const colorClass of ['.tool-icon--tpms', '.tool-icon--ring', '.tool-icon--ota', '.tool-icon--debug']) {
-  assert.ok(homeScss.includes(colorClass), 'Missing muted functional color: ' + colorClass)
+assert.ok(homeWxml.includes('class="tool-symbol"') && homeScss.includes('.create-card .config-name'), 'Device-specific icon and creation affordance must remain distinguishable')
+assert.ok(homeWxml.includes('tool-icon--{{item.manifest.id}}'), 'Tool icons must retain a semantic per-tool hook')
+for (const icon of ['tpms', 'ring', 'ota', 'file-transfer']) {
+  assert.ok(homeWxml.includes('/images/home/' + icon + '.png'), 'Missing home tool icon route: ' + icon)
+  assert.ok(fs.existsSync(path.join(root, 'images/home/' + icon + '.png')), 'Missing local home tool icon asset: ' + icon)
 }
-assert.ok(!homeScss.includes('linear-gradient') && !homeScss.includes('radial-gradient'), 'Home must not use decorative gradient washes')
+for (const [colorClass, background] of [
+  ['.tool-icon--tpms', '#FBF0E4'],
+  ['.tool-icon--ring', '#E9F4EE'],
+  ['.tool-icon--ota', '#EBF2F9'],
+  ['.tool-icon--debug', '#F1ECF7'],
+]) {
+  assert.ok(homeScss.includes(colorClass) && homeScss.includes('background: ' + background + ';'), 'Missing low-saturation tool color: ' + colorClass)
+}
+const homeCardRuleStart = homeScss.indexOf('.tool-card,')
+const homeCardRuleEnd = homeScss.indexOf('}', homeCardRuleStart)
+const homeCardRule = homeScss.slice(homeCardRuleStart, homeCardRuleEnd)
+assert.ok(homeCardRuleStart >= 0 && !homeCardRule.includes('gradient') && homeCardRule.includes('background: #FFFFFF;'), 'Home work cards must retain solid white surfaces without decorative gradients')
+assert.ok(!homeScss.includes('repeating-radial-gradient') && !homeScss.includes('.page::before'), 'Home must not regress to decorative background rings')
 assert.ok(!homeWxml.includes('onSearchTap') && !homeWxml.includes('onMoreTap'), 'Home must not add fake search or menu actions')
 assert.ok(homeWxml.includes('class="config-empty-card"') && homeWxml.includes('bind:tap="onCreateCard"'), 'Zero-config state must use a full-width create action')
 assert.ok(homeWxml.includes('wx:else class="config-grid"'), 'Saved configurations must retain the two-column grid')
 assert.ok(homeScss.includes('background: #F5F6F5;') && homeScss.includes('background: #FFFFFF;'), 'Home must separate the neutral page canvas from white work cards')
-assert.ok(homeScss.includes('min-height: 224rpx;') && homeScss.includes('border-radius: 24rpx;'), 'Tool cards must have a deliberate, consistent touch target and softer radius')
-assert.ok(homeScss.includes('width: 68rpx;') && homeScss.includes('font-size: 30rpx;') && homeScss.includes('font-size: 23rpx;'), 'Tool icon, title and description must remain legible at phone scale')
+assert.ok(homeScss.includes('min-height: 224rpx;') && homeScss.includes('border-radius: 20rpx;'), 'Tool cards must have a deliberate, consistent touch target and restrained radius')
+assert.ok(homeScss.includes('width: 76rpx;') && homeScss.includes('font-size: 32rpx;') && homeScss.includes('font-size: 24rpx;'), 'Tool icon, title and description must remain legible at phone scale')
+assert.ok(homeScss.includes('.tool-symbol') && homeScss.includes('width: 50rpx;'), 'Tool pictograms must retain their consistent optical size')
 assert.ok(homeScss.includes('.config-empty-card .config-chevron') && homeScss.includes('translateY(-50%) rotate(45deg)'), 'The full-width create action chevron must be vertically centered')
+
+const createCardRuleStart = homeScss.indexOf('.config-card.create-card {')
+const createCardRuleEnd = homeScss.indexOf('}', createCardRuleStart)
+const createCardRule = homeScss.slice(createCardRuleStart, createCardRuleEnd)
+assert.ok(createCardRuleStart >= 0 && createCardRule.includes('background: #FFFFFF;') && !createCardRule.includes('#0B8580'), 'Configured-state create card must stay white instead of a filled brand card')
+const emptyCardRuleStart = homeScss.indexOf('.config-empty-card {')
+const emptyCardRuleEnd = homeScss.indexOf('}', emptyCardRuleStart)
+const emptyCardRule = homeScss.slice(emptyCardRuleStart, emptyCardRuleEnd)
+assert.ok(emptyCardRuleStart >= 0 && emptyCardRule.includes('background: #FFFFFF;') && !emptyCardRule.includes('#0B8580'), 'Zero-state create card must stay white instead of a filled brand card')
+assert.ok(homeScss.includes('.create-card .create-icon') && homeScss.includes('background: #E8F4F2;'), 'Create affordance must use a light teal icon surface')
+assert.ok(homeScss.includes('.create-card .config-name { color: #0B8580; }') && homeScss.includes('.config-empty-title') && homeScss.includes('color: #0B8580;'), 'Create action labels must use restrained YQ teal')
+assert.ok(homeScss.includes('.config-status {') && homeScss.includes('.config-status--ready {') && homeScss.includes('background: #E9F5F1;'), 'Configuration status must remain a lightweight state label')
+assert.ok(homeScss.includes('.config-grid .config-card { min-height: 208rpx; }') && homeScss.includes('.config-section { margin-top: 34rpx; }'), 'Configuration cards and section rhythm must stay compact')
+assert.ok(homeScss.includes('padding-bottom: calc(env(safe-area-inset-bottom) + 40rpx);'), 'Home must retain bounded bottom breathing room')
+assert.ok(homeScss.includes('.tool-card-copy') && homeScss.includes('margin-top: 12rpx;'), 'Tool icon and copy spacing must remain balanced')
+assert.ok(homeWxml.includes('bind:longpress="onCustomCardLongPress"') && homeWxml.includes('bind:longpress="onDeviceProfileLongPress"'), 'Long-press configuration management must remain available')
+assert.ok(homeWxml.includes('item.controls.length') && homeWxml.includes('item.device ? item.device.name'), 'Configuration binding and control count must remain data-driven')
 
 
 
@@ -122,7 +153,7 @@ assert.ok(read('common/components/control-button/index.scss').includes('button.a
   read('common/components/control-button/index.scss').includes('color: var(--control-disabled-text) !important'),
   'Native WeChat disabled button styles must not wash out action text')
 const actionButtonStyles = read('common/components/control-button/index.scss')
-assert.ok(actionButtonStyles.includes('.action-button--disabled {\n  border-color: var(--yq-disabled-border') &&
+assert.ok(/\.action-button--disabled \{\r?\n  border-color: var\(--yq-disabled-border/.test(actionButtonStyles) &&
   actionButtonStyles.includes('background: var(--yq-surface, #FFFFFF);'),
   'Disconnected action tiles must retain a white, clearly separated surface')
 assert.ok(actionButtonStyles.includes('.action-button--disabled .action-label { color: var(--control-disabled-text); }'),

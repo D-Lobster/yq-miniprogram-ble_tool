@@ -40,7 +40,7 @@ assert.ok(identityPosition >= 0 && managementPosition > identityPosition && tool
   'Device identity and management must precede the full-width connection entry and control sections')
 
 const controlScss = read('subpkg-custom/pages/control/index.scss')
-const headerStyle = controlScss.match(/\.device-header \{\n  box-sizing: border-box;[\s\S]*?\n\}/)
+const headerStyle = controlScss.match(/\.device-header \{\r?\n  box-sizing: border-box;[\s\S]*?\r?\n\}/)
 assert.ok(headerStyle && headerStyle[0].includes('background: linear-gradient') &&
   headerStyle[0].includes('rgba(255,255,255'),
   'The device header must be a distinct translucent white-glass summary surface')
