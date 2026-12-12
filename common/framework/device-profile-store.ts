@@ -6,6 +6,7 @@
 import { cloneDeviceProfile, validateDeviceProfile } from './device-profile-types'
 import type { DeviceProfileV5 } from './device-profile-types'
 import { migrateV4CardToDeviceProfile } from './device-profile-migration'
+import { createId } from './custom-card-types'
 import type { CustomBleCard } from './custom-card-types'
 import { parseDeviceProfileText, serializeDeviceProfile } from './device-profile-transfer'
 
@@ -91,6 +92,18 @@ export class DeviceProfileStore {
     profiles.push(profile)
     writeEnvelope({ schemaVersion: 5, profiles })
     return cloneDeviceProfile(profile)
+  }
+
+  duplicate(id: string): DeviceProfileV5 {
+    const profiles = this.list()
+    const source = profiles.find(profile => profile.id === id)
+    if (!source) throw new Error('找不到要复制的设备配置')
+    const copy = cloneDeviceProfile(source)
+    copy.id = createId('profile')
+    if (profiles.some(profile => profile.id === copy.id)) throw new Error('配置 ID 冲突，请重试')
+    copy.name = source.name.slice(0, 61).replace(/[\uD800-\uDBFF]$/, '') + ' 副本'
+    delete copy.observedDevice
+    return this.save(copy)
   }
 
   /** Explicitly migrate and persist one existing V4 card without changing that card. */

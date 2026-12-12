@@ -5,9 +5,7 @@
     <view class="action-icon"><control-icon wx:if="{{control.ui && control.ui.emphasis === 'primary'}}" name="{{iconName}}" size="large" tone="inverse" /><control-icon wx:else name="{{iconName}}" size="large" tone="primary" /></view>
     <view class="action-copy">
       <text class="action-label">{{operationState === 'sending' || operationState === 'waiting' ? '处理中' : control.label}}</text>
-      <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
     </view>
-    <view class="action-arrow"><control-icon name="chevron-right" size="small" tone="muted" /></view>
   </button>
   <text wx:if="{{operationState}}" class="control-status control-status--{{operationState}}">{{operationText}}</text>
 </view>

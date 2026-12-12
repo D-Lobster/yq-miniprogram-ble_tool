@@ -1,18 +1,20 @@
 <view class="page {{isSportDashboard ? 'page--sport' : ''}}" wx:if="{{card}}">
+  <view wx:if="{{previewOnly}}" class="preview-strip">
+    <text>离线预览 · {{sampleMode ? '示例数据' : '未连接'}}</text>
+    <button bindtap="onSampleToggle">{{sampleMode ? '查看未连接' : '查看示例数据'}}</button>
+  </view>
   <view wx:if="{{isSportDashboard}}" class="sport-dashboard">
     <view class="sport-header">
       <view class="sport-brand">
-        <text class="sport-kicker">YQ SMART SPORT / TRAINING</text>
         <text class="sport-title">{{card.name}}</text>
-        <text wx:if="{{card.description}}" class="sport-subtitle">{{card.description}}</text>
       </view>
-      <view class="sport-device-manage" bindtap="onDeviceManagementTap">
+      <view wx:if="{{!previewOnly}}" class="sport-device-manage" bindtap="onDeviceManagementTap">
         <control-icon name="settings" size="small" tone="muted" />
         <text>设备</text>
       </view>
     </view>
 
-    <view class="sport-connection sport-connection--{{state}}" bindtap="onConnectTap">
+    <view wx:if="{{!previewOnly}}" class="sport-connection sport-connection--{{state}}" bindtap="onConnectTap">
       <view class="sport-connection-left">
         <view class="sport-connection-dot"></view>
         <view class="sport-connection-copy">
@@ -41,7 +43,7 @@
           <text class="sport-duration-value">{{sportRuntimeText}}</text>
         </view>
         <view wx:if="{{sportLayout.primaryAction}}" class="sport-refresh {{state !== 'ready' ? 'sport-refresh--disabled' : ''}}" bindtap="onSportButtonTap" data-id="{{sportLayout.primaryAction.id}}">
-          <text>{{sportLayout.primaryAction.label}}</text>
+          <text>{{controlStateTexts[sportLayout.primaryAction.id] || sportLayout.primaryAction.label}}</text>
         </view>
       </view>
     </view>
@@ -60,19 +62,17 @@
       <view class="sport-section-head">
         <view class="sport-section-copy">
           <text class="sport-section-title">{{sportLayout.modeTitle}}</text>
-          <text wx:if="{{sportLayout.modeDescription}}" class="sport-section-description">{{sportLayout.modeDescription}}</text>
         </view>
         <text class="sport-section-count">{{sportLayout.modes.length}} 项</text>
       </view>
       <view class="sport-mode-grid">
         <view wx:for="{{sportLayout.modes}}" wx:for-item="item" wx:for-index="index" wx:key="id"
           class="sport-mode-card {{state !== 'ready' ? 'sport-mode-card--disabled' : ''}}" bindtap="onSportButtonTap" data-id="{{item.id}}">
-          <view class="sport-mode-number">0{{index + 1}}</view>
+          <view class="sport-mode-number">{{index < 9 ? '0' : ''}}{{index + 1}}</view>
           <view class="sport-mode-copy">
             <text class="sport-mode-title">{{item.label}}</text>
-            <text wx:if="{{item.description}}" class="sport-mode-description">{{item.description}}</text>
           </view>
-          <text class="sport-mode-feedback">{{state !== 'ready' ? '需连接' : (controlStateTexts[item.id] || '选择')}}</text>
+          <text wx:if="{{controlStateTexts[item.id]}}" class="sport-mode-feedback">{{controlStateTexts[item.id]}}</text>
         </view>
       </view>
     </view>
@@ -81,7 +81,6 @@
       <view class="sport-tools-head" bindtap="onToggleSportTools">
         <view class="sport-tools-copy">
           <text class="sport-tools-title">{{sportLayout.utilityTitle}}</text>
-          <text wx:if="{{sportLayout.utilityDescription}}" class="sport-tools-description">{{sportLayout.utilityDescription}}</text>
         </view>
         <text class="sport-tools-toggle">{{sportToolsExpanded ? '收起' : '展开'}}</text>
       </view>
@@ -90,14 +89,12 @@
           <view wx:if="{{item.type === 'button'}}" class="sport-tool-item" bindtap="onSportButtonTap" data-id="{{item.id}}">
             <view class="sport-tool-copy">
               <text class="sport-tool-title">{{item.label}}</text>
-              <text wx:if="{{item.description}}" class="sport-tool-description">{{item.description}}</text>
             </view>
-            <text class="sport-tool-action">{{state !== 'ready' ? '需连接' : (controlStateTexts[item.id] || '发送')}}</text>
+            <text wx:if="{{controlStateTexts[item.id]}}" class="sport-tool-action">{{controlStateTexts[item.id]}}</text>
           </view>
           <view wx:elif="{{item.type === 'display'}}" class="sport-tool-status">
             <view class="sport-tool-copy">
               <text class="sport-tool-title">{{item.label}}</text>
-              <text wx:if="{{item.description}}" class="sport-tool-description">{{item.description}}</text>
             </view>
             <text class="sport-tool-value">{{controlValues[item.id]}}</text>
           </view>
@@ -108,16 +105,15 @@
     <view wx:if="{{sportFallbackSections.length > 0}}" class="sport-fallback-controls">
       <text class="sport-fallback-title">其他设备功能</text>
       <view wx:for="{{sportFallbackSections}}" wx:for-item="section" wx:key="id" class="control-section">
-        <view class="section-head">
+        <view class="section-head {{section.folded ? 'fold-head' : ''}}" bindtap="onSectionTap" data-id="{{section.id}}">
           <view class="section-heading">
             <view class="section-mark"></view>
             <view class="section-heading-copy">
-              <text class="section-title">{{section.title}}</text>
-              <text wx:if="{{section.description && section.kind !== 'operations'}}" class="section-description">{{section.description}}</text>
+              <text class="section-title {{section.id === 'guarded' ? 'important-title' : ''}}">{{section.title}}{{section.folded ? (openSections[section.id] ? '  ⌃' : '  ﹀') : ''}}</text>
             </view>
           </view>
         </view>
-        <view class="control-list control-list--{{section.layout}}">
+        <view wx:if="{{!section.folded || openSections[section.id]}}" class="control-list control-list--{{section.layout}}">
           <block wx:for="{{section.items}}" wx:for-item="item" wx:key="id">
             <view class="control-item {{section.layout === 'grid' ? 'control-item--grid' : ''}} {{section.layout === 'grid' && item.span === 2 ? 'control-item--span-two' : ''}}">
               <control-button wx:if="{{item.control.type === 'button'}}"
@@ -126,7 +122,7 @@
                 operation-state="{{controlStates[item.control.id] || ''}}" operation-text="{{controlStateTexts[item.control.id] || ''}}"
                 bind:action="onButtonTap" />
               <view wx:else class="control-surface control-surface--{{item.presentation}}">
-                <control-toggle wx:if="{{item.control.type === 'toggle'}}"
+                <control-toggle confirmed="{{!!confirmedToggles[item.control.id]}}" wx:if="{{item.control.type === 'toggle'}}"
                   icon-name="{{item.icon}}" control="{{item.control}}" value="{{controlValues[item.control.id]}}" accent-color="{{card.color}}"
                   disabled="{{state !== 'ready' || item.control.disabled}}"
                   operation-state="{{controlStates[item.control.id] || ''}}" operation-text="{{controlStateTexts[item.control.id] || ''}}"
@@ -165,18 +161,16 @@
   <view class="device-header">
     <view class="device-heading-row">
       <view class="control-page-identity">
-        <text class="page-kicker">YQ SMART BLE / CONTROL</text>
         <text class="card-name">{{card.name}}</text>
       </view>
-      <button class="device-management" bindtap="onDeviceManagementTap">
+      <button class="device-management" wx:if="{{!previewOnly}}" bindtap="onDeviceManagementTap">
         <view class="device-management-icon"><control-icon name="settings" size="small" tone="muted" /></view>
         <text>{{isV5Profile ? '设备管理' : '编辑卡片'}}</text>
       </button>
     </view>
 
-    <text wx:if="{{card.description}}" class="page-description">{{card.description}}</text>
 
-    <view class="connection-toolbar">
+    <view class="connection-toolbar" wx:if="{{!previewOnly}}">
       <button
         class="connection-status connection-status--{{state}}"
         bindtap="onConnectTap"
@@ -196,9 +190,9 @@
       </button>
     </view>
 
-    <view wx:if="{{state !== 'ready'}}" class="connection-hint connection-hint--{{state}}">
+    <view wx:if="{{!previewOnly && state === 'error' && reconnectHint}}" class="connection-hint connection-hint--{{state}}">
       <text class="connection-hint-icon">i</text>
-      <text class="connection-hint-text">{{reconnectHint || (state === 'connecting' || state === 'discovering' ? '正在建立蓝牙连接，请稍候' : (state === 'error' ? '请检查设备电源与蓝牙状态后重试' : '连接后即可使用下方控制功能'))}}</text>
+      <text class="connection-hint-text">{{reconnectHint}}</text>
     </view>
     <view wx:if="{{isV5Profile && hasBoundDevice && state !== 'ready' && state !== 'connecting' && state !== 'discovering'}}" class="connection-recovery" bindtap="onReconnectScanTap">
       <text>重新扫描 / 更换设备</text>
@@ -207,17 +201,16 @@
 
   <view wx:if="{{controlSections.length > 0}}" class="controls">
     <view wx:for="{{controlSections}}" wx:for-item="section" wx:key="id" class="control-section">
-      <view class="section-head">
+      <view class="section-head {{section.folded ? 'fold-head' : ''}}" bindtap="onSectionTap" data-id="{{section.id}}">
         <view class="section-heading">
           <view class="section-mark"></view>
           <view class="section-heading-copy">
-            <text class="section-title">{{section.title}}</text>
-            <text wx:if="{{section.description && section.kind !== 'operations'}}" class="section-description">{{section.description}}</text>
+            <text class="section-title {{section.id === 'guarded' ? 'important-title' : ''}}">{{section.title}}{{section.folded ? (openSections[section.id] ? '  ⌃' : '  ﹀') : ''}}</text>
           </view>
         </view>
       </view>
 
-      <view class="control-list control-list--{{section.layout}}">
+      <view wx:if="{{!section.folded || openSections[section.id]}}" class="control-list control-list--{{section.layout}}">
         <block wx:for="{{section.items}}" wx:for-item="item" wx:key="id">
           <view class="control-item {{section.layout === 'grid' ? 'control-item--grid' : ''}} {{section.layout === 'grid' && item.span === 2 ? 'control-item--span-two' : ''}}">
             <control-button wx:if="{{item.control.type === 'button'}}"
@@ -227,7 +220,7 @@
               bind:action="onButtonTap" />
 
             <view wx:else class="control-surface control-surface--{{item.presentation}}">
-              <control-toggle wx:if="{{item.control.type === 'toggle'}}"
+              <control-toggle confirmed="{{!!confirmedToggles[item.control.id]}}" wx:if="{{item.control.type === 'toggle'}}"
                 icon-name="{{item.icon}}"
                 control="{{item.control}}" value="{{controlValues[item.control.id]}}" accent-color="{{card.color}}"
                 disabled="{{state !== 'ready' || item.control.disabled}}"
@@ -274,21 +267,25 @@
 
   <view wx:else class="empty-card">
     <text class="empty-title">暂无可用控件</text>
-    <text class="empty-description">{{legacyPairingCount > 0 ? '旧配置中的配对请求操作已停用。请更新设备配置，添加实际业务控制项。' : (isV5Profile ? '该设备配置尚未定义控制面板，请检查导入的 Device Profile。' : '请编辑卡片并添加设备控制项。')}}</text>
+    <text class="empty-description">{{legacyPairingCount > 0 ? '旧配置中的配对请求操作已停用。请更新设备配置，添加实际业务控制项。' : (isV5Profile ? '该设备配置尚未定义控制面板，请检查导入的配置规则。' : '请编辑卡片并添加设备控制项。')}}</text>
   </view>
 
   </block>
 
-  <view class="advanced-panel {{isSportDashboard ? 'advanced-panel--sport' : ''}}">
+  <view wx:if="{{!previewOnly || card.description || panelNotes.length}}" class="advanced-panel {{isSportDashboard ? 'advanced-panel--sport' : ''}}">
     <view class="advanced-head" bindtap="onToggleAdvanced">
       <view class="advanced-heading-copy">
-        <text class="advanced-title">高级调试</text>
-        <text class="advanced-description">GATT 读取 · BLE 安全状态 · 收发日志</text>
+        <text class="advanced-title">{{previewOnly ? '配置说明' : '高级调试与说明'}}</text>
       </view>
       <text class="advanced-toggle">{{advancedExpanded ? '收起' : '展开'}} {{advancedExpanded ? '⌃' : '⌄'}}</text>
     </view>
 
     <view wx:if="{{advancedExpanded}}" class="advanced-content">
+      <text wx:if="{{card.description}}" class="panel-note">{{card.description}}</text>
+      <view wx:for="{{panelNotes}}" wx:key="id" class="panel-note">
+        <text class="panel-note-label">{{item.label}}</text>
+        <text>{{item.text}}</text>
+      </view>
       <view wx:if="{{legacyPairingCount > 0}}" class="legacy-notice">
         <text>检测到 {{legacyPairingCount}} 个旧版配对请求控件，已停用且不会发送配对指令。旧配置仍可读取。</text>
       </view>
@@ -309,7 +306,7 @@
 
       <button wx:if="{{card.gatt.read}}" class="read-button" disabled="{{state !== 'ready'}}" bindtap="onReadTap">主动读取</button>
 
-      <view class="log-panel">
+      <view wx:if="{{!previewOnly}}" class="log-panel">
         <view class="log-head">
           <text class="log-title" bindtap="onToggleLogs">收发日志（{{logs.length}}）</text>
           <view class="log-actions">

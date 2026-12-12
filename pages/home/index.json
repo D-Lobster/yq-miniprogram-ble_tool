@@ -1,7 +1,8 @@
 {
   "navigationStyle": "custom",
+  "navigationBarTextStyle": "black",
   "navigationBarTitleText": "YQ BLE 工具",
-  "backgroundColor": "#F5F6F5",
+  "backgroundColor": "#EFF4FB",
   "backgroundTextStyle": "dark",
   "usingComponents": {}
 }

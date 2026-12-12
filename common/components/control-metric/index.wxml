@@ -7,5 +7,4 @@
     <text class="metric-value">{{value}}</text>
     <text wx:if="{{control.unit}}" class="metric-unit">{{control.unit}}</text>
   </view>
-  <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
 </view>

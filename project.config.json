@@ -115,6 +115,14 @@
         "type": "folder"
       },
       {
+        "value": "common/framework/ai-config-rules.ts",
+        "type": "file"
+      },
+      {
+        "value": "common/framework/smart-device-config-rules.ts",
+        "type": "file"
+      },
+      {
         "value": "PROJECT_HANDOFF.md",
         "type": "file"
       }

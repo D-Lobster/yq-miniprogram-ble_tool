@@ -110,7 +110,7 @@ function testV4Migration() {
   assert.strictEqual(JSON.stringify(profile).includes('private-device-id-must-not-export'), false)
   assert.strictEqual(JSON.stringify(card), original, 'migration must not mutate source V4 card')
   assert.strictEqual(types.validateDeviceProfile(profile).valid, true)
-  assert.throws(() => migration.migrateV4CardToDeviceProfile({ ...card, schemaVersion: 3 }), /V4/)
+  assert.throws(() => migration.migrateV4CardToDeviceProfile({ ...card, schemaVersion: 3 }), /旧版设备配置/)
 }
 
 function testV4MigrationPreservesUiTemplate() {

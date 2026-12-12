@@ -64,7 +64,7 @@ assert.ok(sliderScss.includes('padding: 0 44rpx;'),
   'Slider track must be inset from card edges to avoid edge-touch problems')
 assert.ok(sliderScss.includes('width: 100%;') && sliderScss.includes('margin: 10rpx 0 2rpx;'),
   'Slider must fill the inset area without reverting to edge-aligned native margins')
-assert.ok(pageTs.includes('buildAdaptiveControlUiLayout(card.controls)'), 'Page must use the shared UI layout engine')
+assert.ok(pageTs.includes('buildAdaptiveControlUiLayout(this.panelControls)') && pageTs.includes('compactPanelControls(card.controls)'), 'Page must use the shared UI layout engine')
 const buttonWxml = fs.readFileSync(path.join(root, 'common/components/control-button/index.wxml'), 'utf8')
 assert.ok(buttonWxml.includes(': control.label}}'),
   'Action buttons must display the configured action label instead of generic 执行')

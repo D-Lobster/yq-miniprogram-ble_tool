@@ -56,21 +56,6 @@
   text-overflow: ellipsis;
   word-break: break-word;
 }
-.control-hint {
-  display: block;
-  color: var(--control-hint);
-  font-size: 20rpx;
-  line-height: 1.4;
-}
-.action-arrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 26rpx;
-  height: 36rpx;
-  margin-left: auto;
-}
 .action-button--unlock .action-icon {
   background: var(--yq-primary-soft, #E8F4F2);
   color: var(--yq-primary-strong, #0B8580);
@@ -88,13 +73,10 @@
   background: rgba(255,255,255,.16);
   color: var(--yq-surface, #FFFFFF);
 }
-.action-button--primary:not(.action-button--disabled) .action-label,
-.action-button--primary:not(.action-button--disabled) .control-hint {
+.action-button--primary:not(.action-button--disabled) .action-label {
   color: var(--yq-surface, #FFFFFF);
 }
-.action-button--primary:not(.action-button--disabled) .action-arrow control-icon {
-  color: rgba(255,255,255,.8);
-}
+
 .action-button:active:not(:disabled) {
   border-color: var(--yq-primary-border, #C5E4E1);
   background: var(--yq-surface-soft, #F8F8F4);
@@ -112,7 +94,6 @@
   color: var(--yq-text-secondary, #787C8E);
 }
 .action-button--disabled .action-label { color: var(--control-disabled-text); }
-.action-button--disabled .control-hint { color: var(--yq-text-secondary, #787C8E); }
 button.action-button.action-button--disabled {
   border: 1rpx solid var(--yq-disabled-border, #E4E2DC) !important;
   background-color: var(--yq-surface, #FFFFFF) !important;

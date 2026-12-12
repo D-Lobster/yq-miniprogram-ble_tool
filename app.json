@@ -45,6 +45,7 @@
       "name": "custom",
       "pages": [
         "pages/editor/index",
+        "pages/designer/index",
         "pages/create/index",
         "pages/device-bind/index",
         "pages/control/index",

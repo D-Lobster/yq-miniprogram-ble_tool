@@ -15,7 +15,7 @@
 
     <view wx:if="{{profiles.length === 0}}" class="empty-card">
       <text class="empty-title">还没有设备配置</text>
-      <text class="empty-description">请返回「新建设备」，通过 AI 配置导入或文件导入添加设备配置。</text>
+      <text class="empty-description">请返回「新建设备」，通过导入设备配置 JSON 或手动创建添加设备配置。</text>
     </view>
 
     <view wx:for="{{profileRows}}" wx:key="id" class="profile-card">

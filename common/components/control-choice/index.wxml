@@ -3,12 +3,15 @@
     <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
     <view class="control-copy">
       <text class="control-label">{{control.label}}</text>
-      <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
     </view>
   </view>
-  <picker range="{{control.options}}" range-key="label" value="{{choiceIndex}}"
+  <view wx:if="{{segmented}}" class="mode-options">
+    <control-segments options="{{control.options}}" selected="{{choiceIndex}}" bind:select="onChange"
+      disabled="{{disabled || operationState === 'sending' || operationState === 'waiting'}}" />
+  </view>
+  <picker wx:else range="{{control.options}}" range-key="label" value="{{choiceIndex < 0 ? 0 : choiceIndex}}"
     disabled="{{disabled || operationState === 'sending' || operationState === 'waiting'}}" bindchange="onChange">
-    <view class="choice-field {{disabled || operationState === 'sending' || operationState === 'waiting' ? 'choice-field--disabled' : ''}}">{{control.options[choiceIndex].label}} <control-icon name="chevron-right" size="small" tone="muted" /></view>
+    <view class="choice-field {{disabled || operationState === 'sending' || operationState === 'waiting' ? 'choice-field--disabled' : ''}}">{{choiceIndex < 0 ? '请选择' : control.options[choiceIndex].label}} <control-icon name="chevron-right" size="small" tone="muted" /></view>
   </picker>
   <text wx:if="{{operationState}}" class="control-status control-status--{{operationState}}">{{operationText}}</text>
 </view>

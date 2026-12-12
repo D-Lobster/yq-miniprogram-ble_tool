@@ -1882,3 +1882,17 @@ button.connection-status[disabled] {
     margin-left: 34rpx;
   }
 }
+
+.preview-strip {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12rpx 20rpx; margin-bottom: 20rpx; border-radius: 20rpx;
+  color: #086D68; background: #E4F5F2; font-size: 25rpx; font-weight: 600;
+}
+.preview-strip button {
+  margin: 0; background: #fff; color: #086D68; font-size: 24rpx; line-height: 68rpx;
+}
+.fold-head { min-height: 88rpx; margin-bottom: 0; }
+.section-title.important-title { color: var(--yq-danger, #C03936); }
+.panel-note { display: block; color: var(--yq-text-secondary, #5E716E); font-size: 24rpx; line-height: 1.6; word-break: break-all; }
+.panel-note-label { display: block; font-weight: 600; color: var(--yq-text, #1A1A2E); }
+.sport-mode-card { min-height: 100rpx; }

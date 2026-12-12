@@ -1,0 +1,23 @@
+.segments {
+  display: flex;
+  padding: 6rpx;
+  gap: 6rpx;
+  border-radius: 20rpx;
+  background: var(--yq-surface-soft, #F8F8F4);
+  border: 1rpx solid var(--yq-border, #E4E2DC);
+}
+button.segment {
+  flex: 1; min-width: 0; margin: 0; padding: 8rpx 10rpx; min-height: 80rpx;
+  border-radius: 15rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26rpx; line-height: 1.3; font-weight: 600; word-break: break-all;
+  color: var(--yq-text, #1A1A2E); background: transparent;
+}
+button.segment::after { border: 0; }
+button.segment.selected, button.segment:active {
+  background: var(--yq-primary-strong, #0B8580); color: #fff;
+}
+button.segment[disabled] {
+  background: transparent !important;
+  color: var(--control-disabled-text, #53635D) !important;
+}

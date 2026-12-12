@@ -48,7 +48,7 @@ export function parseDeviceProfileText(text: string): DeviceProfileV5 {
   const root = parsed as Record<string, unknown>
   let profile: unknown = parsed
   if (root.format !== undefined) {
-    if (root.format !== DEVICE_PROFILE_FORMAT) throw new Error('文件类型不是 YQ Smart BLE Device Profile')
+    if (root.format !== DEVICE_PROFILE_FORMAT) throw new Error('文件类型不是 YQ BLE 设备配置规则')
     if (root.formatVersion !== DEVICE_PROFILE_FORMAT_VERSION) {
       throw new Error('设备配置交换格式版本不受支持')
     }
@@ -59,9 +59,9 @@ export function parseDeviceProfileText(text: string): DeviceProfileV5 {
     throw new Error('配置文件缺少 profile 对象')
   }
   const rawCandidate = profile as Record<string, unknown>
-  // Compatibility: early AI-generated V5 profiles sometimes emitted source as
-  // a free-form string. Normalize it to the typed source object and preserve
-  // the original provenance text instead of rejecting an otherwise valid profile.
+  // Compatibility: early generated profiles sometimes emitted source as a
+  // free-form string. Normalize it to the typed source object and preserve the
+  // original provenance text instead of rejecting an otherwise valid profile.
   const candidate = (typeof rawCandidate.source === 'string'
     ? {
       ...rawCandidate,
@@ -72,7 +72,7 @@ export function parseDeviceProfileText(text: string): DeviceProfileV5 {
     }
     : rawCandidate) as unknown as DeviceProfileV5
   if (candidate.schemaVersion !== DEVICE_PROFILE_SCHEMA_VERSION) {
-    throw new Error('设备配置 Schema 版本不受支持')
+    throw new Error('设备配置格式版本不受支持')
   }
   const validation = validateDeviceProfile(candidate)
   if (!validation.valid) throw new Error(validation.errors.join('\n'))

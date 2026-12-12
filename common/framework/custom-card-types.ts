@@ -4,6 +4,8 @@
  * @date 2026-07-14
  */
 
+import { compactPanelControls } from './panel-presentation'
+
 export const CUSTOM_CARD_SCHEMA_VERSION = 4 as const
 
 export type CardStatus = 'draft' | 'verified'
@@ -145,6 +147,7 @@ export type ControlUiRole =
   | 'advanced'
 
 export interface ControlUiHints {
+  confirm?: boolean
   group?: string
   layout?: 'auto' | 'list' | 'grid'
   emphasis?: 'normal' | 'primary'
@@ -339,6 +342,12 @@ export function createDefaultFrameField(kind: FrameFieldKind, order: number): Fr
 
 export function createId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function countRenderableControls(source: { controls?: ControlConfig[]; controlPanel?: { controls: ControlConfig[] } }): number {
+  return compactPanelControls(source.controlPanel?.controls || source.controls || []).filter(
+    control => control.type !== 'group' && control.type !== 'pairing',
+  ).length
 }
 
 export function createEmptyCard(): CustomBleCard {
@@ -587,6 +596,9 @@ function validateControl(control: ControlConfig, errors: string[]): void {
     if (!ui || typeof ui !== 'object' || Array.isArray(ui)) {
       errors.push(control.label + '：ui 必须是对象')
     } else {
+      if (ui.confirm !== undefined && (control.type !== 'button' || typeof ui.confirm !== 'boolean')) {
+        errors.push(control.label + '：ui.confirm 仅支持按钮，且必须为布尔值')
+      }
       if (ui.group !== undefined &&
         (typeof ui.group !== 'string' || !ui.group.trim() || ui.group.length > 32)) {
         errors.push(control.label + '：ui.group 必须是 1~32 个字符')

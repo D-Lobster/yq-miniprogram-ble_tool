@@ -81,6 +81,13 @@ Page({
   operationId: 0,
 
   onLoad(options: Record<string, string>) {
+    if (options.draft === '1') {
+      this.getOpenerEventChannel().once('draft', (card: CustomBleCard) => {
+        this.setData({ card })
+        this.startScan()
+      })
+      return
+    }
     try {
       const card = customCardStore.get(options.cardId || '')
       if (!card) throw new Error('卡片不存在')
@@ -260,6 +267,7 @@ Page({
     }
     if (savedCard && operationId === this.operationId) {
       this.setData({ card: savedCard })
+      this.getOpenerEventChannel().emit('bound', savedCard)
       wx.showToast({ title: '绑定成功', icon: 'success' })
       setTimeout(() => safeNavigateBack(), 500)
     }

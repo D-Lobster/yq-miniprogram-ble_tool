@@ -2,68 +2,21 @@
   <view class="intro">
     <text class="eyebrow">YQ SMART BLE</text>
     <text class="title">新建设备</text>
-    <text class="subtitle">选择创建方式，完成后即可扫描并连接设备</text>
+    <text class="subtitle">手动创建、导入 JSON 或查看配置规则</text>
   </view>
 
   <view class="option-list">
-    <view class="option-card option-card--primary" bindtap="onToggleAiGuide" hover-class="option-card--pressed">
-      <view class="option-icon option-icon--ai">
-        <text class="ai-symbol">AI</text>
+    <view class="option-card option-card--primary" bindtap="onCreateBlank" hover-class="option-card--pressed">
+      <view class="option-icon option-icon--primary">
+        <view class="plus-horizontal"></view>
+        <view class="plus-vertical"></view>
       </view>
       <view class="option-copy">
-        <text class="option-title">用设备说明书生成</text>
-        <text class="option-description">把说明书和通信资料交给 AI，生成可导入的 V5 配置</text>
-        <text class="option-tag">推荐 · 无需手动填写协议字段</text>
+        <text class="option-title">手动创建配置</text>
+        <text class="option-description">自行定义 BLE 通信协议、控件和页面布局</text>
+        <text class="option-tag">适合熟悉协议的开发者</text>
       </view>
-      <text class="option-arrow">{{aiGuideExpanded ? '⌄' : '›'}}</text>
-    </view>
-
-    <view wx:if="{{aiGuideExpanded}}" class="ai-rule-card ai-guide-panel">
-      <view class="ai-rule-header">
-        <view class="ai-rule-icon"><text>AI</text></view>
-        <view class="ai-rule-heading">
-          <text class="ai-rule-title">AI 配置生成</text>
-          <text class="ai-rule-subtitle">按资料核对、配置生成两轮完成</text>
-        </view>
-      </view>
-
-      <view class="ai-rule-steps">
-        <view class="ai-rule-step">
-          <text class="ai-rule-step-number">1</text>
-          <view class="ai-rule-step-copy">
-            <text class="ai-rule-step-title">导出 V5 配置规则</text>
-            <text class="ai-rule-step-desc">规则包含字段约束、完整 Schema 和两份已验证示例。</text>
-          </view>
-        </view>
-        <view class="ai-rule-step">
-          <text class="ai-rule-step-number">2</text>
-          <view class="ai-rule-step-copy">
-            <text class="ai-rule-step-title">提供设备资料并核对</text>
-            <text class="ai-rule-step-desc">将规则文件、设备说明书、GATT 表和抓包资料一起交给 AI，先确认缺失项。</text>
-          </view>
-        </view>
-        <view class="ai-rule-step">
-          <text class="ai-rule-step-number">3</text>
-          <view class="ai-rule-step-copy">
-            <text class="ai-rule-step-title">生成单个 V5 JSON</text>
-            <text class="ai-rule-step-desc">确认协议资料后，再让 AI 只输出完整 JSON，不要附加说明文字。</text>
-          </view>
-        </view>
-        <view class="ai-rule-step">
-          <text class="ai-rule-step-number">4</text>
-          <view class="ai-rule-step-copy">
-            <text class="ai-rule-step-title">返回小程序导入</text>
-            <text class="ai-rule-step-desc">在“导入已有配置”中粘贴 JSON 或选择文件，校验通过后保存并扫描。</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="guide-actions">
-        <button class="ai-rule-export-button" bindtap="onExportAiRules">导出并分享 V5 规则</button>
-        <button class="guide-copy-button" bindtap="onCopyAiPrompt">复制资料核对提示词</button>
-        <button class="guide-copy-button" bindtap="onCopyGeneratePrompt">复制 V5 配置生成提示词</button>
-      </view>
-      <text class="ai-rule-note">V4 规则仅用于历史卡片兼容。新配置统一使用 V5 Device Profile。</text>
+      <text class="option-arrow">›</text>
     </view>
 
     <view class="option-card" bindtap="onToggleImport" hover-class="option-card--pressed">
@@ -75,16 +28,16 @@
         </view>
       </view>
       <view class="option-copy">
-        <text class="option-title">导入已有配置</text>
-        <text class="option-description">粘贴 AI 生成的 JSON，或从微信聊天中选择配置文件</text>
-        <text class="option-tag">自动识别格式 · 校验后预览</text>
+        <text class="option-title">导入设备配置 JSON</text>
+        <text class="option-description">从微信聊天选择 JSON 文件或粘贴配置内容</text>
+        <text class="option-tag">自动识别配置格式 · 校验后导入</text>
       </view>
       <text class="option-arrow">{{importExpanded ? '⌄' : '›'}}</text>
     </view>
 
     <view wx:if="{{importExpanded}}" class="import-panel">
       <text class="panel-title">导入设备配置</text>
-      <text class="panel-description">支持当前 V5 Profile，也兼容历史 V4 卡片并自动迁移。</text>
+      <text class="panel-description">导入 JSON 配置规则，程序会自动识别格式并迁移已有配置。</text>
       <button class="file-import-button" bindtap="onChooseConfigFile">从微信聊天选择 JSON 文件</button>
       <text class="input-divider">或粘贴完整 JSON</text>
       <textarea
@@ -103,37 +56,77 @@
       >校验并预览配置</button>
     </view>
 
-    <view class="option-card option-card--manual" bindtap="onCreateBlank" hover-class="option-card--pressed">
-      <view class="option-icon option-icon--primary">
-        <view class="plus-horizontal"></view>
-        <view class="plus-vertical"></view>
+    <view class="option-card" bindtap="onToggleSpec" hover-class="option-card--pressed">
+      <view class="option-icon option-icon--spec">
+        <view class="spec-shape">
+          <view class="spec-line spec-line--one"></view>
+          <view class="spec-line spec-line--two"></view>
+          <view class="spec-line spec-line--three"></view>
+        </view>
       </view>
       <view class="option-copy">
-        <text class="option-title">手动创建</text>
-        <text class="option-description">自行定义 BLE 通信协议、控件和页面布局</text>
-        <text class="option-tag">适合熟悉协议的开发者</text>
+        <text class="option-title">查看配置规则</text>
+        <text class="option-description">查看 JSON 字段、结构约束和导入校验要求</text>
+        <text class="option-tag">设备配置规则说明</text>
       </view>
-      <text class="option-arrow">›</text>
+      <text class="option-arrow">{{specExpanded ? '⌄' : '›'}}</text>
+    </view>
+
+    <view wx:if="{{specExpanded}}" class="spec-card spec-panel">
+      <view class="spec-header">
+        <view class="spec-icon">
+          <view class="spec-shape">
+            <view class="spec-line spec-line--one"></view>
+            <view class="spec-line spec-line--two"></view>
+            <view class="spec-line spec-line--three"></view>
+          </view>
+        </view>
+        <view class="spec-heading">
+          <text class="spec-title">设备配置规则</text>
+          <text class="spec-subtitle">JSON 结构与导入校验</text>
+        </view>
+      </view>
+
+      <view class="spec-steps">
+        <view class="spec-step">
+          <view class="spec-point-dot"></view>
+          <text class="spec-step-desc">配置文件为单个 JSON 对象，导入时自动识别结构并完成校验。</text>
+        </view>
+        <view class="spec-step">
+          <view class="spec-point-dot"></view>
+          <text class="spec-step-desc">variants 定义 GATT 端点与通信方案，必须包含且仅包含一个 fallback。</text>
+        </view>
+        <view class="spec-step">
+          <view class="spec-point-dot"></view>
+          <text class="spec-step-desc">开关使用 toggle，互斥模式使用 choice。协议说明默认折叠。</text>
+        </view>
+        <view class="spec-step">
+          <view class="spec-point-dot"></view>
+          <text class="spec-step-desc">导入只校验结构与字段，保存后仍需扫描设备并验证真实 GATT。</text>
+        </view>
+      </view>
+
+      <view class="spec-actions">
+        <button class="spec-export-button" bindtap="onExportConfigRules">导出配置规则</button>
+      </view>
+      <text class="spec-note">已有设备配置规则仍可导入使用。本工具仅处理本地配置文件和 BLE 通信。</text>
     </view>
   </view>
 
-  <view wx:if="{{previewProfile}}" class="ai-rule-card preview-card">
-    <text class="ai-rule-title">配置校验通过</text>
-    <view class="ai-rule-steps preview-facts">
-      <text>设备名称：{{previewProfile.name}}</text>
-      <text>通信分支：{{previewProfile.variants.length}} 个</text>
-      <text>GATT 候选端点：{{previewGattCount}} 个</text>
-      <text>可呈现控件：{{previewControlCount}} 个</text>
-      <text>页面模板：{{previewTemplateText}}</text>
-      <text>设备身份：{{previewProfile.matchRules.advertisedName || previewProfile.matchRules.advertisedServiceUuidsAnyOf ? '已配置广播匹配规则' : '连接时选择设备并校验 GATT'}}</text>
+  <view wx:if="{{previewProfile}}" class="spec-card preview-card">
+    <text class="spec-title">{{previewProfile.name}}</text>
+    <text class="spec-note">{{previewTemplateText}} · {{previewControlCount}} 个控件 · 配置校验通过</text>
+    <view class="preview-options">
+      <button bindtap="onOpenPreview" disabled="{{importing}}">预览控制面板</button>
+      <button bindtap="onAdjustPreview" disabled="{{importing}}">调整布局</button>
     </view>
-    <text class="ai-rule-note">这里只完成配置结构和协议规则校验，尚不代表设备已连接或命令已实测。确认后保存，再扫描并验证真实 GATT。</text>
+    <text class="spec-note">{{previewProfile.variants.length}} 个通信方案 · {{previewGattCount}} 个候选端点，连接时验证</text>
     <button class="import-button" loading="{{importing}}" disabled="{{importing}}" bindtap="onConfirmImport">确认导入并扫描设备</button>
     <button class="preview-cancel-button" size="mini" bindtap="onCancelImport" disabled="{{importing}}">取消预览</button>
   </view>
 
   <view class="bottom-tip">
     <view class="tip-dot"></view>
-    <text>导入校验通过后会保存配置；设备身份和 GATT 端点仍需在扫描连接时验证。</text>
+    <text>预览和调整不会写入设备。确认导入后才会保存配置。</text>
   </view>
 </view>

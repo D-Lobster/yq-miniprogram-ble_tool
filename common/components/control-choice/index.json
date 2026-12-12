@@ -1,6 +1,7 @@
 {
   "component": true,
   "usingComponents": {
+    "control-segments": "/common/components/control-segments/index",
     "control-icon": "/common/components/control-icon/index"
   }
 }

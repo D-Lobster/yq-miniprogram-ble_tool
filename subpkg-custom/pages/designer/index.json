@@ -1,0 +1,13 @@
+{
+  "navigationBarTitleText": "可视化编辑",
+  "usingComponents": {
+    "control-button": "/common/components/control-button/index",
+    "control-toggle": "/common/components/control-toggle/index",
+    "control-slider": "/common/components/control-slider/index",
+    "control-choice": "/common/components/control-choice/index",
+    "control-color": "/common/components/control-color/index",
+    "control-text": "/common/components/control-text/index",
+    "control-metric": "/common/components/control-metric/index",
+    "control-icon": "/common/components/control-icon/index"
+  }
+}

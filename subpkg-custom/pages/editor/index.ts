@@ -19,6 +19,10 @@ import type {
   NumericType,
 } from '../../../common/framework/custom-card-types'
 import { customCardStore } from '../../../common/framework/custom-card-store'
+import { deviceProfileStore } from '../../../common/framework/device-profile-store'
+import type { DeviceProfileV5 } from '../../../common/framework/device-profile-types'
+import { mergeProfileEdits, profileToEditorCard } from '../../profile-editor'
+import { createTemplateCard } from '../../device-templates'
 import { safeNavigateBack } from '../../../common/utils/nav'
 import {
   bufferToHex,
@@ -50,6 +54,10 @@ function replaceFieldBindings(controls: ControlConfig[], oldName: string | undef
 Page({
   data: {
     card: null as CustomBleCard | null,
+    profile: null as DeviceProfileV5 | null,
+    variantIndex: 0,
+    variantLabels: [] as string[],
+    templateDraft: false,
     setupGuideVisible: false,
     showSetupGuideHelp: false,
     previewText: '',
@@ -102,13 +110,14 @@ Page({
   },
 
   cardId: '',
-  reloadAfterBinding: false,
+  profileId: '',
 
   onLoad(options: Record<string, string>) {
     this.cardId = options.cardId || ''
     const showGuide = options.showGuide === '1'
     this.setData({ setupGuideVisible: showGuide, showSetupGuideHelp: showGuide })
-    this.loadCard()
+    this.profileId = options.profileId || ''
+    this.loadCard(options)
   },
 
   onTextRuleEdit(e: WechatMiniprogram.BaseEvent) {
@@ -150,20 +159,23 @@ Page({
     this.setData({ setupGuideVisible: !this.data.setupGuideVisible })
   },
 
-  onShow() {
-    if (!this.reloadAfterBinding) return
-    this.reloadAfterBinding = false
-    this.loadCard()
-  },
-
-  loadCard(): boolean {
+  loadCard(options: Record<string, string> = {}): boolean {
     try {
-      const card = customCardStore.get(this.cardId)
+      const profile = this.profileId ? deviceProfileStore.get(this.profileId) : null
+      if (this.profileId && !profile) throw new Error('设备配置不存在')
+      const card = profile ? profileToEditorCard(profile)
+        : this.cardId ? customCardStore.get(this.cardId)
+        : options.template ? createTemplateCard(options.template)
+        : options.new === '1' ? customCardStore.create() : null
       if (!card) throw new Error('卡片不存在')
+      this.cardId = card.id
       const checksumIndex = this.data.checksumValues.indexOf(card.protocol.checksum.algorithm)
       const receiveChecksumIndex = this.data.checksumValues.indexOf(card.protocol.receiveChecksum.algorithm)
       this.setData({
         card,
+        profile,
+        variantLabels: profile ? profile.variants.map(v => (v.label || v.id) + (v.fallback ? '（默认）' : '')) : [],
+        templateDraft: Boolean(options.template),
         checksumDisplay: this.data.checksumLabels[Math.max(0, checksumIndex)],
         receiveChecksumDisplay: this.data.checksumLabels[Math.max(0, receiveChecksumIndex)],
         frameFixedTexts: this.buildFixedTexts(card.protocol.receiveFrame.fields),
@@ -271,6 +283,45 @@ Page({
     this.setData({ cardColorHue: hue, 'card.color': hueToHex(hue) })
   },
 
+  onVariantChange(e: InputEvent) {
+    this.setData({ variantIndex: Number(e.detail.value) })
+  },
+
+  onCandidateMenu(e: WechatMiniprogram.BaseEvent) {
+    const endpoint = e.currentTarget.dataset.endpoint as 'write' | 'rx' | 'read'
+    const index = e.currentTarget.dataset.index as number | undefined
+    const { profile, variantIndex } = this.data
+    if (!profile) return
+    const candidates = profile.variants[variantIndex].gatt[endpoint]
+    const path = 'profile.variants[' + variantIndex + '].gatt.' + endpoint
+    const choices = endpoint === 'write'
+      ? ['write', 'writeNoResponse', 'write / writeNoResponse', 'writeNoResponse / write']
+      : endpoint === 'rx' ? ['notify', 'indicate', 'notify / indicate', 'indicate / notify'] : ['read']
+    const adding = index === undefined
+    if (adding && candidates.length >= 8) return
+    wx.showActionSheet({
+      itemList: adding ? choices : [...choices, '移除此端点'],
+      success: ({ tapIndex }) => {
+        if (tapIndex === choices.length) {
+          this.setData({ [path]: candidates.filter((_, i) => i !== index) })
+          return
+        }
+        const properties = choices[tapIndex].split(' / ')
+        if (adding) {
+          this.setData({ [path]: [...candidates, { serviceUuid: '', characteristicUuid: '', properties }] })
+        } else {
+          this.setData({ [path + '[' + index + '].properties']: properties })
+        }
+      },
+    })
+  },
+
+  onCandidateInput(e: InputEvent) {
+    const { endpoint, index, field } = e.currentTarget.dataset
+    const path = 'profile.variants[' + this.data.variantIndex + '].gatt.' + endpoint + '[' + index + '].' + field
+    this.setData({ [path]: e.detail.value.trim() })
+  },
+
   onGattInput(e: InputEvent) {
     const field = e.currentTarget.dataset.field as 'serviceUuid' | 'characteristicUuid'
     const endpoint = e.currentTarget.dataset.endpoint as 'write' | 'rx' | 'read'
@@ -338,7 +389,8 @@ Page({
 
   onReceiveEncodingChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
     const encoding = this.data.receiveEncodingValues[Number(e.detail.value)] as 'hex' | 'ascii' | 'utf8'
-    this.setData({ 'card.protocol.receiveText.encoding': encoding })
+    const current = this.data.card.protocol.receiveText || { delimiter: 'crlf', maxBufferLength: 1024 }
+    this.setData({ 'card.protocol.receiveText': { ...current, encoding } })
   },
 
   onReceiveDelimiterChange(e: WechatMiniprogram.CustomEvent<{ value: string }>) {
@@ -645,15 +697,49 @@ Page({
   },
 
   onBindDevice() {
-    if (!this.data.card) return
-    if (!this.saveCard(false)) return
-    this.reloadAfterBinding = true
+    const card = this.data.card
+    if (!card || this.profileId) return
+    let draft: CustomBleCard
+    try {
+      const error = this.validateFrameEditorInputs(card.protocol.receiveFrame.fields)
+      if (error) throw new Error(error)
+      draft = customCardStore.validateDraft(card)
+    } catch (error) {
+      wx.showModal({ title: '请检查配置', content: (error as Error).message, showCancel: false })
+      return
+    }
     wx.navigateTo({
-      url: `/subpkg-custom/pages/device-bind/index?cardId=${this.data.card.id}`,
-      fail: error => {
-        this.reloadAfterBinding = false
-        wx.showModal({ title: '无法打开绑定页', content: error.errMsg, showCancel: false })
+      url: '/subpkg-custom/pages/device-bind/index?draft=1',
+      events: {
+        bound: (saved: CustomBleCard) => {
+          if (saved.id === this.cardId) this.setData({ card: saved })
+        },
       },
+      success: result => result.eventChannel.emit('draft', draft),
+      fail: error => wx.showModal({ title: '无法打开绑定页', content: error.errMsg, showCancel: false }),
+    })
+  },
+
+  onDesignPanel() {
+    const card = this.data.card
+    if (!card) return
+    wx.navigateTo({
+      url: '/subpkg-custom/pages/designer/index',
+      success: result => result.eventChannel.emit('panel', {
+        controls: card.controls, ui: card.ui || { template: 'standard' }, color: card.color,
+      }),
+      events: {
+        applyPanel: ({ controls, ui }: Pick<CustomBleCard, 'controls' | 'ui'>) => {
+          this.setData({
+            'card.controls': controls, 'card.ui': ui,
+            controlInputTexts: this.buildControlInputTexts(controls),
+            colorHues: Object.fromEntries(controls.flatMap(c =>
+              c.type === 'color' ? [[c.id, hexToHue(c.initialValue)]] : [])),
+          })
+          wx.showToast({ title: '已应用，请保存卡片', icon: 'none' })
+        },
+      },
+      fail: error => wx.showModal({ title: '无法打开面板编辑器', content: error.errMsg, showCancel: false }),
     })
   },
 
@@ -679,7 +765,7 @@ Page({
       controlInputTexts[`${control.id}|feedback.offset`] = String(control.feedback.offset)
     }
     const updates: Record<string, unknown> = {
-      'card.controls': [...card.controls, control],
+      'card.controls': [...card.controls, control].map((item, order) => ({ ...item, order })),
       controlInputTexts,
     }
     if (control.type === 'color') updates[`colorHues.${control.id}`] = hexToHue(control.initialValue)
@@ -731,6 +817,13 @@ Page({
       updates[`controlInputTexts.${id}|${field}`] = e.detail.value
     }
     this.setData(updates)
+  },
+
+  onConfirmToggle(e: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
+    const controls = this.data.card?.controls || []
+    const index = controls.findIndex(c => c.id === e.currentTarget.dataset.id && c.type === 'button')
+    if (index < 0) return
+    this.setData({ ['card.controls[' + index + '].ui']: { ...controls[index].ui, confirm: e.detail.value } })
   },
 
   onFeedbackToggle(e: WechatMiniprogram.CustomEvent<{ value: boolean }>) {
@@ -858,8 +951,13 @@ Page({
       return false
     }
     try {
-      const saved = customCardStore.save({ ...card, status: 'draft' })
-      this.setData({ card: saved })
+      if (this.data.profile) {
+        const saved = deviceProfileStore.save(mergeProfileEdits(this.data.profile, card))
+        this.setData({ profile: saved, card: profileToEditorCard(saved) })
+      } else {
+        const saved = customCardStore.save({ ...card, status: 'draft' })
+        this.setData({ card: saved })
+      }
       if (showToast) wx.showToast({ title: '已保存', icon: 'success' })
       return true
     } catch (e) {

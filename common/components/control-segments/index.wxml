@@ -1,0 +1,5 @@
+<view class="segments">
+  <button wx:for="{{options}}" wx:key="value" data-index="{{index}}" bindtap="onSelect"
+    class="segment {{index === selected ? 'selected' : ''}}" disabled="{{disabled}}"
+    aria-label="{{item.label}}{{index === selected ? '，已选' : ''}}">{{item.label}}</button>
+</view>

@@ -19,7 +19,7 @@ export function supportsGattProperty(
 }
 
 /**
- * The AI rule stores preferred properties in order. The first property supported
+ * The configuration rule stores preferred properties in order. The first property supported
  * by the connected peripheral is selected; UI users never choose a write mode.
  */
 export function resolveGattProperty(

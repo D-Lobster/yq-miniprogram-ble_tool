@@ -113,7 +113,7 @@ export function matchProfilesForAdvertisement(
     return {
       status: 'ambiguous',
       candidates,
-      reason: '多个 Device Profile 同时命中，必须由用户明确选择',
+      reason: '多个设备配置同时命中，必须由用户明确选择',
     }
   }
 
@@ -153,7 +153,7 @@ export function matchProfilesForAdvertisement(
   return {
     status: 'not-matched',
     candidates,
-    reason: '没有 Device Profile 命中该设备的广播身份',
+    reason: '没有设备配置命中该设备的广播身份',
   }
 }
 

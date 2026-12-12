@@ -266,7 +266,7 @@ export class CustomGattSession {
       if (!selected) {
         const actual = listActualGattProperties(characteristic.properties)
         throw new Error(
-          `${label}特征 ${endpoint.characteristicUuid} 的 GATT 属性不匹配。规则要求：${preferredProperties.join(' / ') || '未配置'}；设备实际支持：${actual.join(' / ') || '无'}。请检查 AI 配置中的 Properties 或设备固件。`,
+          `${label}特征 ${endpoint.characteristicUuid} 的 GATT 属性不匹配。规则要求：${preferredProperties.join(' / ') || '未配置'}；设备实际支持：${actual.join(' / ') || '无'}。请检查设备配置中的 Properties 或设备固件。`,
         )
       }
       if (endpoint === writeEndpoint) {

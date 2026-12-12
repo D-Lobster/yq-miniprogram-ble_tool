@@ -6,11 +6,13 @@
 
 import type {
   CommandTemplate,
+  ControlConfig,
   CustomBleCard,
   FeedbackBinding,
   DisplayControl,
   SliderControl,
 } from '../../../common/framework/custom-card-types'
+import { compactPanelControls, needsConfirmation } from '../../../common/framework/panel-presentation'
 import { customCardStore } from '../../../common/framework/custom-card-store'
 import { deviceProfileStore } from '../../../common/framework/device-profile-store'
 import { deviceProfileBindingStore } from '../../../common/framework/device-profile-binding-store'
@@ -44,6 +46,7 @@ import {
   buildAdaptiveControlUiLayout,
   buildSportDashboardLayout,
   buildSportDashboardFallbackLayout,
+  organizePanelSections,
   matchesExpectedControlFeedback,
 } from '../../../common/framework/control-ui'
 import type { AdaptiveControlUiRegion, ControlUiSection, SportDashboardLayout } from '../../../common/framework/control-ui'
@@ -113,6 +116,11 @@ Page({
   data: {
     card: null as CustomBleCard | null,
     isV5Profile: false,
+    previewOnly: false,
+    sampleMode: false,
+    confirmedToggles: {} as Record<string, boolean>,
+    openSections: {} as Record<string, boolean>,
+    panelNotes: [] as { id: string; label: string; text: string }[],
     state: 'idle' as GattSessionState,
     statusText: '未连接',
     hasBoundDevice: false,
@@ -159,6 +167,7 @@ Page({
     securityMessage: '',
   },
 
+  panelControls: [] as ControlConfig[],
   active: false,
   // Keep Page bootstrap data serializable; initialize the transaction manager in onLoad.
   transaction: null as unknown as TextTransaction,
@@ -188,6 +197,14 @@ Page({
   userDisconnected: false,
 
   onLoad(options: Record<string, string>) {
+    if (options.preview === '1') {
+      this.setData({ previewOnly: true })
+      wx.setNavigationBarTitle({ title: '控制面板预览' })
+      this.getOpenerEventChannel().once('offlinePanel', (card: CustomBleCard) => {
+        if (this.loadCard(card)) this.onSampleToggle()
+      })
+      return
+    }
     this.transaction = new TextTransaction()
     this.profileId = options.profileId || ''
     this.isV5Profile = Boolean(this.profileId)
@@ -211,7 +228,7 @@ Page({
         if (state === 'idle' || state === 'disconnected' || state === 'error') {
           this.clearTextFlushTimer()
           this.clearControlFeedbackTimers()
-          this.setData({ controlStates: {}, controlStateTexts: {} })
+          this.resetPanelState()
           this.frameDecoder?.reset()
           this.textDecoder?.reset()
           this.transaction.reset()
@@ -235,7 +252,7 @@ Page({
         if (state === 'idle' || state === 'disconnected' || state === 'error') {
           this.clearTextFlushTimer()
           this.clearControlFeedbackTimers()
-          this.setData({ controlStates: {}, controlStateTexts: {} })
+          this.resetPanelState()
           this.frameDecoder?.reset()
           this.textDecoder?.reset()
           this.transaction.reset()
@@ -250,6 +267,7 @@ Page({
   },
 
   onShow() {
+    if (this.data.previewOnly) return
     this.active = true
     if (this.reloadAfterEdit) {
       this.reloadAfterEdit = false
@@ -262,6 +280,7 @@ Page({
       ? (this.isV5Profile ? deviceProfileRuntimeSession.currentState : customGattSession.currentState)
       : 'idle'
     if (state === 'idle' || state === 'disconnected' || state === 'error') {
+      this.resetPanelState()
       this.transaction.reset()
     }
     this.setData({ state, statusText: stateText(state) })
@@ -358,6 +377,7 @@ Page({
   },
 
   onHide() {
+    if (this.data.previewOnly) { this.resetSliderState(); return }
     this.active = false
     this.autoReconnectAttempted = false
     if (this.reconnectInFlight) {
@@ -370,7 +390,7 @@ Page({
     this.clearTextFlushTimer()
     this.clearControlFeedbackTimers()
     this.pendingControlFeedback = {}
-    this.setData({ controlStates: {}, controlStateTexts: {} })
+    this.resetPanelState()
     this.frameDecoder?.reset()
     this.textDecoder?.reset()
   },
@@ -481,7 +501,7 @@ Page({
 
   buildProfileCard(): CustomBleCard {
     const profile = deviceProfileStore.get(this.profileId)
-    if (!profile) throw new Error('V5 Device Profile 不存在')
+    if (!profile) throw new Error('设备配置不存在')
 
     const connected = deviceProfileRuntimeSession.currentProfileId === this.profileId &&
       deviceProfileRuntimeSession.currentState === 'ready'
@@ -538,16 +558,59 @@ Page({
     }
   },
 
-  loadCard(): boolean {
+  resetPanelState() {
+    const card = this.data.card
+    this.setData({
+      controlStates: {}, controlStateTexts: {}, confirmedToggles: {},
+      choiceIndexes: Object.fromEntries((card?.controls || []).filter(c => c.type === 'choice').map(c => [c.id, -1])),
+      controlValues: card ? buildControlValues(card) : {}, sportRuntimeText: '--:--',
+    })
+  },
+
+  onSampleToggle() {
+    if (!this.data.previewOnly || !this.data.card) return
+    this.resetSliderState()
+    this.resetPanelState()
+    const sampleMode = !this.data.sampleMode
+    const controlValues = buildControlValues(this.data.card)
+    const confirmedToggles: Record<string, boolean> = {}
+    const choiceIndexes: Record<string, number> = {}
+    for (const c of this.panelControls) {
+      if (sampleMode && c.type === 'display') {
+        controlValues[c.id] = c.ui?.role === 'hero-metric' ? 1286 :
+          c.ui?.role === 'duration-metric' ? 756 : c.unit === '%' ? 86 : c.textBinding ? '示例' : 24
+      }
+      if (sampleMode && c.type === 'slider') {
+        const steps = Math.round(0.6 * (c.max - c.min) / c.step)
+        controlValues[c.id] = Math.min(c.max, Number((c.min + steps * c.step).toFixed(6)))
+      }
+      if (sampleMode && c.type === 'toggle' && c.feedback) {
+        confirmedToggles[c.id] = true
+        controlValues[c.id] = true
+      }
+      if (c.type === 'choice') choiceIndexes[c.id] = sampleMode ? 0 : -1
+    }
+    this.setData({ sampleMode, state: sampleMode ? 'ready' : 'idle', controlValues, choiceIndexes,
+      confirmedToggles, sportRuntimeText: sampleMode ? '12:36' : '--:--' })
+  },
+
+  onSectionTap(e: WechatMiniprogram.BaseEvent) {
+    const id = e.currentTarget.dataset.id
+    if (id === 'maintenance' || id === 'guarded') {
+      this.setData({ ['openSections.' + id]: !this.data.openSections[id] })
+    }
+  },
+
+  loadCard(draft?: CustomBleCard): boolean {
     try {
-      const card = this.isV5Profile ? this.buildProfileCard() : customCardStore.get(this.cardId)
+      const card = draft || (this.isV5Profile ? this.buildProfileCard() : customCardStore.get(this.cardId))
       if (!card) throw new Error('卡片不存在')
       this.displayErrors = {}
       const choiceIndexes: Record<string, number> = {}
       const colorValues: Record<string, string> = {}
       const colorHues: Record<string, number> = {}
       for (const control of card.controls) {
-        if (control.type === 'choice') choiceIndexes[control.id] = 0
+        if (control.type === 'choice') choiceIndexes[control.id] = -1
         else if (control.type === 'color') {
           colorValues[control.id] = control.initialValue
           colorHues[control.id] = hexToHue(control.initialValue)
@@ -560,16 +623,19 @@ Page({
       this.frameDecoder = !this.textDecoder && ['fixed-frame', 'length-field-frame'].includes(card.protocol.receiveFrame.mode)
         ? new FrameStreamDecoder(card.protocol.receiveFrame)
         : null
-      const uiLayout = buildAdaptiveControlUiLayout(card.controls)
-      const sportLayout = buildSportDashboardLayout(card.controls)
-      const sportFallbackLayout = buildSportDashboardFallbackLayout(card.controls, sportLayout)
+      this.panelControls = compactPanelControls(card.controls)
+      const uiLayout = buildAdaptiveControlUiLayout(this.panelControls)
+      const sportLayout = buildSportDashboardLayout(this.panelControls)
+      const sportFallbackLayout = buildSportDashboardFallbackLayout(this.panelControls, sportLayout)
       const controlValues = buildControlValues(card)
       this.setData({
         card,
         isV5Profile: this.isV5Profile,
         isSportDashboard: card.ui?.template === 'sport-dashboard',
         sportLayout,
-        sportFallbackSections: sportFallbackLayout.sections,
+        sportFallbackSections: organizePanelSections(sportFallbackLayout.sections),
+        panelNotes: card.controls.filter(c => c.description).map(c => ({ id: c.id, label: c.label, text: c.description })),
+        openSections: {}, confirmedToggles: {},
         sportRuntimeText: sportLayout.durationMetric
           ? formatDuration(controlValues[sportLayout.durationMetric.id])
           : '--:--',
@@ -579,7 +645,7 @@ Page({
         choiceIndexes,
         colorValues,
         colorHues,
-        controlSections: uiLayout.regions,
+        controlSections: organizePanelSections(uiLayout.regions),
         legacyPairingCount: uiLayout.hiddenLegacyPairingCount,
         controlStates: {},
         controlStateTexts: {},
@@ -598,6 +664,7 @@ Page({
   },
 
   async onConnectTap() {
+    if (this.data.previewOnly) return
     const card = this.data.card
     if (!card) return
     if (this.isV5Profile) {
@@ -680,11 +747,13 @@ Page({
   },
 
   onDeviceManagementTap() {
+    if (this.data.previewOnly) return
     if (this.isV5Profile) this.openDeviceProfileScanner()
     else this.onEditTap()
   },
 
   async onEditTap() {
+    if (this.data.previewOnly) return
     if (this.isV5Profile) return
     const card = this.data.card
     if (!card) return
@@ -700,35 +769,40 @@ Page({
   },
 
   async onButtonTap(e: WechatMiniprogram.CustomEvent<{ id: string }>) {
-    const control = this.findControl(e.detail.id)
-    if (!control || control.type !== 'button') return
-    await this.sendCommand(control.command, undefined, undefined, control.id)
+    await this.runButton(e.detail.id)
   },
 
   async onSportButtonTap(e: WechatMiniprogram.TouchEvent) {
-    const id = String(e.currentTarget.dataset.id || '')
+    await this.runButton(String(e.currentTarget.dataset.id || ''))
+  },
+
+  async runButton(id: string) {
     const control = this.findControl(id)
-    if (!control || control.type !== 'button' || control.disabled) return
-    if (this.data.state !== 'ready') {
-      wx.showToast({ title: '请先连接设备', icon: 'none' })
-      return
+    if (!control || control.type !== 'button' || control.disabled || this.data.state !== 'ready' ||
+      ['sending', 'waiting'].includes(this.data.controlStates[id])) return
+    if (needsConfirmation(control) && !this.data.previewOnly) {
+      const answer = await wx.showModal({
+        title: '确认重要操作',
+        content: '确定对当前设备执行「' + control.label + '」吗？' + (control.description ? '\n' + control.description : ''),
+        confirmText: '确认执行', confirmColor: '#CA403E',
+      })
+      if (!answer.confirm || !this.active || this.data.state !== 'ready' || this.findControl(id) !== control) return
     }
     await this.sendCommand(control.command, undefined, undefined, control.id)
   },
 
   async onToggleChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: boolean }>) {
     const control = this.findControl(e.detail.id)
-    if (!control || control.type !== 'toggle') return
+    if (!control || control.type !== 'toggle' || control.disabled || this.data.state !== 'ready') return
     const value = e.detail.value
-    this.setData({ [`controlValues.${control.id}`]: value })
-    const sent = await this.sendCommand(
-      value ? control.onCommand : control.offCommand,
-      undefined,
-      undefined,
-      control.id,
-      value ? 1 : 0,
-    )
-    if (!sent) this.setData({ [`controlValues.${control.id}`]: !value })
+    if (this.data.previewOnly && control.feedback) {
+      this.setData({ ['controlValues.' + control.id]: value })
+    } else if (control.feedback) {
+      // Until a new report arrives neither direction is a confirmed state.
+      this.setData({ ['confirmedToggles.' + control.id]: false })
+    }
+    await this.sendCommand(value ? control.onCommand : control.offCommand, undefined, undefined,
+      control.id, control.feedback ? Number(value) : undefined)
   },
 
   onSliderChanging(e: WechatMiniprogram.CustomEvent<{ id: string; value: number }>) {
@@ -773,20 +847,17 @@ Page({
     )
   },
 
-  async onChoiceChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: string }>) {
+  async onChoiceChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: string | number }>) {
     const control = this.findControl(e.detail.id)
-    if (!control || control.type !== 'choice') return
+    if (!control || control.type !== 'choice' || control.disabled || this.data.state !== 'ready') return
     const index = Number(e.detail.value)
-    const previous = this.data.choiceIndexes[control.id] || 0
-    this.setData({ [`choiceIndexes.${control.id}`]: index })
-    const sent = await this.sendCommand(
-      control.command,
-      control.options[index].value,
-      undefined,
-      control.id,
-      control.options[index].value,
-    )
-    if (!sent) this.setData({ [`choiceIndexes.${control.id}`]: previous })
+    if (!Number.isInteger(index) || !control.options[index]) return
+    const value = control.options[index].value
+    if (this.data.previewOnly || !control.feedback) {
+      this.setData({ ['choiceIndexes.' + control.id]: index })
+    }
+    const sent = await this.sendCommand(control.command, value, undefined, control.id, control.feedback ? value : undefined)
+    if (!sent && !control.feedback) this.setData({ ['choiceIndexes.' + control.id]: -1 })
   },
 
   onColorHueChange(e: WechatMiniprogram.CustomEvent<{ id: string; value: number }>) {
@@ -813,6 +884,7 @@ Page({
   },
 
   async onReadTap() {
+    if (this.data.previewOnly) return
     try {
       if (this.isV5Profile) await deviceProfileRuntimeSession.read()
       else await customGattSession.read()
@@ -855,7 +927,7 @@ Page({
   },
 
   findControl(id: string) {
-    return this.data.card?.controls.find(control => control.id === id)
+    return this.panelControls.find(control => control.id === id)
   },
 
   setControlOperationState(
@@ -864,9 +936,9 @@ Page({
   ) {
     const labels = {
       sending: '正在发送',
-      waiting: '等待设备响应 / 状态反馈',
-      sent: '已发送 · 尚未确认设备执行',
-      success: '设备响应 / 状态反馈已确认',
+      waiting: '等待响应',
+      sent: '已发送，未确认',
+      success: '已确认',
       error: '操作失败',
       timeout: '等待设备反馈超时',
     }
@@ -879,10 +951,26 @@ Page({
     if (state === 'success' || state === 'error' || state === 'timeout' || state === 'sent') {
       delete this.pendingControlFeedback[id]
     }
+    if (state === 'sent' || state === 'success') this.clearStatusSoon(id)
     this.setData({
       ['controlStates.' + id]: state,
       ['controlStateTexts.' + id]: labels[state],
     })
+  },
+
+  clearStatusSoon(id: string) {
+    this.clearControlFeedbackTimer(id)
+    this.controlFeedbackTimers[id] = setTimeout(() => {
+      delete this.controlFeedbackTimers[id]
+      if (!['sent', 'success'].includes(this.data.controlStates[id])) return
+      const control = this.findControl(id)
+      const resetSelection = control?.type === 'choice' && !control.feedback
+      this.setData({
+        ['controlStates.' + id]: '',
+        ['controlStateTexts.' + id]: '',
+        ...(resetSelection ? { ['choiceIndexes.' + id]: -1 } : {}),
+      })
+    }, 2200) as unknown as number
   },
 
   clearControlFeedbackTimer(id: string) {
@@ -910,7 +998,7 @@ Page({
     const protocolValue = mapSliderValue(
       displayValue, control.min, control.max, control.protocolMin, control.protocolMax,
     )
-    return this.sendCommand(control.command, protocolValue, mergeKey, control.id, displayValue)
+    return this.sendCommand(control.command, protocolValue, mergeKey, control.id, control.feedback ? displayValue : undefined)
   },
 
   scheduleSlider(control: SliderControl, displayValue: number) {
@@ -939,6 +1027,11 @@ Page({
     expectedFeedbackValue?: number | boolean,
   ) {
     try {
+      if (this.data.previewOnly) {
+        if (this.data.sampleMode && !mergeKey) wx.showToast({ title: '仅预览，未发送', icon: 'none' })
+        return this.data.sampleMode
+      }
+      if (this.data.state !== 'ready') return false
       if (controlId) this.setControlOperationState(controlId, 'sending')
       const card = this.data.card
       if (!card) throw new Error('卡片配置未加载')
@@ -1097,7 +1190,10 @@ Page({
         if (!feedback || !['toggle', 'slider', 'choice'].includes(control.type)) continue
         const value = readBoundValue(payload, parsedFrame, feedback)
         if (value === undefined) continue
-        if (control.type === 'toggle') updates[`controlValues.${control.id}`] = value !== 0
+        if (control.type === 'toggle') {
+          updates['controlValues.' + control.id] = value !== 0
+          updates['confirmedToggles.' + control.id] = true
+        }
         else if (control.type === 'slider') {
           if (!this.sliderDragging[control.id]) updates[`controlValues.${control.id}`] = value
         }
@@ -1111,8 +1207,8 @@ Page({
         if (matchesExpected) {
           delete this.pendingControlFeedback[control.id]
           updates[`controlStates.${control.id}`] = 'success'
-          updates[`controlStateTexts.${control.id}`] = '设备反馈已确认'
-          this.clearControlFeedbackTimer(control.id)
+          updates[`controlStateTexts.${control.id}`] = '已确认'
+          this.clearStatusSoon(control.id)
         }
         delete this.displayErrors[control.id]
       } catch (e) {
@@ -1146,6 +1242,7 @@ Page({
   },
 
   async onUnload() {
+    if (this.data.previewOnly) { this.resetSliderState(); return }
     this.active = false
     this.reconnectGeneration += 1
     this.reconnectInFlight = false

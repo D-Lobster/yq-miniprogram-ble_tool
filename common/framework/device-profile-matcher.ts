@@ -361,7 +361,7 @@ export function selectDeviceProfileVariant(
     return {
       status: 'invalid-profile',
       evaluations: [],
-      reason: 'Device Profile 无效：' + validation.errors.join('；'),
+      reason: '设备配置无效：' + validation.errors.join('；'),
     }
   }
 

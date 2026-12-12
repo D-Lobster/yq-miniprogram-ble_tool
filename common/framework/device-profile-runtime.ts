@@ -33,7 +33,7 @@ export interface DeviceProfileRuntimeTransport {
 
 export class DeviceProfileRuntimeCancelledError extends Error {
   constructor() {
-    super('V5 运行连接已取消或被其他 GATT 会话切换')
+    super('设备配置连接已取消或被其他 GATT 会话切换')
     this.name = 'DeviceProfileRuntimeCancelledError'
   }
 }
@@ -223,7 +223,7 @@ export class DeviceProfileRuntimeSession {
 
   private assertOwnsReadySession(): void {
     if (!this.currentProfileId || this.session.currentState !== 'ready') {
-      throw new Error('当前没有属于此 V5 Profile 的就绪 GATT Session')
+      throw new Error('当前没有属于此设备配置的就绪 GATT Session')
     }
   }
 }

@@ -5,8 +5,11 @@
  */
 
 import { getAllTools } from '../../common/tool-registry'
-import type { ToolEntry } from '../../common/tool-registry'
 import { BleCore } from '../../common/ble/ble-core'
+import { customGattSession } from '../../common/framework/gatt-session'
+import { deviceRow } from './device-row'
+import type { DeviceRow } from './device-row'
+import type { DeviceProfileBindingRecord } from '../../common/framework/device-profile-binding-store'
 import type { CustomBleCard } from '../../common/framework/custom-card-types'
 import { customCardStore } from '../../common/framework/custom-card-store'
 import { serializeCardConfig } from '../../common/framework/card-config-transfer'
@@ -15,35 +18,6 @@ import { deviceProfileBindingStore } from '../../common/framework/device-profile
 import type { DeviceProfileV5 } from '../../common/framework/device-profile-types'
 import { deviceProfileRuntimeSession } from '../../common/framework/device-profile-runtime'
 import { shareTextFileFromTap } from '../../common/framework/share-file'
-
-type HomeToolEntry = ToolEntry & {
-  displayName: string
-  displayDescription: string
-  badgeText: string
-}
-
-const TOOL_CARD_COPY: Record<string, Pick<HomeToolEntry, 'displayName' | 'displayDescription' | 'badgeText'>> = {
-  tpms: {
-    displayName: '胎压监测',
-    displayDescription: '胎压传感器数据',
-    badgeText: '监测',
-  },
-  ring: {
-    displayName: '智能戒指',
-    displayDescription: '心率、血氧与步数',
-    badgeText: '健康',
-  },
-  ota: {
-    displayName: 'OTA 升级',
-    displayDescription: 'BLE 固件升级',
-    badgeText: '升级',
-  },
-  debug: {
-    displayName: '文件传输',
-    displayDescription: 'JPGU 图片与文件下发',
-    badgeText: '传输',
-  },
-}
 
 /** 基础库环境版本转文案 */
 const ENV_TEXT: Record<string, string> = {
@@ -88,9 +62,9 @@ async function navigateToCustomPage(url: string): Promise<void> {
 
 Page({
   data: {
-    tools: [] as HomeToolEntry[],
-    customCards: [] as CustomBleCard[],
-    deviceProfiles: [] as DeviceProfileV5[],
+    tools: [] as { id: string; displayName: string; url: string }[],
+    devices: [] as DeviceRow[],
+    connectedKey: '',
     bleReady: false,
     /** 蓝牙初始化失败原因（隐私未声明等平台限制会在这里体现） */
     bleError: '',
@@ -98,21 +72,46 @@ Page({
   },
 
   onLoad() {
-    const tools = getAllTools().map(tool => {
-      const copy = TOOL_CARD_COPY[tool.manifest.id] || {
-        displayName: tool.manifest.name,
-        displayDescription: tool.manifest.description,
-        badgeText: '工具',
-      }
-      return { ...tool, ...copy }
-    })
+    const tools = getAllTools().map(({ manifest, subpackage }) => ({
+      id: manifest.id,
+      displayName: manifest.name,
+      url: '/' + subpackage.replace(/\/$/, '') + '/' + manifest.entryPage.replace(/^\//, ''),
+    }))
     this.setData({ tools, headerTop: getHeaderTop() })
   },
 
+  stopWatching: null as (() => void) | null,
+
   onShow() {
-    // 每次回到首页重新检查（用户可能从系统设置返回）
+    this.stopWatching?.()
+    const core = BleCore.getInstance()
+    const onAdapter = (available: boolean) => this.updateBluetooth(available)
+    core.onStateChange(onAdapter)
+    // 两种配置共用同一个 GATT 会话，只需订阅一次。
+    const unsubscribe = customGattSession.onStateChange(() => this.refreshConnection())
+    this.stopWatching = () => {
+      core.offStateChange(onAdapter)
+      unsubscribe()
+      this.stopWatching = null
+    }
     this.initBluetooth()
     this.loadCustomCards()
+    this.refreshConnection()
+  },
+
+  onHide() { this.stopWatching?.() },
+  onUnload() { this.stopWatching?.() },
+
+  refreshConnection() {
+    const profileId = deviceProfileRuntimeSession.currentProfileId
+    const key = profileId ? 'profile:' + profileId : 'card:' + customGattSession.currentCardId
+    const connectedKey = this.data.bleReady && customGattSession.currentState === 'ready' ? key : ''
+    if (this.data.connectedKey !== connectedKey) this.setData({ connectedKey })
+  },
+
+  updateBluetooth(bleReady: boolean, bleError = '') {
+    this.setData({ bleReady, bleError })
+    this.refreshConnection()
   },
 
   loadCustomCards() {
@@ -122,7 +121,29 @@ Page({
     catch (e) { wx.showToast({ title: (e as Error).message, icon: 'none' }) }
     try { deviceProfiles = deviceProfileStore.list() }
     catch (e) { wx.showToast({ title: (e as Error).message, icon: 'none' }) }
-    this.setData({ customCards, deviceProfiles })
+    const bindings = new Map<string, DeviceProfileBindingRecord>()
+    if (deviceProfiles.length) {
+      try {
+        deviceProfileBindingStore.list().forEach(record => bindings.set(record.profileId, record))
+      } catch (error) {
+        wx.showToast({ title: (error as Error).message, icon: 'none' })
+      }
+    }
+    this.setData({
+      devices: [
+        ...customCards.map(card => deviceRow(card)),
+        ...deviceProfiles.map(profile => deviceRow(profile, bindings.get(profile.id))),
+      ],
+    })
+  },
+
+  onDeviceTap(e: WechatMiniprogram.BaseEvent) {
+    return e.currentTarget.dataset.profile ? this.onDeviceProfileTap(e) : this.onCustomCardTap(e)
+  },
+
+  onDeviceMenu(e: WechatMiniprogram.BaseEvent) {
+    if (e.currentTarget.dataset.profile) this.onDeviceProfileLongPress(e)
+    else this.onCustomCardLongPress(e)
   },
 
   async onCreateCard() {
@@ -149,16 +170,24 @@ Page({
     catch (error) {
       wx.showToast({ title: (error as Error).message, icon: 'none' })
     }
-    const itemList = hasBinding
-      ? ['打开控制台', '分享配置', '解除设备绑定', '删除配置']
-      : ['打开控制台', '分享配置', '删除配置']
+    const itemList = ['编辑', '复制', '分享', '删除', '打开控制台']
+    if (hasBinding) itemList.push('解除设备绑定')
     wx.showActionSheet({
       itemList,
-      success: ({ tapIndex }) => {
-        if (tapIndex === 0) this.onDeviceProfileTap(e)
-        else if (tapIndex === 1) this.onShareDeviceProfile(id)
-        else if (hasBinding && tapIndex === 2) this.onUnbindDeviceProfile(id)
-        else if (tapIndex === (hasBinding ? 3 : 2)) this.onDeleteDeviceProfile(id)
+      success: async ({ tapIndex }) => {
+        try {
+          if (tapIndex === 0) {
+            await navigateToCustomPage('/subpkg-custom/pages/editor/index?profileId=' + encodeURIComponent(id))
+          } else if (tapIndex === 1) {
+            deviceProfileStore.duplicate(id)
+            this.loadCustomCards()
+          } else if (tapIndex === 2) this.onShareDeviceProfile(id)
+          else if (tapIndex === 3) await this.onDeleteDeviceProfile(id)
+          else if (tapIndex === 4) await this.onDeviceProfileTap(e)
+          else if (tapIndex === 5 && hasBinding) await this.onUnbindDeviceProfile(id)
+        } catch (error) {
+          wx.showToast({ title: (error as Error).message || '操作失败', icon: 'none' })
+        }
       },
     })
   },
@@ -310,12 +339,13 @@ Page({
 
   /** 初始化蓝牙适配器（微信 BLE 无需提前授权，直接 openBluetoothAdapter 即可） */
   async initBluetooth() {
+    const watcher = this.stopWatching
     try {
       await BleCore.getInstance().init()
-      this.setData({ bleReady: true, bleError: '' })
+      if (watcher && watcher === this.stopWatching) this.updateBluetooth(true)
     } catch (e: any) {
       // 保留失败原因：隐私未声明等平台限制只能提示用户，不能再静默失败
-      this.setData({ bleReady: false, bleError: e?.message || '' })
+      if (watcher && watcher === this.stopWatching) this.updateBluetooth(false, e?.message || '')
     }
   },
 
@@ -423,14 +453,11 @@ Page({
 
   onToolTap(e: WechatMiniprogram.BaseEvent) {
     const id = e.currentTarget.dataset.id as string
-    const tool = this.data.tools.find(t => t.manifest.id === id)
+    const tool = this.data.tools.find(t => t.id === id)
     if (!tool) return
 
-    const root = tool.subpackage.replace(/\/$/, '')
-    const entry = tool.manifest.entryPage.replace(/^\//, '')
-
     wx.navigateTo({
-      url: `/${root}/${entry}`,
+      url: tool.url,
       fail: (err) => {
         console.error('[Home] navigate failed:', err)
         wx.showToast({ title: '工具页面加载失败', icon: 'none' })

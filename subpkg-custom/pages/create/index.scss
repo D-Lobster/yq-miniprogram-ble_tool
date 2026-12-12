@@ -93,16 +93,31 @@
 
 .plus-vertical { transform: rotate(90deg); }
 
-.option-icon--ai {
-  background: #E8F4F2;
-  color: #0EA5A0;
+.option-icon--spec {
+  background: #F1F3F0;
+  color: #5F716A;
 }
 
-.ai-symbol {
-  font-size: 30rpx;
-  font-weight: 800;
-  letter-spacing: -.04em;
+.spec-shape {
+  position: relative;
+  box-sizing: border-box;
+  width: 42rpx;
+  height: 48rpx;
+  border: 3rpx solid currentColor;
+  border-radius: 6rpx;
 }
+
+.spec-line {
+  position: absolute;
+  left: 8rpx;
+  height: 3rpx;
+  border-radius: 3rpx;
+  background: currentColor;
+}
+
+.spec-line--one { top: 12rpx; width: 20rpx; }
+.spec-line--two { top: 22rpx; width: 24rpx; }
+.spec-line--three { top: 32rpx; width: 16rpx; }
 
 .option-icon--file {
   background: #E8F4F2;
@@ -255,7 +270,7 @@
   background: var(--color-primary);
 }
 
-.ai-rule-card {
+.spec-card {
   margin-top: 34rpx;
   padding: 28rpx;
   border: 1rpx solid #E6E8EA;
@@ -264,13 +279,13 @@
   box-shadow: var(--shadow-sm);
 }
 
-.ai-rule-header {
+.spec-header {
   display: flex;
   align-items: center;
   gap: 18rpx;
 }
 
-.ai-rule-icon {
+.spec-icon {
   display: flex;
   flex: none;
   align-items: center;
@@ -284,7 +299,7 @@
   font-weight: 800;
 }
 
-.ai-rule-heading {
+.spec-heading {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -292,19 +307,19 @@
   min-width: 0;
 }
 
-.ai-rule-title {
+.spec-title {
   color: var(--color-text);
   font-size: 27rpx;
   font-weight: 700;
 }
 
-.ai-rule-subtitle {
+.spec-subtitle {
   color: var(--color-desc);
   font-size: 20rpx;
   line-height: 1.5;
 }
 
-.ai-rule-steps {
+.spec-steps {
   display: flex;
   flex-direction: column;
   gap: 22rpx;
@@ -314,13 +329,13 @@
   background: var(--color-surface);
 }
 
-.ai-rule-step {
+.spec-step {
   display: flex;
   align-items: flex-start;
   gap: 16rpx;
 }
 
-.ai-rule-step-number {
+.spec-step-number {
   display: flex;
   flex: none;
   align-items: center;
@@ -334,26 +349,26 @@
   font-weight: 700;
 }
 
-.ai-rule-step-copy {
+.spec-step-copy {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: 5rpx;
 }
 
-.ai-rule-step-title {
+.spec-step-title {
   color: var(--color-text);
   font-size: 22rpx;
   font-weight: 650;
 }
 
-.ai-rule-step-desc {
+.spec-step-desc {
   color: var(--color-desc);
   font-size: 19rpx;
   line-height: 1.55;
 }
 
-.ai-rule-file {
+.spec-file {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -364,7 +379,7 @@
   background: var(--color-card);
 }
 
-.ai-rule-file-info {
+.spec-file-info {
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -372,18 +387,18 @@
   min-width: 0;
 }
 
-.ai-rule-file-name {
+.spec-file-name {
   color: var(--color-text);
   font-size: 21rpx;
   font-weight: 650;
 }
 
-.ai-rule-file-desc {
+.spec-file-desc {
   color: var(--color-muted);
   font-size: 18rpx;
 }
 
-.ai-rule-export-button {
+.spec-export-button {
   flex: none;
   margin: 0;
   padding: 0 18rpx;
@@ -394,11 +409,11 @@
   line-height: 66rpx;
 }
 
-.ai-rule-export-button::after {
+.spec-export-button::after {
   border: 0;
 }
 
-.ai-rule-note {
+.spec-note {
   display: block;
   margin-top: 16rpx;
   color: var(--color-muted);
@@ -406,7 +421,7 @@
   line-height: 1.55;
 }
 
-.ai-rule-warning {
+.spec-warning {
   display: block;
   margin-top: 12rpx;
   padding: 14rpx 16rpx;
@@ -479,75 +494,64 @@
   right: 18rpx;
   font-size: 34rpx;
 }
-.ai-rule-card {
+.spec-card {
   margin-top: 12rpx;
   padding: 22rpx;
   border-radius: 21rpx;
   box-shadow: none;
 }
-.ai-rule-header {
+.spec-header {
   gap: 13rpx;
 }
-.ai-rule-icon {
+.spec-icon {
   width: 58rpx;
   height: 58rpx;
   border-radius: 16rpx;
   font-size: 22rpx;
 }
-.ai-rule-title {
+.spec-title {
   font-size: 25rpx;
 }
-.ai-rule-subtitle {
+.spec-subtitle {
   font-size: 19rpx;
 }
-.ai-rule-steps {
+.spec-steps {
   gap: 16rpx;
   margin: 18rpx 0;
   padding: 18rpx 16rpx;
   border-radius: 15rpx;
 }
-.ai-rule-step {
+.spec-step {
   gap: 12rpx;
 }
-.ai-rule-step-number {
+.spec-step-number {
   width: 34rpx;
   height: 34rpx;
   font-size: 18rpx;
 }
-.ai-rule-step-title {
+.spec-step-title {
   font-size: 21rpx;
 }
-.ai-rule-step-desc {
+.spec-step-desc {
   font-size: 18rpx;
 }
-.guide-actions {
+.spec-actions {
   display: flex;
   flex-direction: column;
   gap: 10rpx;
 }
-.ai-rule-export-button,
-.guide-copy-button {
+.spec-export-button {
   display: block;
   box-sizing: border-box;
   width: 100%;
   min-height: 72rpx;
   margin: 0;
   border-radius: 13rpx;
+  background: var(--color-primary);
   font-size: 21rpx;
   line-height: 72rpx;
 }
-.ai-rule-export-button {
-  background: var(--color-primary);
-}
-.guide-copy-button {
-  border: 1rpx solid var(--color-border);
-  background: #FFFFFF;
-  color: var(--color-text);
-}
-.guide-copy-button::after {
-  border: 0;
-}
-.ai-rule-note {
+.spec-note {
   margin-top: 13rpx;
   font-size: 18rpx;
 }
@@ -644,3 +648,20 @@
     font-size: 19rpx;
   }
 }
+
+
+/* Neutral configuration specification and import guidance. */
+.spec-panel {
+  margin-top: -3rpx;
+}
+
+.spec-point-dot {
+  flex: none;
+  width: 10rpx;
+  height: 10rpx;
+  margin-top: 9rpx;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+.preview-options { display: flex; gap: 16rpx; margin: 22rpx 0; }
+.preview-options button { flex: 1; margin: 0; padding: 0 10rpx; background: #E7F5F2; color: #086D68; font-size: 26rpx; line-height: 84rpx; }

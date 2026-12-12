@@ -1,0 +1,80 @@
+<view class="studio" wx:if="{{loaded}}">
+  <view class="toolbar">
+    <picker range="{{templates}}" value="{{sport ? 1 : 0}}" bindchange="onTemplate">
+      <text class="title">{{sport ? templates[1] : templates[0]}} ▾</text>
+    </picker>
+    <picker disabled="{{controls.length >= 20}}" range="{{typeLabels}}" bindchange="onAdd">
+      <text class="add">{{controls.length >= 20 ? '已达上限' : '＋ 添加'}}</text>
+    </picker>
+    <button class="apply" bindtap="onApply">应用</button>
+  </view>
+  <text class="hint">离线预览 · 点选控件调整布局，应用后请在编辑页保存</text>
+  <scroll-view scroll-y class="canvas" scroll-into-view="{{current ? 'tile-' + selected : ''}}">
+    <view class="empty" wx:if="{{!controls.length}}">从右上角添加第一个控件</view>
+    <block wx:if="{{sport}}">
+      <view class="hero">
+        <text class="heading">{{sport.heroTitle}}</text>
+        <view wx:if="{{sport.heroMetric}}" id="tile-{{sport.heroMetric.order}}" class="hero-value {{current.id === sport.heroMetric.id ? 'selected' : ''}}" data-id="{{sport.heroMetric.id}}" bindtap="onSelect">
+          <text>{{sport.heroMetric.label}}</text><text class="number">-- {{sport.heroMetric.unit}}</text>
+        </view>
+        <text wx:else class="hint">添加数据显示控件，指定为主指标</text>
+        <view class="row">
+          <text wx:if="{{sport.durationMetric}}" id="tile-{{sport.durationMetric.order}}" class="chip {{current.id === sport.durationMetric.id ? 'selected' : ''}}" data-id="{{sport.durationMetric.id}}" bindtap="onSelect">{{sport.durationMetric.label}}  --:--</text>
+          <text wx:if="{{sport.primaryAction}}" id="tile-{{sport.primaryAction.order}}" class="chip {{current.id === sport.primaryAction.id ? 'selected' : ''}}" data-id="{{sport.primaryAction.id}}" bindtap="onSelect">{{sport.primaryAction.label}}</text>
+        </view>
+      </view>
+      <view class="grid">
+        <view wx:for="{{sport.metrics}}" wx:key="id" id="tile-{{item.order}}" class="tile {{current.id === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="onSelect">
+          <control-metric control="{{item}}" value="--" icon-name="metric" />
+        </view>
+      </view>
+      <text class="heading">{{sport.modeTitle}}</text>
+      <text wx:if="{{!sport.modes.length}}" class="hint">添加按钮，指定为模式</text>
+      <view class="grid">
+        <view wx:for="{{sport.modes}}" wx:key="id" id="tile-{{item.order}}" class="tile {{current.id === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="onSelect">{{item.label}}</view>
+      </view>
+      <text wx:if="{{sport.utilities.length}}" class="heading">{{sport.utilityTitle}}</text>
+      <view wx:for="{{sport.utilities}}" wx:key="id" id="tile-{{item.order}}" class="tile {{current.id === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="onSelect">{{item.label}}</view>
+    </block>
+    <view wx:for="{{sections}}" wx:key="id" wx:for-item="section">
+      <text class="heading">{{section.title}}</text>
+      <view class="{{section.layout}}">
+        <view wx:for="{{section.items}}" wx:key="id" id="tile-{{item.control.order}}" class="tile {{item.span === 2 ? 'wide' : ''}} {{current.id === item.id ? 'selected' : ''}} {{item.control.type === 'button' ? 'action' : ''}}" data-id="{{item.id}}" bindtap="onSelect">
+          <view class="sample">
+            <control-button wx:if="{{item.control.type === 'button'}}" control="{{item.control}}" icon-name="{{item.icon}}" />
+            <control-toggle wx:elif="{{item.control.type === 'toggle'}}" control="{{item.control}}" icon-name="{{item.icon}}" value="{{item.control.initialValue || false}}" accent-color="{{color}}" />
+            <control-slider wx:elif="{{item.control.type === 'slider'}}" control="{{item.control}}" icon-name="{{item.icon}}" value="{{item.control.min}}" accent-color="{{color}}" />
+            <control-choice wx:elif="{{item.control.type === 'choice'}}" control="{{item.control}}" icon-name="{{item.icon}}" choice-index="{{-1}}" />
+            <control-color wx:elif="{{item.control.type === 'color'}}" control="{{item.control}}" icon-name="{{item.icon}}" color-value="{{item.control.initialValue}}" />
+            <control-text wx:elif="{{item.control.type === 'text'}}" control="{{item.control}}" icon-name="{{item.icon}}" disabled="{{true}}" />
+            <control-metric wx:elif="{{item.control.type === 'display'}}" control="{{item.control}}" icon-name="{{item.icon}}" value="--" />
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="spacer"></view>
+  </scroll-view>
+  <view class="inspector" wx:if="{{current}}">
+    <scroll-view scroll-x class="strip" scroll-into-view="tab-{{selected}}">
+      <text wx:for="{{controls}}" wx:key="id" id="tab-{{index}}" class="chip {{index === selected ? 'active' : ''}}" data-id="{{item.id}}" bindtap="onSelect">{{index + 1}} {{item.type === 'group' ? '§ ' : ''}}{{item.label}}</text>
+    </scroll-view>
+    <view class="row">
+      <input class="name" placeholder="控件名称" value="{{current.label}}" bindinput="onRename" maxlength="-1" />
+      <picker wx:if="{{roles.length > 1}}" range="{{roles}}" value="{{roleIndex}}" bindchange="onRole">
+        <text class="chip">角色 · {{roles[roleIndex]}} ▾</text>
+      </picker>
+    </view>
+    <view class="row" wx:if="{{sectionIndex >= 0}}">
+      <text class="chip {{sections[sectionIndex].layout === 'list' ? 'active' : ''}}" data-mode="list" bindtap="onLayout">本组列表</text>
+      <text class="chip" data-mode="half" bindtap="onLayout">双列半宽</text>
+      <text class="chip" data-mode="wide" bindtap="onLayout">双列整行</text>
+      <text wx:if="{{current.type === 'button'}}" class="chip {{current.ui.emphasis === 'primary' ? 'active' : ''}}" bindtap="onEmphasis">突出</text>
+    </view>
+    <view class="row">
+      <button disabled="{{selected === 0}}" data-delta="-1" bindtap="onMove">前移</button>
+      <button disabled="{{selected === controls.length - 1}}" data-delta="1" bindtap="onMove">后移</button>
+      <button disabled="{{controls.length >= 20 || current.type === 'pairing'}}" bindtap="onCopy">复制</button>
+      <button class="remove" bindtap="onRemove">删除</button>
+    </view>
+  </view>
+</view>

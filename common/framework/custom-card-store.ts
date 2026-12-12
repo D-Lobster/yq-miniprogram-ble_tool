@@ -180,10 +180,13 @@ export class CustomCardStore {
     return this.list().find(card => card.id === id)
   }
 
+  /** Drafts live in the editor until saved or successfully bound. */
   create(): CustomBleCard {
-    const card = createEmptyCard()
-    writeCards([...this.list(), card])
-    return card
+    return createEmptyCard()
+  }
+
+  validateDraft(input: CustomBleCard): CustomBleCard {
+    return normalizeCard(input, false)
   }
 
   save(input: CustomBleCard): CustomBleCard {
@@ -243,7 +246,7 @@ export class CustomCardStore {
     const copy: CustomBleCard = {
       ...source,
       id: createId('card'),
-      name: `${source.name} 副本`,
+      name: source.name.slice(0, 21).replace(/[\uD800-\uDBFF]$/, '') + ' 副本',
       status: 'draft',
       device: undefined,
       controls: source.controls.map(control => ({ ...cloneControl(control), id: createId('control') })),

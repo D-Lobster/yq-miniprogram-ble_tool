@@ -1,0 +1,41 @@
+.studio {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 100vh;
+  background: var(--yq-canvas, #F5F5F0);
+  color: var(--color-text);
+  font-size: 26rpx;
+}
+.toolbar, .row { display: flex; align-items: center; gap: 14rpx; }
+.toolbar { padding: 24rpx 28rpx 8rpx; }
+.toolbar picker:first-child { flex: 1; }
+.title, .heading { font-weight: 600; font-size: 30rpx; }
+.add { color: var(--color-primary); padding: 14rpx; }
+.apply, .row button { margin: 0; font-size: 24rpx; border-radius: 14rpx; }
+.apply { background: var(--color-primary); color: white; }
+.hint, .empty { display: block; padding: 8rpx 28rpx 20rpx; color: var(--color-desc); font-size: 22rpx; }
+.empty { padding-top: 20vh; text-align: center; }
+.canvas { flex: 1; min-height: 0; height: 0; }
+.grid, .list { display: grid; gap: 14rpx; padding: 0 24rpx; grid-template-columns: minmax(0, 1fr); }
+.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wide { grid-column: 1 / -1; }
+.heading { display: block; padding: 28rpx 28rpx 14rpx; }
+.tile, .hero { background: white; border-radius: 22rpx; padding: 24rpx; min-width: 0; }
+.action { padding: 0; }
+.sample { pointer-events: none; }
+.selected { outline: 4rpx solid var(--color-primary); outline-offset: -2rpx; }
+.hero { margin: 12rpx 24rpx 18rpx; }
+.hero-value { text-align: center; padding: 14rpx; border-radius: 18rpx; }
+.number { display: block; color: var(--color-primary); font-size: 62rpx; font-weight: bold; }
+.spacer { height: 36rpx; }
+.inspector { padding: 20rpx 24rpx calc(20rpx + env(safe-area-inset-bottom)); background: white; border-top: 1rpx solid var(--color-border); }
+.strip { white-space: nowrap; width: 100%; }
+.strip .chip { margin-right: 10rpx; }
+.chip { display: inline-block; padding: 14rpx 18rpx; border-radius: 14rpx; font-size: 23rpx; background: var(--color-surface); }
+.active { color: #08736F; background: #DDF6F1; }
+.row { margin-top: 16rpx; justify-content: space-between; }
+.name { flex: 1; min-width: 0; border: 1rpx solid var(--color-border); border-radius: 12rpx; padding: 12rpx 16rpx; }
+.row button { flex: 1; padding: 0; color: var(--color-primary); background: var(--color-surface); }
+.row button[disabled] { color: var(--color-muted); }
+.row .remove { color: var(--color-danger); }

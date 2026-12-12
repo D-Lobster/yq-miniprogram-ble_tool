@@ -4,6 +4,7 @@
  *
  * UI hints are optional and backward-compatible with existing V4/V5 profiles.
  */
+import { needsConfirmation } from './panel-presentation'
 import type {
   ButtonControl,
   ControlConfig,
@@ -34,6 +35,7 @@ export interface ControlUiRenderItem {
 }
 
 export interface ControlUiSection {
+  folded?: boolean
   id: string
   title: string
   description: string
@@ -143,7 +145,8 @@ function makeSection(
         : control.type === 'toggle' || control.type === 'choice'
           ? 'row'
           : 'panel'
-    const span: 1 | 2 = control.ui?.span === 2
+    const span: 1 | 2 = control.ui?.span === 2 ||
+      (control.ui?.span === undefined && (control.label.replace(/[^\x00-\x7F]/g, 'xx').length > 16 || control.ui?.emphasis === 'primary'))
       ? 2
       : control.ui?.span === 1
         ? 1
@@ -332,6 +335,29 @@ export function buildAdaptiveControlUiLayout(
   }
 }
 
+/** Separate maintenance and irreversible operations without reordering normal groups. */
+export function organizePanelSections<T extends ControlUiSection | AdaptiveControlUiRegion>(sections: T[]): T[] {
+  const tools: ControlConfig[] = []
+  const guarded: ControlConfig[] = []
+  const visible: T[] = []
+  for (const section of sections) {
+    const normal = section.controls.filter(control => {
+      if (needsConfirmation(control)) guarded.push(control)
+      else if (['advanced', 'utility'].includes(control.ui?.role || '')) tools.push(control)
+      else return true
+      return false
+    })
+    if (!normal.length) continue
+    const base = makeSection(section.id, section.title, section.description, 'custom', normal)
+    if (base) visible.push({ ...section, ...base, kind: section.kind })
+  }
+  for (const [id, title, items] of [['maintenance', '设备工具', tools], ['guarded', '重要操作', guarded]] as const) {
+    const extra = makeSection(id, title, '', 'custom', items)
+    if (extra) visible.push({ ...extra, folded: true } as T)
+  }
+  return visible
+}
+
 function visibleControlsWithGroupMarkers(controls: ControlConfig[]): ControlConfig[] {
   return controls.filter(control => control.type !== 'pairing')
 }
@@ -363,7 +389,7 @@ function groupContextForControl(
  * does not alter commands, feedback bindings, or BLE behavior.
  */
 export function buildSportDashboardLayout(controls: ControlConfig[]): SportDashboardLayout {
-  const ordered = [...controls].sort((a, b) => a.order - b.order)
+  const ordered = controls.filter(c => !needsConfirmation(c)).sort((a, b) => a.order - b.order)
   const heroMetric = ordered.find((control): control is DisplayControl =>
     control.type === 'display' && control.ui?.role === 'hero-metric',
   ) || null

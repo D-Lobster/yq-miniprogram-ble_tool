@@ -4,10 +4,9 @@
       <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
       <view class="control-copy">
         <text class="control-label">{{control.label}}</text>
-        <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
       </view>
     </view>
-    <text class="control-value">{{value}}{{control.unit}}</text>
+    <text class="control-value">{{disabled ? '--' : value}}{{control.unit}}</text>
   </view>
   <view class="control-range-inset">
     <slider class="{{disabled ? 'control-range--disabled' : ''}}" min="{{control.min}}" max="{{control.max}}" step="{{control.step}}" value="{{value}}" disabled="{{disabled}}" block-size="28"

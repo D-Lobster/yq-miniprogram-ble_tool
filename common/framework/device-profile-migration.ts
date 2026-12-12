@@ -16,7 +16,7 @@ function migrateEndpoint(endpoint?: GattEndpoint): GattEndpointCandidate[] {
   if (!endpoint) return []
   const properties = getEndpointProperties(endpoint)
   if (properties.length === 0) {
-    throw new Error('V4 GATT 端点缺少 properties / expected，无法安全迁移')
+    throw new Error('旧版设备配置的 GATT 端点缺少 properties / expected，无法安全迁移')
   }
   return [{
     serviceUuid: normalizeUuid(endpoint.serviceUuid),
@@ -46,9 +46,9 @@ function migrateObservedDevice(card: CustomBleCard): DeviceProfileV5['observedDe
  */
 export function migrateV4CardToDeviceProfile(card: CustomBleCard): DeviceProfileV5 {
   if (!card || card.schemaVersion !== CUSTOM_CARD_SCHEMA_VERSION) {
-    throw new Error('仅支持从 Custom BLE Card Schema V4 迁移')
+    throw new Error('仅支持从旧版设备配置迁移')
   }
-  if (!card.id || !card.name) throw new Error('V4 卡片缺少 id 或 name')
+  if (!card.id || !card.name) throw new Error('旧版设备配置缺少 id 或 name')
 
   const profile: DeviceProfileV5 = {
     schemaVersion: 5,
@@ -65,7 +65,7 @@ export function migrateV4CardToDeviceProfile(card: CustomBleCard): DeviceProfile
     matchRules: {},
     variants: [{
       id: 'default',
-      label: 'V4 legacy GATT',
+      label: '旧版 GATT 配置',
       priority: 0,
       fallback: true,
       gatt: {
@@ -85,7 +85,7 @@ export function migrateV4CardToDeviceProfile(card: CustomBleCard): DeviceProfile
 
   const validation = validateDeviceProfile(profile)
   if (!validation.valid) {
-    throw new Error('V4 → V5 迁移结果校验失败：' + validation.errors.join('；'))
+    throw new Error('旧版设备配置迁移结果校验失败：' + validation.errors.join('；'))
   }
   return profile
 }

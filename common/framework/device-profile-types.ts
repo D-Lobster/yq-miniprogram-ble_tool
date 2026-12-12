@@ -90,7 +90,7 @@ export interface ObservedDeviceEvidence {
 
 export interface DeviceProfileSource {
   kind: 'manual' | 'ai-generated' | 'migrated-v4-card'
-  /** Optional provenance text, preserved when importing early AI-generated profiles. */
+  /** Optional provenance text, preserved when importing legacy generated profiles. */
   description?: string
   sourceCardId?: string
   sourceCardSchemaVersion?: 4
@@ -488,7 +488,7 @@ export function validateDeviceProfile(profile: DeviceProfileV5): DeviceProfileVa
       const sourceKind = String(source.source.kind)
       const supportedSourceKinds = ['manual', 'ai-generated', 'migrated-v4-card']
       if (!supportedSourceKinds.includes(sourceKind)) {
-        errors.push('source.kind 无效：' + sourceKind + '；允许值：manual、ai-generated、migrated-v4-card')
+        errors.push('source.kind 无效：' + sourceKind + '；请使用受支持的配置来源类型')
       } else {
         if (source.source.description !== undefined &&
           (typeof source.source.description !== 'string' || source.source.description.length > 512)) {

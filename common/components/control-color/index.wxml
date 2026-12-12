@@ -4,7 +4,6 @@
       <view class="control-icon-slot"><control-icon name="{{iconName}}" size="small" /></view>
       <view class="control-copy">
         <text class="control-label">{{control.label}}</text>
-        <text wx:if="{{control.description}}" class="control-hint">{{control.description}}</text>
       </view>
     </view>
     <view class="color-preview" style="background: {{colorValue}}"></view>

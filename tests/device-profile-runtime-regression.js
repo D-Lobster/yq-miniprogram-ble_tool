@@ -211,7 +211,7 @@ async function testUnexpectedDisconnectClearsRuntimeOwnership() {
   transport.emitState('disconnected', 'device link lost', 'yq-v5:profile_runtime_1')
   assert.strictEqual(runtime.currentProfileId, '')
   assert.strictEqual(runtime.currentDeviceId, '')
-  await assert.rejects(runtime.write(new ArrayBuffer(1)), /没有属于此 V5 Profile/)
+  await assert.rejects(runtime.write(new ArrayBuffer(1)), /没有属于此设备配置/)
   const cleaned = await runtime.disconnectProfile('profile_runtime_1', 'user')
   assert.strictEqual(cleaned, true)
   assert.strictEqual(transport.disconnectCalls.length, 1)
@@ -229,7 +229,7 @@ async function testV4SessionOwnerIsNotControlledByV5Adapter() {
   transport.emitState('ready', undefined, 'profile_runtime_1')
 
   assert.strictEqual(runtime.currentProfileId, '')
-  await assert.rejects(runtime.write(new ArrayBuffer(1)), /没有属于此 V5 Profile/)
+  await assert.rejects(runtime.write(new ArrayBuffer(1)), /没有属于此设备配置/)
   await runtime.disconnect('user')
 
   assert.strictEqual(transport.currentCardId, 'profile_runtime_1')
